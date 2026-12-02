@@ -16,6 +16,11 @@ import {
   DemandProfile,
   diagnoseClosingPipeline,
 } from "../../sales/closing-and-strategy.js";
+import {
+  auditClientSalesFunnel,
+  buildClientFunnelArchitecture,
+  FunnelArchetype,
+} from "../../sales/client-funnel.js";
 
 export interface JsonRpcRequest {
   jsonrpc: "2.0";
@@ -248,6 +253,50 @@ const MCP_TOOLS = [
         target_monthly_sales: { type: ["number", "null"] },
         target_cac_share_of_margin: { type: "number" },
         email_monthly_volume_estimate: { type: ["number", "null"] },
+      },
+    },
+  },
+  {
+    name: "funnel_design_client",
+    description: "Diseña la arquitectura de embudo de ventas de 5 etapas (TOF -> MOF -> BOF -> Closing -> Retención) adaptada al arquetipo, oferta y capacidad del cliente (whatsapp_direct_ctwa, landing_vsl_call, lead_form_to_appointment, ecommerce_self_serve).",
+    inputSchema: {
+      type: "object",
+      required: ["business_id"],
+      properties: {
+        business_id: { type: "string" },
+        archetype: {
+          type: "string",
+          enum: [
+            "whatsapp_direct_ctwa",
+            "landing_vsl_call",
+            "lead_form_to_appointment",
+            "ecommerce_self_serve",
+          ],
+        },
+      },
+    },
+  },
+  {
+    name: "funnel_audit_and_board",
+    description: "Audita el embudo real de ventas de un cliente por business_id: fugas paso a paso, tablero Kanban sin PII cruda, rendimiento por fuente (Meta/Google/GBP/ChatGPT/Social) y acciones de reparación.",
+    inputSchema: {
+      type: "object",
+      required: ["business_id"],
+      properties: {
+        business_id: { type: "string" },
+        archetype: {
+          type: "string",
+          enum: [
+            "whatsapp_direct_ctwa",
+            "landing_vsl_call",
+            "lead_form_to_appointment",
+            "ecommerce_self_serve",
+          ],
+        },
+        stale_quote_hours: { type: "number" },
+        cohort_mature: { type: "boolean" },
+        appointment_reminders_enabled: { type: ["boolean", "null"] },
+        price_visible_before_inbox: { type: ["boolean", "null"] },
       },
     },
   },
@@ -508,44 +557,6 @@ export function createMcpHandler(
             return { jsonrpc: "2.0", id, result: textResult(res, res.status === "invalid_input") };
           }
 
-          case "sales_diagnose_closing": {
-            const res = diagnoseClosingPipeline(store, {
-              workspaceId,
-              businessId: String(args.business_id),
-              staleQuoteHours:
-                typeof args.stale_quote_hours === "number" ? args.stale_quote_hours : undefined,
-              staleReceivedMinutes:
-                typeof args.stale_received_minutes === "number"
-                  ? args.stale_received_minutes
-                  : undefined,
-            });
-            return { jsonrpc: "2.0", id, result: textResult(res) };
-          }
-
-          case "growth_build_strategy": {
-            const res = buildGrowthStrategyBlueprint(store, {
-              workspaceId,
-              businessId: String(args.business_id),
-              demandProfile:
-                typeof args.demand_profile === "string"
-                  ? (args.demand_profile as DemandProfile)
-                  : undefined,
-              targetMonthlySales:
-                typeof args.target_monthly_sales === "number"
-                  ? args.target_monthly_sales
-                  : null,
-              targetCacShareOfMargin:
-                typeof args.target_cac_share_of_margin === "number"
-                  ? args.target_cac_share_of_margin
-                  : undefined,
-              emailMonthlyVolumeEstimate:
-                typeof args.email_monthly_volume_estimate === "number"
-                  ? args.email_monthly_volume_estimate
-                  : null,
-            });
-            return { jsonrpc: "2.0", id, result: textResult(res) };
-          }
-
           case "brand_identity_audit": {
             const res = await auditBrandIdentity(store, {
               workspaceId,
@@ -611,6 +622,41 @@ export function createMcpHandler(
               emailMonthlyVolumeEstimate:
                 typeof args.email_monthly_volume_estimate === "number"
                   ? args.email_monthly_volume_estimate
+                  : null,
+            });
+            return { jsonrpc: "2.0", id, result: textResult(res) };
+          }
+
+          case "funnel_design_client": {
+            const res = buildClientFunnelArchitecture(store, {
+              workspaceId,
+              businessId: String(args.business_id),
+              archetype:
+                typeof args.archetype === "string"
+                  ? (args.archetype as FunnelArchetype)
+                  : undefined,
+            });
+            return { jsonrpc: "2.0", id, result: textResult(res) };
+          }
+
+          case "funnel_audit_and_board": {
+            const res = auditClientSalesFunnel(store, {
+              workspaceId,
+              businessId: String(args.business_id),
+              archetype:
+                typeof args.archetype === "string"
+                  ? (args.archetype as FunnelArchetype)
+                  : undefined,
+              staleQuoteHours:
+                typeof args.stale_quote_hours === "number" ? args.stale_quote_hours : undefined,
+              cohortMature: Boolean(args.cohort_mature ?? false),
+              appointmentRemindersEnabled:
+                typeof args.appointment_reminders_enabled === "boolean"
+                  ? args.appointment_reminders_enabled
+                  : null,
+              priceVisibleBeforeInbox:
+                typeof args.price_visible_before_inbox === "boolean"
+                  ? args.price_visible_before_inbox
                   : null,
             });
             return { jsonrpc: "2.0", id, result: textResult(res) };

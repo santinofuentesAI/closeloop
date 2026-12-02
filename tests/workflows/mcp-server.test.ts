@@ -42,6 +42,8 @@ describe("Local Agent-Friendly MCP Server (stdio JSON-RPC handler)", () => {
     assert.ok(tools.some((t) => t.name === "brand_identity_audit"));
     assert.ok(tools.some((t) => t.name === "sales_diagnose_closing"));
     assert.ok(tools.some((t) => t.name === "growth_build_strategy"));
+    assert.ok(tools.some((t) => t.name === "funnel_design_client"));
+    assert.ok(tools.some((t) => t.name === "funnel_audit_and_board"));
 
     // Onboard business via MCP tool
     const onboardRes = await handle({
@@ -204,6 +206,42 @@ describe("Local Agent-Friendly MCP Server (stdio JSON-RPC handler)", () => {
     ) as { status: string; ready_for_paid_scale: boolean };
     assert.equal(parsedStrategy.status, "missing_critical_economics");
     assert.equal(parsedStrategy.ready_for_paid_scale, false);
+
+    // Design and audit client sales funnel via MCP
+    const funnelDesignRes = await handle({
+      jsonrpc: "2.0",
+      id: 11,
+      method: "tools/call",
+      params: {
+        name: "funnel_design_client",
+        arguments: { business_id: "biz_mcp_1" },
+      },
+    });
+    assert.equal((funnelDesignRes?.result as { isError?: boolean }).isError ?? false, false);
+    const parsedFunnelDesign = JSON.parse(
+      (funnelDesignRes?.result as { content: Array<{ text: string }> }).content[0]?.text ?? ""
+    ) as { status: string; stages: unknown[] };
+    assert.equal(parsedFunnelDesign.status, "ready");
+    assert.equal(parsedFunnelDesign.stages.length, 5);
+
+    const funnelAuditRes = await handle({
+      jsonrpc: "2.0",
+      id: 12,
+      method: "tools/call",
+      params: {
+        name: "funnel_audit_and_board",
+        arguments: { business_id: "biz_mcp_1" },
+      },
+    });
+    assert.equal((funnelAuditRes?.result as { isError?: boolean }).isError ?? false, false);
+    const parsedFunnelAudit = JSON.parse(
+      (funnelAuditRes?.result as { content: Array<{ text: string }> }).content[0]?.text ?? ""
+    ) as { status: string; funnel_board: Array<{ count: number }> };
+    assert.equal(parsedFunnelAudit.status, "ok");
+    assert.equal(
+      parsedFunnelAudit.funnel_board.reduce((acc, c) => acc + c.count, 0),
+      1
+    );
 
     store.close();
   });

@@ -15,7 +15,7 @@
 | **P2 — Meta Lectura y Políticas** | Compuerta de políticas (`O05`/`O06`), Meta Graph `v26.0` solo-lectura (`/insights`, `/me/adaccounts`) + guía MCP oficial | **Código base + pruebas mockeadas listos** *(pendiente prueba con token real en cuenta)* | `src/policies/check.ts`, `src/connectors/meta/read.ts`, `docs/connections/` |
 | **P3 — Investigación Social** | Conectores reales Apify (`IG`, `TT`, `FB`, `Meta Ad Library`) + oEmbed público (`YT`/`TT`) con sanitización `G12` | **Código base + pruebas mockeadas listos** *(pendiente `APIFY_TOKEN` para live)* | `src/connectors/apify/research.ts`, `src/connectors/social/public-oembed.ts` |
 | **P4 — Producción Audio/Video** | Conector ElevenLabs TTS/SFX (bloqueando modelo retirado) + constructor HyperFrames con zonas seguras `9:16` | **Base implementada y probada** *(pendiente analizar tus videos virales y `ELEVENLABS_API_KEY`)* | `src/connectors/elevenlabs/audio.ts`, `src/media/hyperframes-spec.ts` |
-| **P5 — CRM Nativo + Economía** | CRM propio SQLite para agentes, adaptador HubSpot v3, motor económico `ET01`–`ET06`, auditores SEO/GEO y Branding/Logos, motor Closing/Estrategia, servidor MCP `closeloop-mcp` | **Implementado y verificado** *(45/45 tests en 13 suites)* | `src/crm/agent-crm.ts`, `src/metrics/economics.ts`, `src/seo/audit.ts`, `src/branding/audit.ts`, `src/sales/closing-and-strategy.ts`, `src/connectors/mcp/` |
+| **P5 — CRM Nativo + Economía** | CRM propio SQLite para agentes, adaptador HubSpot v3, motor económico `ET01`–`ET06`, auditores SEO/GEO y Branding/Logos, embudos de clientes + Closing/Estrategia, servidor MCP `closeloop-mcp` | **Implementado y verificado** *(47/47 tests en 14 suites)* | `src/crm/agent-crm.ts`, `src/metrics/economics.ts`, `src/seo/audit.ts`, `src/branding/audit.ts`, `src/sales/`, `src/connectors/mcp/` |
 | **P6–P8 — Escritura Meta y Piloto** | Escrituras acotadas en `PAUSED`, CAPI live con `ctwa_clid`/`lead_id`, piloto comercial real y segundo negocio | **Planificado en Plan Maestro** *(pendiente P2/P4/negocio piloto real)* | [plan-maestro-v1.md](./docs/plans/plan-maestro-v1.md) |
 
 ---
@@ -46,7 +46,7 @@ Pensado para que cualquier negocio adapte CloseLoop apenas se instala:
 - **Conector opcional HubSpot (`HubSpotOptionalAdapter`):** sincroniza contactos y deals vía CRM v3 API solo si el negocio activa el conector y tiene token válido, respetando aislamiento por `business_id`.
 
 ### 4. Servidor MCP Local (`closeloop-mcp` — `src/connectors/mcp/local-server.ts`)
-Arranca con `npm run mcp:start` (protocolo `JSON-RPC 2.0` por `stdio`) para que cualquier cliente compatible (Antigravity, Claude Desktop, Cursor, Codex) opere CloseLoop de forma segura con **12 herramientas**:
+Arranca con `npm run mcp:start` (protocolo `JSON-RPC 2.0` por `stdio`) para que cualquier cliente compatible (Antigravity, Claude Desktop, Cursor, Codex) opere CloseLoop de forma segura con **14 herramientas**:
 
 | Herramienta MCP | Función |
 |---|---|
@@ -62,6 +62,8 @@ Arranca con `npm run mcp:start` (protocolo `JSON-RPC 2.0` por `stdio`) para que 
 | `brand_identity_audit` | Audita identidad visual profesional: contraste WCAG 2.1, SVG/monocromo/micro-escala, Distinctive Brand Assets y benchmarks en 8 nichos (`Lote 07`). |
 | `sales_diagnose_closing` | Audita Speed-to-Lead real (`p50`/`p90`), conversión por etapa y cotizaciones estancadas en el CRM (`Lote 08`). |
 | `growth_build_strategy` | Calcula CAC máximo permisible y genera blueprint de canales, Good-Better-Best, closing SPIN, retención y entregabilidad email (`Lote 08`). |
+| `funnel_design_client` | Diseña el embudo de 5 etapas adaptado al arquetipo del cliente (`whatsapp_direct_ctwa`, `landing_vsl_call`, `lead_form_to_appointment`, `ecommerce_self_serve`). |
+| `funnel_audit_and_board` | Audita fugas paso a paso del embudo del cliente, tablero Kanban sin PII y rendimiento por fuente de adquisición. |
 
 ### 5. Conectores Externos y Arquitectura MCP Recomendada (`src/connectors/` + `docs/connections/`)
 - **Meta Ads (`src/connectors/meta/read.ts` + MCP oficial `https://mcp.facebook.com/ads`):** lectura de cuentas e insights (`v26.0`), mapeo de errores (`190`, `10/200`, `4/17/613`), emisión de `O05 CapabilityProof`, y separación estricta entre **Solo Lectura (`P2`)** y **Escritura en `PAUSED` (`P6`)** bajo [check.ts](./src/policies/check.ts).
@@ -187,9 +189,9 @@ closeloop/
     metrics/                        # Motor económico ET01..ET06
     seo/                            # Auditor técnico SEO/AEO/GEO/GBP (audit.ts)
     branding/                       # Auditor de branding, logos SVG, WCAG 2.1 y nichos (audit.ts)
-    sales/                          # Diagnóstico de closing y blueprint estratégico (closing-and-strategy.ts)
+    sales/                          # Diagnóstico de closing, estrategia y embudos de clientes (closing-and-strategy.ts, client-funnel.ts)
     utils/                          # Helpers compartidos (seguridad URL/SSRF)
-  tests/                            # 13 suites TDD (45 pruebas automatizadas)
+  tests/                            # 14 suites TDD (47 pruebas automatizadas)
 ```
 
 ---
