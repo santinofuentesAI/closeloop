@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import { CreativeBrief, VideoProject, nowUtc } from "../contracts/index.js";
+import { calculateContrastRatio } from "../branding/audit.js";
 
 export class UnsafeZoneError extends Error {
   constructor(message: string) {
@@ -19,6 +20,13 @@ export class WatermarkPolicyError extends Error {
   constructor(message: string) {
     super(message);
     this.name = "WatermarkPolicyError";
+  }
+}
+
+export class LowContrastError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "LowContrastError";
   }
 }
 
@@ -66,6 +74,10 @@ export interface BuildHyperFramesInput {
   voiceSource?: string;
   costEntryIds?: string[];
   viralityPlan?: ViralityPlanInput;
+  captionColors?: {
+    textHex: string;
+    backgroundHex: string;
+  };
 }
 
 /**
@@ -105,6 +117,19 @@ export function buildHyperFramesProject(
     );
   }
 
+  let captionContrastRatio: number | null = null;
+  if (input.captionColors) {
+    captionContrastRatio = calculateContrastRatio(
+      input.captionColors.textHex,
+      input.captionColors.backgroundHex
+    );
+    if (captionContrastRatio < 4.5) {
+      throw new LowContrastError(
+        `Contraste insuficiente en subtítulos (${captionContrastRatio}:1 < 4.5:1 WCAG AA, MC-58/MC-92). Ajusta color o agrega scrim oscuro.`
+      );
+    }
+  }
+
   const ts = nowUtc();
   return {
     id: `vproj_${crypto.randomUUID().slice(0, 12)}`,
@@ -133,6 +158,9 @@ export function buildHyperFramesProject(
       fps: 30,
       style_reference: input.styleReferenceName ?? "clean_native_default",
       safe_zone_verified: true,
+      ...(captionContrastRatio !== null
+        ? { caption_contrast_ratio: captionContrastRatio, wcag_aa_verified: true }
+        : {}),
       ...(input.viralityPlan
         ? {
             virality_plan: {

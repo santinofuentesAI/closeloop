@@ -34,6 +34,7 @@ export const BrandProfileSchema = BusinessScopedFieldsSchema.extend({
   tone: NonEmptyString,
   approved_claim_ids: z.array(NonEmptyString),
   examples: z.array(NonEmptyString),
+  visual_system: z.record(z.unknown()).optional(),
   approval_status: ApprovalStatusSchema,
 });
 export type BrandProfile = z.infer<typeof BrandProfileSchema>;

@@ -6,6 +6,7 @@ import {
 } from "../contracts/index.js";
 import { MarketingStore } from "../workflows/store.js";
 import { sanitizeUntrustedText } from "../connectors/apify/research.js";
+import { isBlockedPrivateTarget, parsePublicHttpUrl } from "../utils/url-safety.js";
 
 export type BotAccessDecision = "allowed" | "disallowed" | "unknown";
 
@@ -34,22 +35,6 @@ export interface AuditRecommendation {
   pillar: "seo_technical" | "aeo_structure" | "geo_ai_indexing" | "gbp_local" | "social_search";
   code: string;
   message: string;
-}
-
-const PRIVATE_OR_LOCAL_IP_RE =
-  /^(127\.|10\.|0\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|::1$|fc|fd|fe80:)/i;
-
-function isBlockedPrivateTarget(url: URL): boolean {
-  const host = url.hostname.toLowerCase().replace(/^\[|\]$/g, "");
-  if (
-    host === "localhost" ||
-    host.endsWith(".localhost") ||
-    host.endsWith(".local") ||
-    host.endsWith(".internal")
-  ) {
-    return true;
-  }
-  return PRIVATE_OR_LOCAL_IP_RE.test(host);
 }
 
 export interface WebPresenceAuditResult {
@@ -749,13 +734,7 @@ export async function auditWebPresence(
 ): Promise<WebPresenceAuditResult> {
   let targetUrl: URL;
   try {
-    targetUrl = new URL(input.url);
-    if (targetUrl.protocol !== "http:" && targetUrl.protocol !== "https:") {
-      throw new Error("Solo se permiten URLs http/https");
-    }
-    if (isBlockedPrivateTarget(targetUrl)) {
-      throw new Error("Host local o IP privada bloqueada por seguridad (SSRF)");
-    }
+    targetUrl = parsePublicHttpUrl(input.url);
   } catch (err) {
     return {
       status: "invalid_input",

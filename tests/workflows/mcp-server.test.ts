@@ -39,6 +39,7 @@ describe("Local Agent-Friendly MCP Server (stdio JSON-RPC handler)", () => {
     assert.ok(tools.some((t) => t.name === "crm_get_summary"));
     assert.ok(tools.some((t) => t.name === "social_research_public"));
     assert.ok(tools.some((t) => t.name === "seo_geo_audit"));
+    assert.ok(tools.some((t) => t.name === "brand_identity_audit"));
 
     // Onboard business via MCP tool
     const onboardRes = await handle({
@@ -143,6 +144,32 @@ describe("Local Agent-Friendly MCP Server (stdio JSON-RPC handler)", () => {
     const parsedSeo = JSON.parse(seoText) as { status: string; indexable: boolean };
     assert.equal(parsedSeo.status, "ok");
     assert.equal(parsedSeo.indexable, true);
+
+    // Audit brand identity via MCP tool brand_identity_audit
+    const brandRes = await handle({
+      jsonrpc: "2.0",
+      id: 8,
+      method: "tools/call",
+      params: {
+        name: "brand_identity_audit",
+        arguments: {
+          business_id: "biz_mcp_1",
+          brand_name: "Tienda CR",
+          niche: "local_home_auto",
+          palette_hexes: ["#FFFFFF", "#0F172A", "#F97316"],
+          fonts: ["Inter"],
+          has_vector_svg: true,
+          works_in_monochrome: true,
+          legible_at_32px: true,
+          has_icon_mark_avatar: true,
+        },
+      },
+    });
+    assert.equal((brandRes?.result as { isError?: boolean }).isError ?? false, false);
+    const brandText = (brandRes?.result as { content: Array<{ text: string }> }).content[0]?.text ?? "";
+    const parsedBrand = JSON.parse(brandText) as { status: string; score: number };
+    assert.equal(parsedBrand.status, "ok");
+    assert.equal(parsedBrand.score, 100);
 
     store.close();
   });

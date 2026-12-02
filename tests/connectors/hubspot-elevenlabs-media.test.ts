@@ -13,6 +13,7 @@ import {
   UnsafeZoneError,
   ProhibitedClaimError,
   WatermarkPolicyError,
+  LowContrastError,
 } from "../../src/media/hyperframes-spec.js";
 import { CreativeBrief, Lead, Sale } from "../../src/contracts/index.js";
 
@@ -211,6 +212,19 @@ describe("Optional HubSpot Adapter, ElevenLabs Audio & HyperFrames Safe-Zone Spe
           },
         }),
       WatermarkPolicyError
+    );
+
+    assert.throws(
+      () =>
+        buildHyperFramesProject({
+          brief,
+          actor: "agent:media",
+          script: "Conoce el precio real antes de agendar.",
+          captionPlacement: { x: 60, y: 1100, width: 870, height: 180 },
+          assetIds: ["asset_audio_1"],
+          captionColors: { textHex: "#E2E8F0", backgroundHex: "#FFFFFF" },
+        }),
+      LowContrastError
     );
   });
 });

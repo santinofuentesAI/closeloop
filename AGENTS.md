@@ -19,6 +19,7 @@ Este repositorio (**CloseLoop**) implementa un sistema interno de captación, co
 - `skills/cro-and-whatsapp-funnels/SKILL.md`
 - `skills/experiment-economics/SKILL.md`
 - `skills/seo-aeo-geo-gbp/SKILL.md`
+- `skills/brand-identity-and-visual/SKILL.md`
 
 ## Verificación Técnica Actual (P1)
 - Build & Typecheck: `npm run typecheck`

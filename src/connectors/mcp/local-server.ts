@@ -10,6 +10,7 @@ import { fetchPublicVideoOembed } from "../social/public-oembed.js";
 import { fetchMetaAccountInsights } from "../meta/read.js";
 import { calculateExperimentEconomics } from "../../metrics/economics.js";
 import { auditWebPresence } from "../../seo/audit.js";
+import { auditBrandIdentity, BrandNiche } from "../../branding/audit.js";
 
 export interface JsonRpcRequest {
   jsonrpc: "2.0";
@@ -173,6 +174,39 @@ const MCP_TOOLS = [
         search_console_verified: { type: ["boolean", "null"] },
         bing_webmaster_verified: { type: ["boolean", "null"] },
         check_llms_txt: { type: "boolean" },
+      },
+    },
+  },
+  {
+    name: "brand_identity_audit",
+    description: "Audita identidad visual profesional: contraste WCAG 2.1 de paleta, logo SVG/monocromo/micro-escala, Distinctive Brand Assets y referentes por nicho reconocible (Lote 07).",
+    inputSchema: {
+      type: "object",
+      required: ["brand_name", "niche", "palette_hexes"],
+      properties: {
+        business_id: { type: ["string", "null"] },
+        brand_name: { type: "string" },
+        niche: {
+          type: "string",
+          enum: [
+            "healthcare_clinics",
+            "finance_legal_b2b",
+            "food_gastronomy",
+            "fitness_sports",
+            "beauty_luxury",
+            "tech_saas",
+            "local_home_auto",
+            "education_coaching",
+          ],
+        },
+        palette_hexes: { type: "array", items: { type: "string" } },
+        fonts: { type: "array", items: { type: "string" } },
+        svg_content: { type: ["string", "null"] },
+        has_vector_svg: { type: ["boolean", "null"] },
+        works_in_monochrome: { type: ["boolean", "null"] },
+        legible_at_32px: { type: ["boolean", "null"] },
+        has_icon_mark_avatar: { type: ["boolean", "null"] },
+        website_url: { type: ["string", "null"] },
       },
     },
   },
@@ -428,6 +462,38 @@ export function createMcpHandler(
                   ? args.bing_webmaster_verified
                   : null,
               checkLlmsTxt: Boolean(args.check_llms_txt ?? false),
+              fetchImpl: options.fetchImpl,
+            });
+            return { jsonrpc: "2.0", id, result: textResult(res, res.status === "invalid_input") };
+          }
+
+          case "brand_identity_audit": {
+            const res = await auditBrandIdentity(store, {
+              workspaceId,
+              businessId: typeof args.business_id === "string" ? args.business_id : null,
+              actor: "mcp:agent",
+              brandName: String(args.brand_name),
+              niche: String(args.niche) as BrandNiche,
+              paletteHexes: Array.isArray(args.palette_hexes)
+                ? (args.palette_hexes as string[])
+                : [],
+              fonts: Array.isArray(args.fonts) ? (args.fonts as string[]) : undefined,
+              logo: {
+                svgContent: typeof args.svg_content === "string" ? args.svg_content : null,
+                hasVectorSvg:
+                  typeof args.has_vector_svg === "boolean" ? args.has_vector_svg : undefined,
+                worksInMonochrome:
+                  typeof args.works_in_monochrome === "boolean"
+                    ? args.works_in_monochrome
+                    : undefined,
+                legibleAt32px:
+                  typeof args.legible_at_32px === "boolean" ? args.legible_at_32px : undefined,
+                hasIconMarkAvatar:
+                  typeof args.has_icon_mark_avatar === "boolean"
+                    ? args.has_icon_mark_avatar
+                    : undefined,
+              },
+              websiteUrl: typeof args.website_url === "string" ? args.website_url : null,
               fetchImpl: options.fetchImpl,
             });
             return { jsonrpc: "2.0", id, result: textResult(res, res.status === "invalid_input") };
