@@ -15,6 +15,13 @@ export class ProhibitedClaimError extends Error {
   }
 }
 
+export class WatermarkPolicyError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "WatermarkPolicyError";
+  }
+}
+
 /**
  * Universal 9:16 (1080x1920) safe-zone box derived in Lote 02 (MC-31)
  * for Instagram Reels, TikTok, and YouTube Shorts overlays.
@@ -35,6 +42,19 @@ export interface CaptionBox {
   height: number;
 }
 
+export interface ViralityPlanInput {
+  targetPlatform: "instagram_reels" | "tiktok" | "youtube_shorts" | "cross_platform";
+  arousalDriver:
+    | "awe"
+    | "humor_excitement"
+    | "practical_value"
+    | "social_currency"
+    | "righteous_indignation";
+  shareTrigger: string;
+  spokenKeyword?: string;
+  watermarkFreeVerified?: boolean;
+}
+
 export interface BuildHyperFramesInput {
   brief: CreativeBrief;
   actor: string;
@@ -45,6 +65,7 @@ export interface BuildHyperFramesInput {
   sfxNames?: string[];
   voiceSource?: string;
   costEntryIds?: string[];
+  viralityPlan?: ViralityPlanInput;
 }
 
 /**
@@ -73,6 +94,17 @@ export function buildHyperFramesProject(
     );
   }
 
+  if (
+    input.viralityPlan &&
+    (input.viralityPlan.targetPlatform === "youtube_shorts" ||
+      input.viralityPlan.targetPlatform === "cross_platform") &&
+    input.viralityPlan.watermarkFreeVerified === false
+  ) {
+    throw new WatermarkPolicyError(
+      "YouTube Shorts penaliza videos reciclados con marca de agua (MC-86): exporta limpio desde HyperFrames sin watermark."
+    );
+  }
+
   const ts = nowUtc();
   return {
     id: `vproj_${crypto.randomUUID().slice(0, 12)}`,
@@ -90,6 +122,9 @@ export function buildHyperFramesProject(
     audio_plan: {
       voice_source: input.voiceSource ?? "elevenlabs_or_recorded",
       sfx: input.sfxNames ?? [],
+      ...(input.viralityPlan?.spokenKeyword
+        ? { social_search_spoken_keyword: input.viralityPlan.spokenKeyword }
+        : {}),
     },
     render_settings: {
       engine: "hyperframes",
@@ -98,6 +133,16 @@ export function buildHyperFramesProject(
       fps: 30,
       style_reference: input.styleReferenceName ?? "clean_native_default",
       safe_zone_verified: true,
+      ...(input.viralityPlan
+        ? {
+            virality_plan: {
+              target_platform: input.viralityPlan.targetPlatform,
+              arousal_driver: input.viralityPlan.arousalDriver,
+              share_trigger: input.viralityPlan.shareTrigger,
+              watermark_free_verified: input.viralityPlan.watermarkFreeVerified ?? true,
+            },
+          }
+        : {}),
     },
     tool_versions: {
       hyperframes: "cli_1.x",

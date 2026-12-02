@@ -12,6 +12,7 @@ import {
   buildHyperFramesProject,
   UnsafeZoneError,
   ProhibitedClaimError,
+  WatermarkPolicyError,
 } from "../../src/media/hyperframes-spec.js";
 import { CreativeBrief, Lead, Sale } from "../../src/contracts/index.js";
 
@@ -178,9 +179,38 @@ describe("Optional HubSpot Adapter, ElevenLabs Audio & HyperFrames Safe-Zone Spe
       captionPlacement: { x: 60, y: 1100, width: 870, height: 180 },
       styleReferenceName: "estilo_dinamico_v1",
       assetIds: ["asset_audio_1"],
+      viralityPlan: {
+        targetPlatform: "instagram_reels",
+        arousalDriver: "practical_value",
+        shareTrigger: "enviaselo_a_quien_cotiza_sin_precio",
+        spokenKeyword: "implantes dentales San Jose",
+        watermarkFreeVerified: true,
+      },
     });
     assert.equal(project.render_settings.engine, "hyperframes");
     assert.equal(project.render_settings.width, 1080);
     assert.equal(project.render_settings.height, 1920);
+    assert.equal(
+      project.audio_plan.social_search_spoken_keyword,
+      "implantes dentales San Jose"
+    );
+
+    assert.throws(
+      () =>
+        buildHyperFramesProject({
+          brief,
+          actor: "agent:media",
+          script: "Conoce el precio real antes de agendar.",
+          captionPlacement: { x: 60, y: 1100, width: 870, height: 180 },
+          assetIds: ["asset_audio_1"],
+          viralityPlan: {
+            targetPlatform: "youtube_shorts",
+            arousalDriver: "awe",
+            shareTrigger: "comparativa_precios",
+            watermarkFreeVerified: false,
+          },
+        }),
+      WatermarkPolicyError
+    );
   });
 });

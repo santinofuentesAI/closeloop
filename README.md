@@ -10,12 +10,12 @@
 
 | Fase | Alcance | Estado real hoy | Evidencia en el repo |
 |---|---|---|---|
-| **P0 — Conocimiento** | Corpus público inicial (Hormozi, Meta 2026, YouTube/TikTok/CRO, 18+ papers de psicología, noticias CR/MX/AR/PA, Reddit, SEO/AEO/GEO/GBP) | **Completado en corpus público** (78 afirmaciones `MC-01`–`MC-78`, 24 conflictos `CF-01`–`CF-24`) | `docs/knowledge-review/` + `tests/knowledge/kt-baseline.test.ts` |
+| **P0 — Conocimiento** | Corpus público inicial (Hormozi, Meta 2026, YouTube/TikTok/CRO, 18+ papers de psicología, noticias CR/MX/AR/PA, Reddit, SEO/AEO/GEO/GBP, Viralidad & KDD 2024) | **Completado en corpus público** (87 afirmaciones `MC-01`–`MC-87`, 27 conflictos `CF-01`–`CF-27`) | `docs/knowledge-review/` + `tests/knowledge/kt-baseline.test.ts` |
 | **P1 — Contratos y SQLite** | 32 esquemas `O01`–`O32`, almacenamiento `node:sqlite`, aislamiento por negocio, historial inmutable, onboarding adaptable | **Implementado y verificado** | `src/contracts/`, `src/workflows/store.ts`, `src/business/onboarding.ts` |
 | **P2 — Meta Lectura y Políticas** | Compuerta de políticas (`O05`/`O06`), Meta Graph `v26.0` solo-lectura (`/insights`, `/me/adaccounts`) + guía MCP oficial | **Código base + pruebas mockeadas listos** *(pendiente prueba con token real en cuenta)* | `src/policies/check.ts`, `src/connectors/meta/read.ts`, `docs/connections/` |
 | **P3 — Investigación Social** | Conectores reales Apify (`IG`, `TT`, `FB`, `Meta Ad Library`) + oEmbed público (`YT`/`TT`) con sanitización `G12` | **Código base + pruebas mockeadas listos** *(pendiente `APIFY_TOKEN` para live)* | `src/connectors/apify/research.ts`, `src/connectors/social/public-oembed.ts` |
 | **P4 — Producción Audio/Video** | Conector ElevenLabs TTS/SFX (bloqueando modelo retirado) + constructor HyperFrames con zonas seguras `9:16` | **Base implementada y probada** *(pendiente analizar tus videos virales y `ELEVENLABS_API_KEY`)* | `src/connectors/elevenlabs/audio.ts`, `src/media/hyperframes-spec.ts` |
-| **P5 — CRM Nativo + Economía** | CRM propio SQLite para agentes, adaptador opcional HubSpot v3, motor económico `ET01`–`ET06`, auditor SEO/AEO/GEO/GBP y servidor MCP `closeloop-mcp` | **Implementado y verificado** *(39/39 tests en 11 suites)* | `src/crm/agent-crm.ts`, `src/connectors/hubspot/`, `src/metrics/economics.ts`, `src/seo/audit.ts`, `src/connectors/mcp/` |
+| **P5 — CRM Nativo + Economía** | CRM propio SQLite para agentes, adaptador opcional HubSpot v3, motor económico `ET01`–`ET06`, auditor SEO/AEO/GEO/GBP y servidor MCP `closeloop-mcp` | **Implementado y verificado** *(40/40 tests en 11 suites)* | `src/crm/agent-crm.ts`, `src/connectors/hubspot/`, `src/metrics/economics.ts`, `src/seo/audit.ts`, `src/connectors/mcp/` |
 | **P6–P8 — Escritura Meta y Piloto** | Escrituras acotadas en `PAUSED`, CAPI live con `ctwa_clid`/`lead_id`, piloto comercial real y segundo negocio | **Planificado en Plan Maestro** *(pendiente P2/P4/negocio piloto real)* | [plan-maestro-v1.md](./docs/plans/plan-maestro-v1.md) |
 
 ---
@@ -99,7 +99,8 @@ Para no empezar automatizando mitos de marketing, el sistema se apoya en **4 lot
 3. [lote-03-psicologia-anuncio-y-latam.md](./docs/knowledge-review/lote-03-psicologia-anuncio-y-latam.md) — Papers de economía conductual (*ELM*, *Prospect Theory*, *Pain of Paying*, *Price-Quality*, *Zero-Price Effect*, *Scarcity / Bandwidth Tax*, *Simpatía* vs Falacia Ecológica), auditoría científica contra pseudociencia de "neuroventas", y contexto real en **Costa Rica** (UCR, SINPE Móvil, Temu, alertas OIJ/MEIC), **México** (PROFECO, MSI, *dark patterns*), **Argentina** (INDEC/CAME, inflación y cuotas) y **Panamá** (dolarización, *ROPO*, Yappy).
 4. [lote-04-papers-psicologia-y-reddit.md](./docs/knowledge-review/lote-04-papers-psicologia-y-reddit.md) — 10 papers adicionales (*Persuasion Knowledge Model*, *Manipulative Intent*, *Reactance*, *Intrusiveness*, *Narrative Transportation*, *Processing Fluency*, *Humor Meta-Analysis*, *Dark Patterns*) cruzados con opiniones reales de usuarios en Reddit (`r/Ticos`, `r/mexico`, `r/argentina`, `r/FacebookAds`, `r/AskReddit`): rechazo al *"precio por inbox"*, comportamiento *"Search Later"*, rechazo a *AI slop* / "batas blancas" y formatos nativos efectivos.
 5. [lote-05-seo-aeo-geo-gbp.md](./docs/knowledge-review/lote-05-seo-aeo-geo-gbp.md) — SEO técnico, AEO, GEO (indexación en ChatGPT Search vía `OAI-SearchBot` + Bing, PerplexityBot, Google AI Overviews, mito vs realidad de `/llms.txt`), Google Business Profile y Social Search (`MC-69`–`MC-78`, `CF-22`–`CF-24`).
-6. [guia-maestra-conocimiento-y-cierre-p0.md](./docs/knowledge-review/guia-maestra-conocimiento-y-cierre-p0.md) — Síntesis operativa unificada, reglas anti-humo y matriz `KT01`–`KT12`.
+6. [lote-06-viralidad-geo-aeo-avanzado.md](./docs/knowledge-review/lote-06-viralidad-geo-aeo-avanzado.md) — Paper GEO (Aggarwal et al. KDD 2024), IndexNow, citabilidad por plataforma (Reddit/YouTube), Berger & Milkman (*High-Arousal STEPPS*), *Sends per Reach* (Mosseri), TikTok/Shorts y GBP Whitespark/Sterling Sky (`MC-79`–`MC-87`, `CF-25`–`CF-27`).
+7. [guia-maestra-conocimiento-y-cierre-p0.md](./docs/knowledge-review/guia-maestra-conocimiento-y-cierre-p0.md) — Síntesis operativa unificada, reglas anti-humo y matriz `KT01`–`KT12`.
 
 ---
 
@@ -164,6 +165,7 @@ closeloop/
       lote-03-psicologia-anuncio-y-latam.md
       lote-04-papers-psicologia-y-reddit.md
       lote-05-seo-aeo-geo-gbp.md
+      lote-06-viralidad-geo-aeo-avanzado.md
   skills/                           # 9 skills versionadas para agentes
   src/
     contracts/                      # Contratos O01..O32 y primitivos comunes
@@ -175,7 +177,7 @@ closeloop/
     media/                          # Constructor HyperFrames con zona segura 9:16
     metrics/                        # Motor económico ET01..ET06
     seo/                            # Auditor técnico SEO/AEO/GEO/GBP (audit.ts)
-  tests/                            # 11 suites TDD (39 pruebas automatizadas)
+  tests/                            # 11 suites TDD (40 pruebas automatizadas)
 ```
 
 ---

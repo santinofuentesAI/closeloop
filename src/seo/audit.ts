@@ -91,6 +91,13 @@ export interface WebPresenceAuditResult {
     json_ld_types: string[];
     json_ld_parse_errors: number;
   } | null;
+  geo_content_signals: {
+    numeric_data_points_count: number;
+    citation_or_quote_signals_count: number;
+    aeo_lists_and_tables_count: number;
+    keyword_stuffing_risk: boolean;
+    repeated_keyword_candidate: string | null;
+  } | null;
   gbp_signals: {
     profile_url_provided: boolean;
     utm_tracking_verified: boolean | null;
@@ -328,7 +335,86 @@ function isWafOrCaptchaBlock(status: number, html: string, headers: Headers): bo
   return status >= 400 && wafMarkers.some((m) => lower.includes(m));
 }
 
-function analyzeHtmlSignals(html: string, headers: Headers): NonNullable<WebPresenceAuditResult["page_signals"]> {
+const STUFFING_STOPWORDS = new Set([
+  "sobre", "entre", "desde", "hasta", "donde", "cuando", "quien", "porque", "para", "como",
+  "todos", "todas", "tiene", "tienen", "puede", "pueden", "nuestro", "nuestra", "nuestros",
+  "nuestras", "estar", "estos", "estas", "about", "which", "where", "there", "their", "these",
+  "those", "would", "could", "should", "with", "from", "that", "this", "your", "have", "more",
+]);
+
+function analyzeGeoContentSignals(
+  html: string,
+  visibleText: string,
+  targetHostname: string
+): NonNullable<WebPresenceAuditResult["geo_content_signals"]> {
+  // Statistics Addition (Aggarwal et al., KDD 2024): numbers with context, currency, %, years, durations
+  const numericMatches = visibleText.match(
+    /(?:[$₡€]\s?\d[\d.,]*|\b\d+(?:[.,]\d+)?\s?(?:%|ms|min|mins|minutos|horas|d[ií]as|años|meses|px|crc|usd|mxn)\b|\b20[2-3]\d\b)/gi
+  );
+  const numericDataPointsCount = numericMatches?.length ?? 0;
+
+  // Quotation Addition & Cite Sources (Aggarwal et al., KDD 2024)
+  const quoteTagsCount =
+    (html.match(/<(blockquote|cite)\b/gi)?.length ?? 0);
+  const hrefMatches = [...html.matchAll(/<a\b[^>]+href=["'](https?:\/\/[^"']+)["']/gi)];
+  let externalAuthorityLinks = 0;
+  for (const m of hrefMatches) {
+    try {
+      const linkHost = new URL(m[1] ?? "").hostname.toLowerCase();
+      if (linkHost && linkHost !== targetHostname.toLowerCase()) {
+        externalAuthorityLinks += 1;
+      }
+    } catch {
+      // ignore malformed href
+    }
+  }
+  const citationOrQuoteSignalsCount = quoteTagsCount + externalAuthorityLinks;
+
+  // AEO structural lists and tables
+  const aeoListsAndTablesCount =
+    html.match(/<(table|ul|ol)\b/gi)?.length ?? 0;
+
+  // Keyword stuffing detector (filtering stopwords & requiring meaningful length + count)
+  const words = visibleText
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\s]/gu, " ")
+    .split(/\s+/)
+    .filter((w) => w.length >= 5 && !STUFFING_STOPWORDS.has(w) && !/^\d+$/.test(w));
+
+  const counts = new Map<string, number>();
+  for (const w of words) {
+    counts.set(w, (counts.get(w) ?? 0) + 1);
+  }
+
+  let topWord: string | null = null;
+  let topCount = 0;
+  for (const [w, count] of counts.entries()) {
+    if (count > topCount) {
+      topCount = count;
+      topWord = w;
+    }
+  }
+
+  const ratio = words.length > 0 ? topCount / words.length : 0;
+  const keywordStuffingRisk = words.length >= 25 && topCount >= 6 && ratio >= 0.08;
+
+  return {
+    numeric_data_points_count: numericDataPointsCount,
+    citation_or_quote_signals_count: citationOrQuoteSignalsCount,
+    aeo_lists_and_tables_count: aeoListsAndTablesCount,
+    keyword_stuffing_risk: keywordStuffingRisk,
+    repeated_keyword_candidate: keywordStuffingRisk ? topWord : null,
+  };
+}
+
+function analyzeHtmlSignals(
+  html: string,
+  headers: Headers,
+  targetHostname: string
+): {
+  pageSignals: NonNullable<WebPresenceAuditResult["page_signals"]>;
+  geoContentSignals: NonNullable<WebPresenceAuditResult["geo_content_signals"]>;
+} {
   const titleMatch = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
   const titleRaw = titleMatch?.[1] ? stripTags(titleMatch[1]) : null;
   const metaDesc = getMetaContent(html, "description");
@@ -372,28 +458,33 @@ function analyzeHtmlSignals(html: string, headers: Headers): NonNullable<WebPres
   const bingNoindexDetected = /\b(noindex|none)\b/i.test(metaBingbot ?? "");
 
   const jsonLd = extractJsonLdTypes(html);
+  const geoContentSignals = analyzeGeoContentSignals(html, visibleText, targetHostname);
 
   return {
-    title_preview: titleRaw ? titleRaw.slice(0, 140) : null,
-    meta_description_present: Boolean(metaDesc && metaDesc.length > 0),
-    canonical_url: canonicalUrl,
-    meta_robots: metaRobots,
-    meta_googlebot: metaGooglebot,
-    meta_bingbot: metaBingbot,
-    x_robots_tag: xRobotsTag,
-    noindex_detected: noindexDetected,
-    bing_noindex_detected: bingNoindexDetected,
-    h1_count: h1Matches.length,
-    question_headings_count: questionHeadingsCount,
-    visible_word_count: visibleWordCount,
-    likely_empty_spa: likelyEmptySpa,
-    json_ld_types: jsonLd.types,
-    json_ld_parse_errors: jsonLd.parseErrors,
+    pageSignals: {
+      title_preview: titleRaw ? titleRaw.slice(0, 140) : null,
+      meta_description_present: Boolean(metaDesc && metaDesc.length > 0),
+      canonical_url: canonicalUrl,
+      meta_robots: metaRobots,
+      meta_googlebot: metaGooglebot,
+      meta_bingbot: metaBingbot,
+      x_robots_tag: xRobotsTag,
+      noindex_detected: noindexDetected,
+      bing_noindex_detected: bingNoindexDetected,
+      h1_count: h1Matches.length,
+      question_headings_count: questionHeadingsCount,
+      visible_word_count: visibleWordCount,
+      likely_empty_spa: likelyEmptySpa,
+      json_ld_types: jsonLd.types,
+      json_ld_parse_errors: jsonLd.parseErrors,
+    },
+    geoContentSignals,
   };
 }
 
 function buildRecommendationsAndScore(params: {
   signals: NonNullable<WebPresenceAuditResult["page_signals"]>;
+  geoContentSignals: NonNullable<WebPresenceAuditResult["geo_content_signals"]>;
   bots: RobotsBotEvaluation[];
   robotsTxtStatus: number | null;
   sitemapFound: boolean;
@@ -407,7 +498,7 @@ function buildRecommendationsAndScore(params: {
   pillarScores: NonNullable<WebPresenceAuditResult["pillar_scores"]>;
 } {
   const recommendations: AuditRecommendation[] = [];
-  const { signals, bots, robotsTxtStatus, sitemapFound } = params;
+  const { signals, geoContentSignals, bots, robotsTxtStatus, sitemapFound } = params;
 
   // 1. SEO Technical (max 30)
   let seoScore = 30;
@@ -519,6 +610,14 @@ function buildRecommendationsAndScore(params: {
       message: `Se detectaron ${signals.json_ld_parse_errors} bloques JSON-LD con sintaxis JSON inválida.`,
     });
   }
+  if (!signals.likely_empty_spa && geoContentSignals.aeo_lists_and_tables_count === 0) {
+    recommendations.push({
+      severity: "info",
+      pillar: "aeo_structure",
+      code: "AEO_NO_LISTS_OR_TABLES",
+      message: "Agregar tablas comparativas (<table>) o listas ordenadas (<ul>/<ol>) bajo Answer Blocks de 40-60 palabras mejora la extracción AEO/RAG (MC-82).",
+    });
+  }
 
   // 3. GEO / AI Search Indexing (max 30)
   let geoScore = 30;
@@ -536,6 +635,35 @@ function buildRecommendationsAndScore(params: {
     });
   }
 
+  if (geoContentSignals.keyword_stuffing_risk) {
+    geoScore -= 6;
+    recommendations.push({
+      severity: "high",
+      pillar: "geo_ai_indexing",
+      code: "GEO_KEYWORD_STUFFING_RISK",
+      message: `Repetición excesiva del término "${geoContentSignals.repeated_keyword_candidate ?? ""}". Según Aggarwal et al. (KDD 2024, MC-79), el keyword stuffing reduce visibilidad en motores generativos.`,
+    });
+  }
+
+  if (!signals.likely_empty_spa && geoContentSignals.numeric_data_points_count === 0) {
+    geoScore -= 3;
+    recommendations.push({
+      severity: "medium",
+      pillar: "geo_ai_indexing",
+      code: "GEO_LOW_CONCRETE_DATA",
+      message: "No se detectaron cifras concretas (precios, %, plazos o métricas). Añadir estadísticas verificables y citas aumenta hasta +40% la citabilidad GEO (KDD 2024, MC-79).",
+    });
+  }
+
+  if (!signals.likely_empty_spa && geoContentSignals.citation_or_quote_signals_count === 0) {
+    recommendations.push({
+      severity: "info",
+      pillar: "geo_ai_indexing",
+      code: "GEO_NO_CITATIONS_OR_QUOTES",
+      message: "Sin citas de expertos (<blockquote>/<cite>) ni enlaces a fuentes externas de respaldo; añadir atribución verificable mejora citación en ChatGPT/Perplexity (MC-79).",
+    });
+  }
+
   if (params.bingWebmasterVerified !== true) {
     geoScore -= 5;
     recommendations.push({
@@ -548,6 +676,12 @@ function buildRecommendationsAndScore(params: {
           : "No se confirmó si Bing Webmaster Tools está verificado (missing_reason: pendiente confirmación humana; ChatGPT Search depende de Bing).",
     });
   }
+  recommendations.push({
+    severity: "info",
+    pillar: "geo_ai_indexing",
+    code: "GEO_INDEXNOW_RECOMMENDED",
+    message: "Configura IndexNow (api.indexnow.org) al publicar o actualizar URLs para acelerar indexación en Bing y recuperación en ChatGPT Search (MC-80).",
+  });
   if (params.searchConsoleVerified !== true) {
     geoScore -= 4;
     recommendations.push({
@@ -641,6 +775,7 @@ export async function auditWebPresence(
         llms_txt_note: "No evaluado por URL inválida.",
       },
       page_signals: null,
+      geo_content_signals: null,
       gbp_signals: {
         profile_url_provided: Boolean(input.googleBusinessProfileUrl),
         utm_tracking_verified: input.gbpHasUtmTracking ?? null,
@@ -688,6 +823,7 @@ export async function auditWebPresence(
         llms_txt_note: "No evaluado por fallo de red.",
       },
       page_signals: null,
+      geo_content_signals: null,
       gbp_signals: {
         profile_url_provided: Boolean(input.googleBusinessProfileUrl),
         utm_tracking_verified: input.gbpHasUtmTracking ?? null,
@@ -719,6 +855,7 @@ export async function auditWebPresence(
         llms_txt_note: "Bloqueado por WAF en destino.",
       },
       page_signals: null,
+      geo_content_signals: null,
       gbp_signals: {
         profile_url_provided: Boolean(input.googleBusinessProfileUrl),
         utm_tracking_verified: input.gbpHasUtmTracking ?? null,
@@ -810,12 +947,17 @@ export async function auditWebPresence(
   }
 
   // 5. Analyze HTML signals
-  const signals = analyzeHtmlSignals(pageHtml, pageRes.headers);
+  const { pageSignals: signals, geoContentSignals } = analyzeHtmlSignals(
+    pageHtml,
+    pageRes.headers,
+    targetUrl.hostname
+  );
   const googleAllowed = bots.find((b) => b.bot === "Googlebot")?.decision === "allowed";
   const indexable = pageRes.ok && !signals.noindex_detected && googleAllowed;
 
   const { recommendations, score, pillarScores } = buildRecommendationsAndScore({
     signals,
+    geoContentSignals,
     bots,
     robotsTxtStatus: robotsStatus,
     sitemapFound,
@@ -837,6 +979,7 @@ export async function auditWebPresence(
       score,
       pillar_scores: pillarScores,
       signals,
+      geo_content_signals: geoContentSignals,
       bots,
       sitemap_found: sitemapFound,
     });
@@ -933,6 +1076,7 @@ export async function auditWebPresence(
         "Informativo solamente (MC-74): Google ignora llms.txt y no sustituye SSR, sitemap, Search Console ni Bing Webmaster.",
     },
     page_signals: signals,
+    geo_content_signals: geoContentSignals,
     gbp_signals: {
       profile_url_provided: Boolean(input.googleBusinessProfileUrl),
       utm_tracking_verified: input.gbpHasUtmTracking ?? null,
