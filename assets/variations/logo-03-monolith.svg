@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="CloseLoop Logo 03 Monolith">
+  <rect width="128" height="128" rx="32" fill="#09090B" />
+  <path d="M44 40C28 40 22 52 22 64C22 76 28 88 44 88C56 88 62 76 64 64C66 52 72 40 84 40C100 40 106 52 106 64C106 76 100 88 84 88" fill="none" stroke="#FFFFFF" stroke-width="12" stroke-linecap="round" />
+  <circle cx="84" cy="40" r="6" fill="#A1A1AA" />
+</svg>

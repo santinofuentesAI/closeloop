@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="CloseLoop Logo 04 Editorial">
+  <rect width="128" height="128" rx="24" fill="#FAF7F2" />
+  <path d="M32 64A32 32 0 0 1 92 48" fill="none" stroke="#C2410C" stroke-width="14" stroke-linecap="round" />
+  <path d="M96 64A32 32 0 0 1 36 80" fill="none" stroke="#1C1917" stroke-width="14" stroke-linecap="round" />
+  <rect x="57" y="57" width="14" height="14" rx="7" fill="#4D7C0F" />
+</svg>

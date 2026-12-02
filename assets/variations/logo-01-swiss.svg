@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="CloseLoop Logo 01 Swiss">
+  <rect width="128" height="128" rx="24" fill="#F8FAFC" />
+  <path d="M84 38A30 30 0 1 0 92 74" fill="none" stroke="#0F172A" stroke-width="14" stroke-linecap="square" />
+  <circle cx="90" cy="48" r="10" fill="#EF4444" />
+</svg>

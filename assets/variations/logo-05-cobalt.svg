@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="CloseLoop Logo 05 Cobalt">
+  <rect width="128" height="128" rx="24" fill="#050507" />
+  <rect x="30" y="30" width="68" height="68" rx="18" fill="none" stroke="#2563EB" stroke-width="10" />
+  <circle cx="30" cy="64" r="8" fill="#FFFFFF" />
+  <circle cx="98" cy="64" r="8" fill="#FFFFFF" />
+  <path d="M52 64H76" stroke="#60A5FA" stroke-width="10" stroke-linecap="round" />
+</svg>
