@@ -40,6 +40,8 @@ describe("Local Agent-Friendly MCP Server (stdio JSON-RPC handler)", () => {
     assert.ok(tools.some((t) => t.name === "social_research_public"));
     assert.ok(tools.some((t) => t.name === "seo_geo_audit"));
     assert.ok(tools.some((t) => t.name === "brand_identity_audit"));
+    assert.ok(tools.some((t) => t.name === "sales_diagnose_closing"));
+    assert.ok(tools.some((t) => t.name === "growth_build_strategy"));
 
     // Onboard business via MCP tool
     const onboardRes = await handle({
@@ -170,6 +172,38 @@ describe("Local Agent-Friendly MCP Server (stdio JSON-RPC handler)", () => {
     const parsedBrand = JSON.parse(brandText) as { status: string; score: number };
     assert.equal(parsedBrand.status, "ok");
     assert.equal(parsedBrand.score, 100);
+
+    // Diagnose closing pipeline and build growth strategy via MCP
+    const closingRes = await handle({
+      jsonrpc: "2.0",
+      id: 9,
+      method: "tools/call",
+      params: {
+        name: "sales_diagnose_closing",
+        arguments: { business_id: "biz_mcp_1" },
+      },
+    });
+    assert.equal((closingRes?.result as { isError?: boolean }).isError ?? false, false);
+    const parsedClosing = JSON.parse(
+      (closingRes?.result as { content: Array<{ text: string }> }).content[0]?.text ?? ""
+    ) as { valid_unique_leads: number };
+    assert.equal(parsedClosing.valid_unique_leads, 1);
+
+    const strategyRes = await handle({
+      jsonrpc: "2.0",
+      id: 10,
+      method: "tools/call",
+      params: {
+        name: "growth_build_strategy",
+        arguments: { business_id: "biz_mcp_1", demand_profile: "local_recurring_service" },
+      },
+    });
+    assert.equal((strategyRes?.result as { isError?: boolean }).isError ?? false, false);
+    const parsedStrategy = JSON.parse(
+      (strategyRes?.result as { content: Array<{ text: string }> }).content[0]?.text ?? ""
+    ) as { status: string; ready_for_paid_scale: boolean };
+    assert.equal(parsedStrategy.status, "missing_critical_economics");
+    assert.equal(parsedStrategy.ready_for_paid_scale, false);
 
     store.close();
   });

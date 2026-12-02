@@ -11,6 +11,11 @@ import { fetchMetaAccountInsights } from "../meta/read.js";
 import { calculateExperimentEconomics } from "../../metrics/economics.js";
 import { auditWebPresence } from "../../seo/audit.js";
 import { auditBrandIdentity, BrandNiche } from "../../branding/audit.js";
+import {
+  buildGrowthStrategyBlueprint,
+  DemandProfile,
+  diagnoseClosingPipeline,
+} from "../../sales/closing-and-strategy.js";
 
 export interface JsonRpcRequest {
   jsonrpc: "2.0";
@@ -207,6 +212,42 @@ const MCP_TOOLS = [
         legible_at_32px: { type: ["boolean", "null"] },
         has_icon_mark_avatar: { type: ["boolean", "null"] },
         website_url: { type: ["string", "null"] },
+      },
+    },
+  },
+  {
+    name: "sales_diagnose_closing",
+    description: "Audita el embudo real del CRM por business_id: Speed-to-Lead (p50/p90 y % <=5 min), conversión etapa por etapa, cotizaciones estancadas y cuellos de botella de cierre (Lote 08).",
+    inputSchema: {
+      type: "object",
+      required: ["business_id"],
+      properties: {
+        business_id: { type: "string" },
+        stale_quote_hours: { type: "number" },
+        stale_received_minutes: { type: "number" },
+      },
+    },
+  },
+  {
+    name: "growth_build_strategy",
+    description: "Genera blueprint estratégico completo (matemática inversa margen/CAC máximo, canales, oferta Good-Better-Best, closing SPIN, retención/GBP y entregabilidad email SPF/DKIM/DMARC) sin inventar datos faltantes (G04, Lote 08).",
+    inputSchema: {
+      type: "object",
+      required: ["business_id"],
+      properties: {
+        business_id: { type: "string" },
+        demand_profile: {
+          type: "string",
+          enum: [
+            "urgent_existing_demand",
+            "considered_high_ticket",
+            "visual_impulse_discovery",
+            "local_recurring_service",
+          ],
+        },
+        target_monthly_sales: { type: ["number", "null"] },
+        target_cac_share_of_margin: { type: "number" },
+        email_monthly_volume_estimate: { type: ["number", "null"] },
       },
     },
   },
@@ -467,6 +508,44 @@ export function createMcpHandler(
             return { jsonrpc: "2.0", id, result: textResult(res, res.status === "invalid_input") };
           }
 
+          case "sales_diagnose_closing": {
+            const res = diagnoseClosingPipeline(store, {
+              workspaceId,
+              businessId: String(args.business_id),
+              staleQuoteHours:
+                typeof args.stale_quote_hours === "number" ? args.stale_quote_hours : undefined,
+              staleReceivedMinutes:
+                typeof args.stale_received_minutes === "number"
+                  ? args.stale_received_minutes
+                  : undefined,
+            });
+            return { jsonrpc: "2.0", id, result: textResult(res) };
+          }
+
+          case "growth_build_strategy": {
+            const res = buildGrowthStrategyBlueprint(store, {
+              workspaceId,
+              businessId: String(args.business_id),
+              demandProfile:
+                typeof args.demand_profile === "string"
+                  ? (args.demand_profile as DemandProfile)
+                  : undefined,
+              targetMonthlySales:
+                typeof args.target_monthly_sales === "number"
+                  ? args.target_monthly_sales
+                  : null,
+              targetCacShareOfMargin:
+                typeof args.target_cac_share_of_margin === "number"
+                  ? args.target_cac_share_of_margin
+                  : undefined,
+              emailMonthlyVolumeEstimate:
+                typeof args.email_monthly_volume_estimate === "number"
+                  ? args.email_monthly_volume_estimate
+                  : null,
+            });
+            return { jsonrpc: "2.0", id, result: textResult(res) };
+          }
+
           case "brand_identity_audit": {
             const res = await auditBrandIdentity(store, {
               workspaceId,
@@ -497,6 +576,44 @@ export function createMcpHandler(
               fetchImpl: options.fetchImpl,
             });
             return { jsonrpc: "2.0", id, result: textResult(res, res.status === "invalid_input") };
+          }
+
+          case "sales_diagnose_closing": {
+            const res = diagnoseClosingPipeline(store, {
+              workspaceId,
+              businessId: String(args.business_id),
+              staleQuoteHours:
+                typeof args.stale_quote_hours === "number" ? args.stale_quote_hours : undefined,
+              staleReceivedMinutes:
+                typeof args.stale_received_minutes === "number"
+                  ? args.stale_received_minutes
+                  : undefined,
+            });
+            return { jsonrpc: "2.0", id, result: textResult(res) };
+          }
+
+          case "growth_build_strategy": {
+            const res = buildGrowthStrategyBlueprint(store, {
+              workspaceId,
+              businessId: String(args.business_id),
+              demandProfile:
+                typeof args.demand_profile === "string"
+                  ? (args.demand_profile as DemandProfile)
+                  : undefined,
+              targetMonthlySales:
+                typeof args.target_monthly_sales === "number"
+                  ? args.target_monthly_sales
+                  : null,
+              targetCacShareOfMargin:
+                typeof args.target_cac_share_of_margin === "number"
+                  ? args.target_cac_share_of_margin
+                  : undefined,
+              emailMonthlyVolumeEstimate:
+                typeof args.email_monthly_volume_estimate === "number"
+                  ? args.email_monthly_volume_estimate
+                  : null,
+            });
+            return { jsonrpc: "2.0", id, result: textResult(res) };
           }
 
           default:

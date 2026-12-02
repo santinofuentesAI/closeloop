@@ -10,12 +10,12 @@
 
 | Fase | Alcance | Estado real hoy | Evidencia en el repo |
 |---|---|---|---|
-| **P0 — Conocimiento** | Corpus público inicial (Hormozi, Meta 2026, YouTube/TikTok/CRO, 18+ papers de psicología, noticias CR/MX/AR/PA, Reddit, SEO/AEO/GEO/GBP, Viralidad & KDD 2024, Branding & Logos) | **Completado en corpus público** (95 afirmaciones `MC-01`–`MC-95`, 30 conflictos `CF-01`–`CF-30`) | `docs/knowledge-review/` + `tests/knowledge/kt-baseline.test.ts` |
+| **P0 — Conocimiento** | Corpus público inicial (Hormozi, Meta 2026, YouTube/TikTok/CRO, 18+ papers de psicología, noticias CR/MX/AR/PA, Reddit, SEO/AEO/GEO/GBP, Viralidad & KDD 2024, Branding & Logos, Closing/Retención) | **Completado en corpus público** (102 afirmaciones `MC-01`–`MC-102`, 33 conflictos `CF-01`–`CF-33`) | `docs/knowledge-review/` + `tests/knowledge/kt-baseline.test.ts` |
 | **P1 — Contratos y SQLite** | 32 esquemas `O01`–`O32`, almacenamiento `node:sqlite`, aislamiento por negocio, historial inmutable, onboarding adaptable | **Implementado y verificado** | `src/contracts/`, `src/workflows/store.ts`, `src/business/onboarding.ts` |
 | **P2 — Meta Lectura y Políticas** | Compuerta de políticas (`O05`/`O06`), Meta Graph `v26.0` solo-lectura (`/insights`, `/me/adaccounts`) + guía MCP oficial | **Código base + pruebas mockeadas listos** *(pendiente prueba con token real en cuenta)* | `src/policies/check.ts`, `src/connectors/meta/read.ts`, `docs/connections/` |
 | **P3 — Investigación Social** | Conectores reales Apify (`IG`, `TT`, `FB`, `Meta Ad Library`) + oEmbed público (`YT`/`TT`) con sanitización `G12` | **Código base + pruebas mockeadas listos** *(pendiente `APIFY_TOKEN` para live)* | `src/connectors/apify/research.ts`, `src/connectors/social/public-oembed.ts` |
 | **P4 — Producción Audio/Video** | Conector ElevenLabs TTS/SFX (bloqueando modelo retirado) + constructor HyperFrames con zonas seguras `9:16` | **Base implementada y probada** *(pendiente analizar tus videos virales y `ELEVENLABS_API_KEY`)* | `src/connectors/elevenlabs/audio.ts`, `src/media/hyperframes-spec.ts` |
-| **P5 — CRM Nativo + Economía** | CRM propio SQLite para agentes, adaptador opcional HubSpot v3, motor económico `ET01`–`ET06`, auditores SEO/GEO y Branding/Logos, servidor MCP `closeloop-mcp` | **Implementado y verificado** *(43/43 tests en 12 suites)* | `src/crm/agent-crm.ts`, `src/metrics/economics.ts`, `src/seo/audit.ts`, `src/branding/audit.ts`, `src/connectors/mcp/` |
+| **P5 — CRM Nativo + Economía** | CRM propio SQLite para agentes, adaptador HubSpot v3, motor económico `ET01`–`ET06`, auditores SEO/GEO y Branding/Logos, motor Closing/Estrategia, servidor MCP `closeloop-mcp` | **Implementado y verificado** *(45/45 tests en 13 suites)* | `src/crm/agent-crm.ts`, `src/metrics/economics.ts`, `src/seo/audit.ts`, `src/branding/audit.ts`, `src/sales/closing-and-strategy.ts`, `src/connectors/mcp/` |
 | **P6–P8 — Escritura Meta y Piloto** | Escrituras acotadas en `PAUSED`, CAPI live con `ctwa_clid`/`lead_id`, piloto comercial real y segundo negocio | **Planificado en Plan Maestro** *(pendiente P2/P4/negocio piloto real)* | [plan-maestro-v1.md](./docs/plans/plan-maestro-v1.md) |
 
 ---
@@ -46,7 +46,7 @@ Pensado para que cualquier negocio adapte CloseLoop apenas se instala:
 - **Conector opcional HubSpot (`HubSpotOptionalAdapter`):** sincroniza contactos y deals vía CRM v3 API solo si el negocio activa el conector y tiene token válido, respetando aislamiento por `business_id`.
 
 ### 4. Servidor MCP Local (`closeloop-mcp` — `src/connectors/mcp/local-server.ts`)
-Arranca con `npm run mcp:start` (protocolo `JSON-RPC 2.0` por `stdio`) para que cualquier cliente compatible (Antigravity, Claude Desktop, Cursor, Codex) opere CloseLoop de forma segura con **10 herramientas**:
+Arranca con `npm run mcp:start` (protocolo `JSON-RPC 2.0` por `stdio`) para que cualquier cliente compatible (Antigravity, Claude Desktop, Cursor, Codex) opere CloseLoop de forma segura con **12 herramientas**:
 
 | Herramienta MCP | Función |
 |---|---|
@@ -60,6 +60,8 @@ Arranca con `npm run mcp:start` (protocolo `JSON-RPC 2.0` por `stdio`) para que 
 | `metrics_evaluate_economics` | Evalúa CPQL, CAC, ROAS atribuido, contribución y retorno observado (`ET01`–`ET06`). |
 | `seo_geo_audit` | Audita SEO técnico, AEO, GEO (`OAI-SearchBot`/Bing, `PerplexityBot`, Google AI Overviews) y checklist de Google Business Profile (`Lote 05`). |
 | `brand_identity_audit` | Audita identidad visual profesional: contraste WCAG 2.1, SVG/monocromo/micro-escala, Distinctive Brand Assets y benchmarks en 8 nichos (`Lote 07`). |
+| `sales_diagnose_closing` | Audita Speed-to-Lead real (`p50`/`p90`), conversión por etapa y cotizaciones estancadas en el CRM (`Lote 08`). |
+| `growth_build_strategy` | Calcula CAC máximo permisible y genera blueprint de canales, Good-Better-Best, closing SPIN, retención y entregabilidad email (`Lote 08`). |
 
 ### 5. Conectores Externos y Arquitectura MCP Recomendada (`src/connectors/` + `docs/connections/`)
 - **Meta Ads (`src/connectors/meta/read.ts` + MCP oficial `https://mcp.facebook.com/ads`):** lectura de cuentas e insights (`v26.0`), mapeo de errores (`190`, `10/200`, `4/17/613`), emisión de `O05 CapabilityProof`, y separación estricta entre **Solo Lectura (`P2`)** y **Escritura en `PAUSED` (`P6`)** bajo [check.ts](./src/policies/check.ts).
@@ -76,7 +78,7 @@ Arranca con `npm run mcp:start` (protocolo `JSON-RPC 2.0` por `stdio`) para que 
 - Calcula `valid_unique_leads`, `qualified_leads`, `qualification_rate`, `CPQL`, `close_rate`, `CAC`, `ROAS atribuido`, `Contribución antes/después de adquisición` y `Retorno de marketing observado`.
 - Deduplica gastos por `provider_expense_key` (`ET03`), bloquea mezcla de monedas (`ET04`), excluye leads/ventas de prueba (`ET05`), resta reembolsos (`ET06`) y marca cohortes inmaduras como `provisional`.
 
-### 7. Las 10 Skills Internas para Agentes (`skills/`)
+### 7. Las 11 Skills Internas para Agentes (`skills/`)
 
 | Skill | Qué gobierna |
 |---|---|
@@ -90,6 +92,7 @@ Arranca con `npm run mcp:start` (protocolo `JSON-RPC 2.0` por `stdio`) para que 
 | [experiment-economics](./skills/experiment-economics/SKILL.md) | Fórmulas exactas `ET01`–`ET06`, separación de atención vs negocio (`G11`) y causalidad vs asociación (`G15`). |
 | [seo-aeo-geo-gbp](./skills/seo-aeo-geo-gbp/SKILL.md) | Auditoría técnica y ejecución sin humo de SEO, AEO, GEO (`OAI-SearchBot`/Bing, Perplexity, AI Overviews), Google Business Profile y Social Search (`Lote 05`). |
 | [brand-identity-and-visual](./skills/brand-identity-and-visual/SKILL.md) | Logos profesionales (Rand/Haviv, monocromo, 16–40px, higiene SVG), WCAG 2.1, Distinctive Brand Assets y referentes por nicho (`Lote 07`). |
+| [closing-and-retention](./skills/closing-and-retention/SKILL.md) | Closing consultivo SPIN, Speed-to-Lead <5m, cadencia 6–8 toques, pricing Good-Better-Best, reseñas GBP, referidos y entregabilidad email (`Lote 08`). |
 
 ---
 
@@ -103,7 +106,8 @@ Para no empezar automatizando mitos de marketing, el sistema se apoya en **4 lot
 5. [lote-05-seo-aeo-geo-gbp.md](./docs/knowledge-review/lote-05-seo-aeo-geo-gbp.md) — SEO técnico, AEO, GEO (indexación en ChatGPT Search vía `OAI-SearchBot` + Bing, PerplexityBot, Google AI Overviews, mito vs realidad de `/llms.txt`), Google Business Profile y Social Search (`MC-69`–`MC-78`, `CF-22`–`CF-24`).
 6. [lote-06-viralidad-geo-aeo-avanzado.md](./docs/knowledge-review/lote-06-viralidad-geo-aeo-avanzado.md) — Paper GEO (Aggarwal et al. KDD 2024), IndexNow, citabilidad por plataforma (Reddit/YouTube), Berger & Milkman (*High-Arousal STEPPS*), *Sends per Reach* (Mosseri), TikTok/Shorts y GBP Whitespark/Sterling Sky (`MC-79`–`MC-87`, `CF-25`–`CF-27`).
 7. [lote-07-branding-logos-identidad-visual.md](./docs/knowledge-review/lote-07-branding-logos-identidad-visual.md) — Branding profesional: *Distinctive Brand Assets* (Sharp & Romaniuk), Labrecque & Milne (*JAMS* 2012), criterios Rand/Haviv, pruebas monocromo/micro-escala, contraste WCAG 2.1 y benchmarks por nichos (`MC-88`–`MC-95`, `CF-28`–`CF-30`).
-8. [guia-maestra-conocimiento-y-cierre-p0.md](./docs/knowledge-review/guia-maestra-conocimiento-y-cierre-p0.md) — Síntesis operativa unificada, reglas anti-humo y matriz `KT01`–`KT12`.
+8. [lote-08-closing-retencion-email-estrategia.md](./docs/knowledge-review/lote-08-closing-retencion-email-estrategia.md) — Closing consultivo SPIN (Rackham 35k llamadas), Speed-to-Lead (MIT/HBR), cadencias multi-toque, Good-Better-Best, retención/LTV (Reichheld/Bain) y SPF/DKIM/DMARC (`MC-96`–`MC-102`, `CF-31`–`CF-33`).
+9. [guia-maestra-conocimiento-y-cierre-p0.md](./docs/knowledge-review/guia-maestra-conocimiento-y-cierre-p0.md) — Síntesis operativa unificada, reglas anti-humo y matriz `KT01`–`KT12`.
 
 ---
 
@@ -170,7 +174,8 @@ closeloop/
       lote-05-seo-aeo-geo-gbp.md
       lote-06-viralidad-geo-aeo-avanzado.md
       lote-07-branding-logos-identidad-visual.md
-  skills/                           # 10 skills versionadas para agentes
+      lote-08-closing-retencion-email-estrategia.md
+  skills/                           # 11 skills versionadas para agentes
   src/
     contracts/                      # Contratos O01..O32 y primitivos comunes
     business/                       # Onboarding adaptable (onboarding.ts)
@@ -182,8 +187,9 @@ closeloop/
     metrics/                        # Motor económico ET01..ET06
     seo/                            # Auditor técnico SEO/AEO/GEO/GBP (audit.ts)
     branding/                       # Auditor de branding, logos SVG, WCAG 2.1 y nichos (audit.ts)
+    sales/                          # Diagnóstico de closing y blueprint estratégico (closing-and-strategy.ts)
     utils/                          # Helpers compartidos (seguridad URL/SSRF)
-  tests/                            # 12 suites TDD (43 pruebas automatizadas)
+  tests/                            # 13 suites TDD (45 pruebas automatizadas)
 ```
 
 ---
