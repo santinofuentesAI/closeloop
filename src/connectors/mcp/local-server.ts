@@ -1,0 +1,451 @@
+import readline from "node:readline";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { onboardBusiness } from "../../business/onboarding.js";
+import { AgentCrm } from "../../crm/agent-crm.js";
+import { Sale, Lead, CostEntry } from "../../contracts/index.js";
+import { MarketingStore } from "../../workflows/store.js";
+import { fetchApifySocialResearch, SocialPlatform } from "../apify/research.js";
+import { fetchPublicVideoOembed } from "../social/public-oembed.js";
+import { fetchMetaAccountInsights } from "../meta/read.js";
+import { calculateExperimentEconomics } from "../../metrics/economics.js";
+
+export interface JsonRpcRequest {
+  jsonrpc: "2.0";
+  id?: string | number | null;
+  method: string;
+  params?: Record<string, unknown>;
+}
+
+export interface JsonRpcResponse {
+  jsonrpc: "2.0";
+  id: string | number | null;
+  result?: unknown;
+  error?: { code: number; message: string; data?: unknown };
+}
+
+const MCP_TOOLS = [
+  {
+    name: "business_onboard",
+    description: "Registra un negocio, marca y oferta inicial preservando campos faltantes sin inventar cifras (G04).",
+    inputSchema: {
+      type: "object",
+      required: ["business_id", "name", "sector", "country", "timezone", "reporting_currency", "commercial_owner", "objectives", "brand_tone", "offer_audience", "offer_problem", "offer_deliverable"],
+      properties: {
+        business_id: { type: "string" },
+        name: { type: "string" },
+        sector: { type: "string" },
+        country: { type: "string" },
+        timezone: { type: "string" },
+        reporting_currency: { type: "string" },
+        commercial_owner: { type: "string" },
+        weekly_leads_capacity: { type: ["number", "null"] },
+        response_sla_minutes: { type: ["number", "null"] },
+        payment_methods: { type: "array", items: { type: "string" } },
+        objectives: { type: "array", items: { type: "string" } },
+        typical_sales_cycle_days: { type: ["number", "null"] },
+        brand_tone: { type: "string" },
+        palette: { type: "array", items: { type: "string" } },
+        offer_audience: { type: "string" },
+        offer_problem: { type: "string" },
+        offer_deliverable: { type: "string" },
+        price_amount_minor: { type: ["number", "null"] },
+        variable_cost_amount_minor: { type: ["number", "null"] },
+      },
+    },
+  },
+  {
+    name: "crm_get_summary",
+    description: "Devuelve resumen del CRM propio aislado por business_id sin exponer PII cruda ni inventar datos faltantes.",
+    inputSchema: {
+      type: "object",
+      required: ["business_id"],
+      properties: { business_id: { type: "string" } },
+    },
+  },
+  {
+    name: "crm_intake_lead",
+    description: "Registra un lead de forma idempotente (AT08) con fuente, consent_basis y atribución auto-reportada opcional.",
+    inputSchema: {
+      type: "object",
+      required: ["business_id", "contact_reference", "source_ids", "consent_basis", "idempotency_key"],
+      properties: {
+        business_id: { type: "string" },
+        provider_lead_id: { type: ["string", "null"] },
+        contact_reference: { type: "string" },
+        source_ids: { type: "array", items: { type: "string" } },
+        campaign_ids: { type: "array", items: { type: "string" } },
+        consent_basis: { type: "string" },
+        self_reported_attribution: { type: ["string", "null"] },
+        idempotency_key: { type: "string" },
+      },
+    },
+  },
+  {
+    name: "crm_transition_lead",
+    description: "Actualiza estado comercial de un lead con evidencia real e idempotencia.",
+    inputSchema: {
+      type: "object",
+      required: ["business_id", "lead_id", "new_status", "evidence_reference", "idempotency_key"],
+      properties: {
+        business_id: { type: "string" },
+        lead_id: { type: "string" },
+        new_status: { type: "string" },
+        evidence_reference: { type: "string" },
+        idempotency_key: { type: "string" },
+      },
+    },
+  },
+  {
+    name: "crm_record_sale",
+    description: "Registra una venta confirmada (O26); rechaza inferencias de chat sin comprobante verificable (AT18).",
+    inputSchema: {
+      type: "object",
+      required: ["business_id", "lead_ids", "external_sale_key", "new_customer_status", "confirmation_basis", "net_revenue_minor", "currency"],
+      properties: {
+        business_id: { type: "string" },
+        lead_ids: { type: "array", items: { type: "string" } },
+        external_sale_key: { type: "string" },
+        new_customer_status: { type: "string" },
+        confirmation_basis: { type: "string" },
+        net_revenue_minor: { type: "number" },
+        variable_cost_minor: { type: ["number", "null"] },
+        refunds_minor: { type: "number" },
+        currency: { type: "string" },
+      },
+    },
+  },
+  {
+    name: "social_research_public",
+    description: "Consulta perfiles públicos, likes/posts o anuncios en Instagram, TikTok, Facebook o Meta Ad Library (Apify) o metadatos públicos YouTube/TikTok (oEmbed). Devuelve auth_required o content_unavailable si no hay acceso.",
+    inputSchema: {
+      type: "object",
+      required: ["platform", "target"],
+      properties: {
+        business_id: { type: ["string", "null"] },
+        platform: { type: "string", enum: ["instagram", "tiktok", "facebook", "meta_ad_library", "youtube_oembed", "tiktok_oembed"] },
+        target: { type: "string" },
+        max_items: { type: "number" },
+      },
+    },
+  },
+  {
+    name: "meta_read_insights",
+    description: "Lee insights de Meta Ads en modo solo-lectura sin modificar campañas ni presupuestos (P2).",
+    inputSchema: {
+      type: "object",
+      required: ["account_id"],
+      properties: {
+        account_id: { type: "string" },
+        date_preset: { type: "string" },
+      },
+    },
+  },
+  {
+    name: "metrics_evaluate_economics",
+    description: "Calcula CPQL, CAC, contribución y retorno observado (ET01..ET06) para un business_id sin inventar denominadores ni mezclar monedas.",
+    inputSchema: {
+      type: "object",
+      required: ["business_id", "currency"],
+      properties: {
+        business_id: { type: "string" },
+        currency: { type: "string" },
+        scale: { type: "number" },
+        cohort_mature: { type: "boolean" },
+        window_label: { type: "string" },
+      },
+    },
+  },
+];
+
+function textResult(payload: unknown, isError = false) {
+  return {
+    content: [{ type: "text", text: JSON.stringify(payload, null, 2) }],
+    isError,
+  };
+}
+
+export function createMcpHandler(
+  store: MarketingStore,
+  options: { workspaceId?: string } = {}
+) {
+  const workspaceId = options.workspaceId ?? "ws_default";
+  const crm = new AgentCrm(store);
+
+  return async function handleMessage(
+    req: JsonRpcRequest
+  ): Promise<JsonRpcResponse | null> {
+    if (req.method === "notifications/initialized") {
+      return null;
+    }
+
+    const id = req.id ?? null;
+
+    if (req.method === "initialize") {
+      return {
+        jsonrpc: "2.0",
+        id,
+        result: {
+          protocolVersion: "2024-11-05",
+          capabilities: { tools: {} },
+          serverInfo: { name: "closeloop-mcp", version: "0.1.0" },
+        },
+      };
+    }
+
+    if (req.method === "tools/list") {
+      return {
+        jsonrpc: "2.0",
+        id,
+        result: { tools: MCP_TOOLS },
+      };
+    }
+
+    if (req.method === "tools/call") {
+      const params = req.params ?? {};
+      const name = String(params.name ?? "");
+      const args = (params.arguments ?? {}) as Record<string, unknown>;
+
+      try {
+        switch (name) {
+          case "business_onboard": {
+            const res = onboardBusiness(store, {
+              workspaceId,
+              businessId: String(args.business_id),
+              actor: "mcp:agent",
+              name: String(args.name),
+              sector: String(args.sector),
+              country: String(args.country),
+              timezone: String(args.timezone),
+              reportingCurrency: String(args.reporting_currency),
+              commercialOwner: String(args.commercial_owner),
+              weeklyLeadsCapacity:
+                typeof args.weekly_leads_capacity === "number"
+                  ? args.weekly_leads_capacity
+                  : null,
+              responseSlaMinutes:
+                typeof args.response_sla_minutes === "number"
+                  ? args.response_sla_minutes
+                  : null,
+              paymentMethods: Array.isArray(args.payment_methods)
+                ? (args.payment_methods as string[])
+                : [],
+              objectives: (args.objectives as string[]) ?? [],
+              typicalSalesCycleDays:
+                typeof args.typical_sales_cycle_days === "number"
+                  ? args.typical_sales_cycle_days
+                  : null,
+              brandTone: String(args.brand_tone),
+              palette: Array.isArray(args.palette) ? (args.palette as string[]) : [],
+              offer: {
+                audience: String(args.offer_audience),
+                problem: String(args.offer_problem),
+                deliverable: String(args.offer_deliverable),
+                priceAmountMinor:
+                  typeof args.price_amount_minor === "number"
+                    ? args.price_amount_minor
+                    : null,
+                variableCostAmountMinor:
+                  typeof args.variable_cost_amount_minor === "number"
+                    ? args.variable_cost_amount_minor
+                    : null,
+              },
+            });
+            return { jsonrpc: "2.0", id, result: textResult(res) };
+          }
+
+          case "crm_get_summary": {
+            const summary = crm.getAgentSummary(workspaceId, String(args.business_id));
+            return { jsonrpc: "2.0", id, result: textResult(summary) };
+          }
+
+          case "crm_intake_lead": {
+            const res = crm.intakeLead({
+              workspaceId,
+              businessId: String(args.business_id),
+              actor: "mcp:agent",
+              providerLeadId:
+                typeof args.provider_lead_id === "string"
+                  ? args.provider_lead_id
+                  : null,
+              contactReference: String(args.contact_reference),
+              sourceIds: (args.source_ids as string[]) ?? [],
+              campaignIds: Array.isArray(args.campaign_ids)
+                ? (args.campaign_ids as string[])
+                : [],
+              consentBasis: String(args.consent_basis),
+              selfReportedAttribution:
+                typeof args.self_reported_attribution === "string"
+                  ? args.self_reported_attribution
+                  : null,
+              idempotencyKey: String(args.idempotency_key),
+            });
+            return { jsonrpc: "2.0", id, result: textResult(res) };
+          }
+
+          case "crm_transition_lead": {
+            const updated = crm.transitionLeadStatus({
+              workspaceId,
+              businessId: String(args.business_id),
+              leadId: String(args.lead_id),
+              newStatus: String(args.new_status) as never,
+              actor: "mcp:agent",
+              evidenceReference: String(args.evidence_reference),
+              idempotencyKey: String(args.idempotency_key),
+            });
+            return { jsonrpc: "2.0", id, result: textResult(updated) };
+          }
+
+          case "crm_record_sale": {
+            const currency = String(args.currency);
+            const sale = crm.recordVerifiedSale({
+              workspaceId,
+              businessId: String(args.business_id),
+              actor: "mcp:agent",
+              leadIds: (args.lead_ids as string[]) ?? [],
+              externalSaleKey: String(args.external_sale_key),
+              newCustomerStatus: String(args.new_customer_status) as Sale["new_customer_status"],
+              confirmationBasis: String(args.confirmation_basis) as Sale["confirmation_basis"],
+              netRevenue: {
+                amount_minor: Number(args.net_revenue_minor),
+                currency,
+                scale: 2,
+              },
+              variableCost:
+                typeof args.variable_cost_minor === "number"
+                  ? { amount_minor: args.variable_cost_minor, currency, scale: 2 }
+                  : null,
+              refunds: {
+                amount_minor: typeof args.refunds_minor === "number" ? args.refunds_minor : 0,
+                currency,
+                scale: 2,
+              },
+              attributionRecords: [],
+            });
+            return { jsonrpc: "2.0", id, result: textResult(sale) };
+          }
+
+          case "social_research_public": {
+            const platform = String(args.platform);
+            const bizId = typeof args.business_id === "string" ? args.business_id : null;
+            const target = String(args.target);
+            if (platform === "youtube_oembed" || platform === "tiktok_oembed") {
+              const res = await fetchPublicVideoOembed(store, {
+                workspaceId,
+                businessId: bizId,
+                actor: "mcp:agent",
+                platform: platform === "youtube_oembed" ? "youtube" : "tiktok",
+                videoUrl: target,
+              });
+              return { jsonrpc: "2.0", id, result: textResult(res) };
+            }
+            const res = await fetchApifySocialResearch(store, {
+              workspaceId,
+              businessId: bizId,
+              actor: "mcp:agent",
+              platform: platform as SocialPlatform,
+              targetHandleOrUrl: target,
+              maxItems: typeof args.max_items === "number" ? args.max_items : 10,
+            });
+            return { jsonrpc: "2.0", id, result: textResult(res) };
+          }
+
+          case "meta_read_insights": {
+            const token = process.env.META_SYSTEM_USER_TOKEN ?? "";
+            const res = await fetchMetaAccountInsights({
+              accountId: String(args.account_id),
+              accessToken: token,
+              datePreset:
+                typeof args.date_preset === "string" ? args.date_preset : "last_7d",
+            });
+            return { jsonrpc: "2.0", id, result: textResult(res, !res.ok) };
+          }
+
+          case "metrics_evaluate_economics": {
+            const bizId = String(args.business_id);
+            const leads = store.listEntities<Lead>(workspaceId, bizId, "O24_Lead");
+            const sales = store.listEntities<Sale>(workspaceId, bizId, "O26_Sale");
+            const costs = store.listEntities<CostEntry>(workspaceId, bizId, "O27_CostEntry");
+            const report = calculateExperimentEconomics({
+              currency: String(args.currency),
+              scale: typeof args.scale === "number" ? args.scale : 2,
+              cohortMature: Boolean(args.cohort_mature ?? false),
+              windowLabel:
+                typeof args.window_label === "string" ? args.window_label : "current_cohort",
+              leads,
+              sales,
+              costs,
+            });
+            return { jsonrpc: "2.0", id, result: textResult(report) };
+          }
+
+          default:
+            return {
+              jsonrpc: "2.0",
+              id,
+              error: { code: -32601, message: `Tool desconocida: ${name}` },
+            };
+        }
+      } catch (err) {
+        return {
+          jsonrpc: "2.0",
+          id,
+          result: textResult(
+            {
+              error: err instanceof Error ? err.message : "Error desconocido",
+              name: err instanceof Error ? err.name : "Error",
+            },
+            true
+          ),
+        };
+      }
+    }
+
+    return {
+      jsonrpc: "2.0",
+      id,
+      error: { code: -32601, message: `Método no soportado: ${req.method}` },
+    };
+  };
+}
+
+function isMainModule(): boolean {
+  const thisFile = path.resolve(fileURLToPath(import.meta.url));
+  const entry = process.argv[1] ? path.resolve(process.argv[1]) : "";
+  return thisFile === entry;
+}
+
+if (isMainModule()) {
+  const dbPath = process.env.SQLITE_DB_PATH ?? "./private/closeloop.sqlite";
+  const store = new MarketingStore(dbPath);
+  const handle = createMcpHandler(store, {
+    workspaceId: process.env.WORKSPACE_ID ?? "ws_default",
+  });
+
+  const rl = readline.createInterface({ input: process.stdin, crlfDelay: Infinity });
+  rl.on("line", async (line) => {
+    const trimmed = line.trim();
+    if (!trimmed) return;
+    try {
+      const req = JSON.parse(trimmed) as JsonRpcRequest;
+      const res = await handle(req);
+      if (res) {
+        process.stdout.write(`${JSON.stringify(res)}\n`);
+      }
+    } catch (err) {
+      const errRes: JsonRpcResponse = {
+        jsonrpc: "2.0",
+        id: null,
+        error: {
+          code: -32700,
+          message: err instanceof Error ? err.message : "Parse error",
+        },
+      };
+      process.stdout.write(`${JSON.stringify(errRes)}\n`);
+    }
+  });
+
+  rl.on("close", () => {
+    store.close();
+  });
+}

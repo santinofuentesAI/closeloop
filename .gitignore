@@ -1,0 +1,23 @@
+# Secretos y credenciales
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*secret*
+*credentials*
+
+# Almacenamiento privado de clientes, sesiones y multimedia (Regla G13 / P0 / P1)
+private/
+data/
+storage/
+sessions/
+*.sqlite
+*.sqlite3
+*.db
+
+# Dependencias y builds locales
+node_modules/
+dist/
+build/
+.DS_Store

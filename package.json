@@ -1,0 +1,20 @@
+{
+  "name": "closeloop",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "CloseLoop: sistema interno de captación con agentes, conocimiento revisado, producción audiovisual, CRM nativo amigable para IA y economía verificable.",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "npm run build && node --test dist/tests/**/*.test.js",
+    "mcp:start": "node dist/src/connectors/mcp/local-server.js"
+  },
+  "dependencies": {
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "typescript": "^5.7.2"
+  }
+}
