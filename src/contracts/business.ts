@@ -21,6 +21,7 @@ export const BusinessSchema = CommonFieldsSchema.extend({
   capacity: z.record(z.unknown()),
   objectives: z.array(NonEmptyString).min(1),
   sales_cycle: z.record(z.unknown()),
+  digital_presence: z.record(z.unknown()).optional(),
   missing_fields: z.array(NonEmptyString),
 });
 export type Business = z.infer<typeof BusinessSchema>;

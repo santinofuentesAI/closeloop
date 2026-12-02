@@ -4,9 +4,22 @@ import { MarketingStore } from "../../src/workflows/store.js";
 import { createMcpHandler } from "../../src/connectors/mcp/local-server.js";
 
 describe("Local Agent-Friendly MCP Server (stdio JSON-RPC handler)", () => {
-  it("handles initialize, tools/list, onboarding, CRM intake, summary, and honest auth_required on social research", async () => {
+  it("handles initialize, tools/list, onboarding, CRM intake, summary, seo_geo_audit, and honest auth_required on social research", async () => {
     const store = new MarketingStore(":memory:");
-    const handle = createMcpHandler(store, { workspaceId: "ws_1" });
+    const mockSeoFetch = (async (input: string | URL | Request) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+      if (url === "https://tiendacr.example/robots.txt") {
+        return new Response("User-agent: *\nAllow: /\n", { status: 200 });
+      }
+      if (url === "https://tiendacr.example/sitemap.xml") {
+        return new Response("<urlset></urlset>", { status: 200 });
+      }
+      return new Response(
+        `<html><head><title>Tienda CR</title><link rel="canonical" href="https://tiendacr.example/" /></head><body><h1>Tienda CR</h1><h2>Como comprar por SINPE?</h2><p>Envios diarios en toda Costa Rica con garantia escrita, precios claros en colones y atencion inmediata por WhatsApp para pedidos locales e internacionales.</p><p>Consulte catalogo actualizado y disponibilidad por sucursal en linea sin costos ocultos.</p></body></html>`,
+        { status: 200, headers: { "content-type": "text/html" } }
+      );
+    }) as typeof fetch;
+    const handle = createMcpHandler(store, { workspaceId: "ws_1", fetchImpl: mockSeoFetch });
 
     const initRes = await handle({
       jsonrpc: "2.0",
@@ -25,6 +38,7 @@ describe("Local Agent-Friendly MCP Server (stdio JSON-RPC handler)", () => {
     const tools = (listRes?.result as { tools: Array<{ name: string }> }).tools;
     assert.ok(tools.some((t) => t.name === "crm_get_summary"));
     assert.ok(tools.some((t) => t.name === "social_research_public"));
+    assert.ok(tools.some((t) => t.name === "seo_geo_audit"));
 
     // Onboard business via MCP tool
     const onboardRes = await handle({
@@ -108,6 +122,27 @@ describe("Local Agent-Friendly MCP Server (stdio JSON-RPC handler)", () => {
     const socialText = (socialRes?.result as { content: Array<{ text: string }> }).content[0]?.text ?? "";
     const parsedSocial = JSON.parse(socialText) as { status: string };
     assert.equal(parsedSocial.status, "auth_required");
+
+    // Audit web presence via MCP tool seo_geo_audit
+    const seoRes = await handle({
+      jsonrpc: "2.0",
+      id: 7,
+      method: "tools/call",
+      params: {
+        name: "seo_geo_audit",
+        arguments: {
+          business_id: "biz_mcp_1",
+          url: "https://tiendacr.example/",
+          google_business_profile_url: "https://maps.google.com/?cid=99",
+          gbp_has_utm_tracking: true,
+        },
+      },
+    });
+    assert.equal((seoRes?.result as { isError?: boolean }).isError ?? false, false);
+    const seoText = (seoRes?.result as { content: Array<{ text: string }> }).content[0]?.text ?? "";
+    const parsedSeo = JSON.parse(seoText) as { status: string; indexable: boolean };
+    assert.equal(parsedSeo.status, "ok");
+    assert.equal(parsedSeo.indexable, true);
 
     store.close();
   });

@@ -9,6 +9,7 @@ import { fetchApifySocialResearch, SocialPlatform } from "../apify/research.js";
 import { fetchPublicVideoOembed } from "../social/public-oembed.js";
 import { fetchMetaAccountInsights } from "../meta/read.js";
 import { calculateExperimentEconomics } from "../../metrics/economics.js";
+import { auditWebPresence } from "../../seo/audit.js";
 
 export interface JsonRpcRequest {
   jsonrpc: "2.0";
@@ -44,6 +45,8 @@ const MCP_TOOLS = [
         payment_methods: { type: "array", items: { type: "string" } },
         objectives: { type: "array", items: { type: "string" } },
         typical_sales_cycle_days: { type: ["number", "null"] },
+        website_url: { type: ["string", "null"] },
+        google_business_profile_url: { type: ["string", "null"] },
         brand_tone: { type: "string" },
         palette: { type: "array", items: { type: "string" } },
         offer_audience: { type: "string" },
@@ -65,7 +68,7 @@ const MCP_TOOLS = [
   },
   {
     name: "crm_intake_lead",
-    description: "Registra un lead de forma idempotente (AT08) con fuente, consent_basis y atribución auto-reportada opcional.",
+    description: "Registra un lead de forma idempotente (AT08) con fuente (p. ej. meta_ctwa, google_search, google_business_profile, chatgpt_search, perplexity, social_organic), consent_basis y atribución auto-reportada opcional.",
     inputSchema: {
       type: "object",
       required: ["business_id", "contact_reference", "source_ids", "consent_basis", "idempotency_key"],
@@ -156,6 +159,23 @@ const MCP_TOOLS = [
       },
     },
   },
+  {
+    name: "seo_geo_audit",
+    description: "Audita una URL pública para SEO técnico, AEO, GEO (ChatGPT OAI-SearchBot, Bing, PerplexityBot, Google AI Overviews) y checklist de Google Business Profile sin inventar métricas (G02/G04/G12).",
+    inputSchema: {
+      type: "object",
+      required: ["url"],
+      properties: {
+        business_id: { type: ["string", "null"] },
+        url: { type: "string" },
+        google_business_profile_url: { type: ["string", "null"] },
+        gbp_has_utm_tracking: { type: ["boolean", "null"] },
+        search_console_verified: { type: ["boolean", "null"] },
+        bing_webmaster_verified: { type: ["boolean", "null"] },
+        check_llms_txt: { type: "boolean" },
+      },
+    },
+  },
 ];
 
 function textResult(payload: unknown, isError = false) {
@@ -167,7 +187,7 @@ function textResult(payload: unknown, isError = false) {
 
 export function createMcpHandler(
   store: MarketingStore,
-  options: { workspaceId?: string } = {}
+  options: { workspaceId?: string; fetchImpl?: typeof fetch } = {}
 ) {
   const workspaceId = options.workspaceId ?? "ws_default";
   const crm = new AgentCrm(store);
@@ -234,6 +254,12 @@ export function createMcpHandler(
               typicalSalesCycleDays:
                 typeof args.typical_sales_cycle_days === "number"
                   ? args.typical_sales_cycle_days
+                  : null,
+              websiteUrl:
+                typeof args.website_url === "string" ? args.website_url : null,
+              googleBusinessProfileUrl:
+                typeof args.google_business_profile_url === "string"
+                  ? args.google_business_profile_url
                   : null,
               brandTone: String(args.brand_tone),
               palette: Array.isArray(args.palette) ? (args.palette as string[]) : [],
@@ -377,6 +403,34 @@ export function createMcpHandler(
               costs,
             });
             return { jsonrpc: "2.0", id, result: textResult(report) };
+          }
+
+          case "seo_geo_audit": {
+            const res = await auditWebPresence(store, {
+              workspaceId,
+              businessId: typeof args.business_id === "string" ? args.business_id : null,
+              actor: "mcp:agent",
+              url: String(args.url),
+              googleBusinessProfileUrl:
+                typeof args.google_business_profile_url === "string"
+                  ? args.google_business_profile_url
+                  : null,
+              gbpHasUtmTracking:
+                typeof args.gbp_has_utm_tracking === "boolean"
+                  ? args.gbp_has_utm_tracking
+                  : null,
+              searchConsoleVerified:
+                typeof args.search_console_verified === "boolean"
+                  ? args.search_console_verified
+                  : null,
+              bingWebmasterVerified:
+                typeof args.bing_webmaster_verified === "boolean"
+                  ? args.bing_webmaster_verified
+                  : null,
+              checkLlmsTxt: Boolean(args.check_llms_txt ?? false),
+              fetchImpl: options.fetchImpl,
+            });
+            return { jsonrpc: "2.0", id, result: textResult(res, res.status === "invalid_input") };
           }
 
           default:

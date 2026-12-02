@@ -22,6 +22,8 @@ export interface OnboardingInput {
   paymentMethods: string[];
   objectives: string[];
   typicalSalesCycleDays: number | null;
+  websiteUrl?: string | null;
+  googleBusinessProfileUrl?: string | null;
   brandTone: string;
   palette: string[];
   offer: {
@@ -52,35 +54,55 @@ export function onboardBusiness(
 ): OnboardingResult {
   const ts = nowUtc();
   const missingFields: string[] = [];
+  const economicMissingFields: string[] = [];
   const questions: string[] = [];
 
   if (input.weeklyLeadsCapacity === null) {
     missingFields.push("business.capacity.weekly_leads_max");
+    economicMissingFields.push("business.capacity.weekly_leads_max");
     questions.push("¿Cuántos contactos semanales puede atender efectivamente el equipo comercial?");
   }
   if (input.responseSlaMinutes === null) {
     missingFields.push("business.capacity.response_sla_minutes");
+    economicMissingFields.push("business.capacity.response_sla_minutes");
     questions.push("¿Cuál es el tiempo máximo realista de primera respuesta?");
   }
   if (input.paymentMethods.length === 0) {
     missingFields.push("business.capacity.payment_methods");
+    economicMissingFields.push("business.capacity.payment_methods");
     questions.push("¿Qué medios de pago locales acepta (p. ej. SINPE Móvil, cuotas/tasa cero, Yappy, MSI)?");
   }
   if (input.typicalSalesCycleDays === null) {
     missingFields.push("business.sales_cycle.typical_days");
+    economicMissingFields.push("business.sales_cycle.typical_days");
     questions.push("¿Cuántos días tarda típicamente una venta desde el primer contacto?");
   }
   if (input.offer.priceAmountMinor === null) {
     missingFields.push("offer.price_basis");
+    economicMissingFields.push("offer.price_basis");
     questions.push(
       `¿Cuál es el precio neto o método de cotización? (Faltante actual: ${input.offer.missingPriceReason ?? "no_declarado"})`
     );
   }
   if (input.offer.variableCostAmountMinor === null) {
     missingFields.push("offer.variable_cost_basis");
+    economicMissingFields.push("offer.variable_cost_basis");
     questions.push(
       `¿Cuál es el costo variable por venta para calcular contribución? (Faltante actual: ${input.offer.missingCostReason ?? "no_declarado"})`
     );
+  }
+
+  const websiteUrl = input.websiteUrl?.trim() ? input.websiteUrl.trim() : null;
+  const gbpUrl = input.googleBusinessProfileUrl?.trim()
+    ? input.googleBusinessProfileUrl.trim()
+    : null;
+  if (!websiteUrl) {
+    missingFields.push("business.digital_presence.website_url");
+    questions.push("¿Cuál es la URL de su sitio web o landing principal para auditar SEO/AEO/GEO (ChatGPT, Google, Perplexity)?");
+  }
+  if (!gbpUrl) {
+    missingFields.push("business.digital_presence.google_business_profile_url");
+    questions.push("¿Tiene ficha en Google Business Profile (Google Maps) y enlace con UTMs hacia su canal de ventas?");
   }
 
   const business = store.saveEntity<Business>(
@@ -109,6 +131,10 @@ export function onboardBusiness(
       objectives: input.objectives,
       sales_cycle: {
         typical_days: input.typicalSalesCycleDays,
+      },
+      digital_presence: {
+        website_url: websiteUrl,
+        google_business_profile_url: gbpUrl,
       },
       missing_fields: missingFields,
     }
@@ -180,7 +206,7 @@ export function onboardBusiness(
     business,
     brandProfile,
     offer,
-    readyForPaidScale: missingFields.length === 0,
+    readyForPaidScale: economicMissingFields.length === 0,
     diagnosticQuestions: questions,
   };
 }
