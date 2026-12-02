@@ -1,185 +1,230 @@
+<div align="center">
+
+<img src="./assets/hero.jpg" alt="CloseLoop Hero Banner" width="100%" />
+
+<br /><br />
+
+<img src="./assets/logo.svg" alt="CloseLoop Logo" width="72" height="72" />
+
 # CloseLoop
 
-**CloseLoop** es una herramienta interna (uso propio y agencia) construida en **TypeScript / Node.js + SQLite** que une **conocimiento revisado con procedencia**, **psicología conductual verificada**, **investigación pública en redes**, **producción audiovisual determinista**, **CRM propio amigable para agentes de IA** y **contabilidad económica estricta**, cerrando el ciclo real entre anuncio → lead → venta verificada → señal de calidad → contribución neta.
+**Tu sistema operativo de marketing, marca, embudos y ventas reales — de 0 a dinero verificado en caja, sin humo ni cifras inventadas.**
 
-> **Filosofía central (`G01`–`G16`):** ningún agente inventa cifras, vistas ni ventas. Si falta un dato o un acceso externo falla, el sistema devuelve `null` + `missing_reason` (`"no sé / no verificable"`). Las métricas de atención (*Hook Rate*, *Hold Rate*, likes) son solo diagnóstico; las decisiones económicas se toman por **CPQL**, **tasa de cierre en cohorte madura** y **Contribución después de adquisición**.
+[![Node.js 22+](https://img.shields.io/badge/Node.js-22%2B-339933?style=for-the-badge&logo=nodedotjs&logoColor=white)](https://nodejs.org/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-Strict-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](./tsconfig.json)
+[![Tests](https://img.shields.io/badge/Tests-50%2F50%20Passing-16A34A?style=for-the-badge)](#)
+[![MCP Server](https://img.shields.io/badge/MCP%20Tools-15%20Ready-0EA5E9?style=for-the-badge)](#-conectar-closeloop-a-tu-asistente-de-ia-claude--cursor--antigravity)
+[![Zero Hype](https://img.shields.io/badge/Regla-Cero%20Humo%20G01--G16-F97316?style=for-the-badge)](./AGENTS.md)
 
----
+[Qué es](#-qué-es-closeloop-en-palabras-simples) •
+[Qué hace por tu negocio](#-qué-hace-por-tu-negocio) •
+[Instalación fácil paso a paso](#-instalación-fácil-paso-a-paso-sin-ser-programador) •
+[Conectar a tu IA](#-conectar-closeloop-a-tu-asistente-de-ia-claude--cursor--antigravity) •
+[Referencia técnica](#-documentación-técnica-para-desarrolladores-y-agentes)
 
-## Estado Actual del Proyecto (Verificado al `2026-12-01`)
-
-| Fase | Alcance | Estado real hoy | Evidencia en el repo |
-|---|---|---|---|
-| **P0 — Conocimiento** | Corpus público inicial (Hormozi, Meta 2026, YouTube/TikTok/CRO, 18+ papers de psicología, noticias CR/MX/AR/PA, Reddit, SEO/AEO/GEO/GBP, Viralidad & KDD 2024, Branding & Logos, Closing/Retención, Innovación/ODI/ERRC) | **Completado en corpus público** (105 afirmaciones `MC-01`–`MC-105`, 35 conflictos `CF-01`–`CF-35`) | `docs/knowledge-review/` + `tests/knowledge/kt-baseline.test.ts` |
-| **P1 — Contratos y SQLite** | 32 esquemas `O01`–`O32`, almacenamiento `node:sqlite`, aislamiento por negocio, historial inmutable, onboarding adaptable | **Implementado y verificado** | `src/contracts/`, `src/workflows/store.ts`, `src/business/onboarding.ts` |
-| **P2 — Meta Lectura y Políticas** | Compuerta de políticas (`O05`/`O06`), Meta Graph `v26.0` solo-lectura (`/insights`, `/me/adaccounts`) + guía MCP oficial | **Código base + pruebas mockeadas listos** *(pendiente prueba con token real en cuenta)* | `src/policies/check.ts`, `src/connectors/meta/read.ts`, `docs/connections/` |
-| **P3 — Investigación Social** | Conectores reales Apify (`IG`, `TT`, `FB`, `Meta Ad Library`) + oEmbed público (`YT`/`TT`) con sanitización `G12` | **Código base + pruebas mockeadas listos** *(pendiente `APIFY_TOKEN` para live)* | `src/connectors/apify/research.ts`, `src/connectors/social/public-oembed.ts` |
-| **P4 — Producción Audio/Video** | Conector ElevenLabs TTS/SFX (bloqueando modelo retirado) + constructor HyperFrames con zonas seguras `9:16` | **Base implementada y probada** *(pendiente analizar tus videos virales y `ELEVENLABS_API_KEY`)* | `src/connectors/elevenlabs/audio.ts`, `src/media/hyperframes-spec.ts` |
-| **P5 — CRM Nativo + Economía** | CRM propio SQLite para agentes, adaptador HubSpot v3, motor económico `ET01`–`ET06`, auditores SEO/GEO y Branding/Logos, embudos de clientes + Closing/Estrategia + Innovación ODI/ERRC, servidor MCP `closeloop-mcp` | **Implementado y verificado** *(50/50 tests en 15 suites)* | `src/crm/agent-crm.ts`, `src/metrics/economics.ts`, `src/seo/audit.ts`, `src/branding/audit.ts`, `src/sales/`, `src/strategy/`, `src/connectors/mcp/` |
-| **P6–P8 — Escritura Meta y Piloto** | Escrituras acotadas en `PAUSED`, CAPI live con `ctwa_clid`/`lead_id`, piloto comercial real y segundo negocio | **Planificado en Plan Maestro** *(pendiente P2/P4/negocio piloto real)* | [plan-maestro-v1.md](./docs/plans/plan-maestro-v1.md) |
+</div>
 
 ---
 
-## Qué Herramientas, Módulos y Capacidades Incluye CloseLoop
+## 💡 ¿Qué es CloseLoop en palabras simples?
 
-### 1. Núcleo de Datos, Contratos y Aislamiento (`src/contracts/` + `src/workflows/`)
-- **Los 32 objetos de dominio (`O01`–`O32`):** validados en tiempo de ejecución con `zod` en `src/contracts/` (`business.ts`, `knowledge.ts`, `experiments.ts`, `media.ts`, `ads.ts`, `crm.ts`, `operations.ts`, `common.ts`).
-- **Aislamiento estricto por negocio (`src/workflows/store.ts`):**
-  - SQLite nativo (`node:sqlite`, cero compilación C++ externa).
-  - Bloquea con `BusinessIsolationError` cualquier lectura o referencia cruzada entre `business_id` distintos (`G01`, `AT01`).
-  - Registros de eventos (`O25 LeadEvent`, `O29 ActionReceipt`) son inmutables (`ImmutableRecordError`).
-  - Revisiones de conocimiento/reglas conservan historial completo (`revision_history`, `KT09`) y detectan fuentes duplicadas por `content_hash` (`KT05`).
-- **Dinero y cálculos seguros (`src/contracts/common.ts`):** enteros en unidades menores (`amount_minor`), prohíbe sumar monedas distintas (`CurrencyMismatchError`), fechas UTC RFC 3339 y `computeRatio()` devolviendo `not_computable` cuando el denominador es `0` (`ET02`).
+La mayoría de herramientas de marketing te muestran métricas bonitas (*likes*, vistas, clics) o inventan estimaciones optimistas, pero no te dicen si tu negocio **realmente está ganando dinero o perdiéndolo**.
 
-### 2. Onboarding Adaptable por Negocio (`src/business/onboarding.ts`)
-Pensado para que cualquier negocio adapte CloseLoop apenas se instala:
-- Crea `O01 Business`, `O02 BrandProfile` y `O03 Offer` con país, moneda (`CRC`, `USD`, `MXN`, `ARS`), medios de pago locales (`SINPE_MOVIL`, `TASA_CERO`, `Yappy`, `MSI`), capacidad semanal y SLA.
-- Registra automáticamente en `missing_fields` todo dato económico que el dueño aún no entregó (precio, costo variable, capacidad) y genera preguntas concretas sin inventar números (`G04`).
+**CloseLoop** conecta en un solo lugar privado (en tu propia computadora) todo lo que necesita un negocio o una agencia para crecer con orden:
 
-### 3. CRM Propio Amigable para Agentes + HubSpot Opcional (`src/crm/` + `src/connectors/hubspot/`)
-- **Fuente de verdad propia (`AgentCrm`):**
-  - Ingesta idempotente por `provider_lead_id` (`ctwa_clid`, `lead_id`) o `contact_reference` (`AT08`).
-  - Captura `consent_basis` y `self_reported_attribution` (*"¿Cómo nos conociste?"* para detectar *Search Later* y *Dark Social*).
-  - Flujo de estados: `received` → `validated` → `contact_attempted` → `contacted` → `qualified` → `quoted` → `won` / `lost` (más `invalid`, `duplicate`, `unreachable`, `pending_customer`, `disqualified`).
-  - **Candado anti-alucinación (`AT18`):** prohíbe registrar `O26 Sale` por interpretar interés en un chat; exige `confirmation_basis` verificable (`crm_human_confirmed_invoice`, `payment_gateway_receipt`, `pos_or_erp_sync`, `signed_contract_verified`, o `synthetic_test_sale` aislado de métricas reales).
-  - `getAgentSummary()` entrega a los agentes un resumen JSON seguro sin exponer PII cruda y señalando explícitamente `missing_business_fields`.
-- **Conector opcional HubSpot (`HubSpotOptionalAdapter`):** sincroniza contactos y deals vía CRM v3 API solo si el negocio activa el conector y tiene token válido, respetando aislamiento por `business_id`.
+```text
+  1. Qué te diferencia     2. Marca & Visibilidad      3. Anuncios & Videos       4. Embudo & Cierre        5. Dinero Real
+  ───────────────────────  ─────────────────────────  ─────────────────────────  ────────────────────────  ───────────────────
+  • Nicho y valor ganador  • Logo & colores (WCAG)    • Guiones + voz/SFX        • WhatsApp / Web / Citas  • Solo ventas con
+  • Oferta en 3 niveles    • Google Search & Maps     • Zonas seguras 9:16       • Respuesta <= 5 min        comprobante real
+  • Precios transparentes  • Indexación en ChatGPT    • Viralidad con propósito  • Seguimiento 6-8 toques  • Ganancia neta real
+```
 
-### 4. Servidor MCP Local (`closeloop-mcp` — `src/connectors/mcp/local-server.ts`)
-Arranca con `npm run mcp:start` (protocolo `JSON-RPC 2.0` por `stdio`) para que cualquier cliente compatible (Antigravity, Claude Desktop, Cursor, Codex) opere CloseLoop de forma segura con **15 herramientas**:
+> **Nuestra regla de oro:** si un dato no existe o no se puede verificar, CloseLoop responde `"No lo sé / No verificable"` en lugar de inventar números. Nunca marca una venta solo porque alguien escribió *"me interesa"* en WhatsApp.
 
-| Herramienta MCP | Función |
+---
+
+## 🚀 Qué hace por tu negocio
+
+| Área del negocio | Qué resuelve CloseLoop por ti |
 |---|---|
-| `business_onboard` | Da de alta un negocio, marca y oferta preservando faltantes (`G04`). |
-| `crm_get_summary` | Devuelve resumen seguro del CRM aislado por `business_id`. |
-| `crm_intake_lead` | Registra leads de forma idempotente (`ctwa_clid`/`lead_id`, `AT08`). |
-| `crm_transition_lead` | Cambia estado comercial con `evidence_reference` e idempotencia. |
-| `crm_record_sale` | Registra venta verificada (`O26`); rechaza inferencias verbales (`AT18`). |
-| `social_research_public` | Consulta perfiles/posts/anuncios en IG, TT, FB, Meta Ad Library (Apify) o metadatos públicos YouTube/TikTok (oEmbed). |
-| `meta_read_insights` | Consulta insights de Meta Ads en modo **solo lectura** (`P2`). |
-| `metrics_evaluate_economics` | Evalúa CPQL, CAC, ROAS atribuido, contribución y retorno observado (`ET01`–`ET06`). |
-| `seo_geo_audit` | Audita SEO técnico, AEO, GEO (`OAI-SearchBot`/Bing, `PerplexityBot`, Google AI Overviews) y checklist de Google Business Profile (`Lote 05`). |
-| `brand_identity_audit` | Audita identidad visual profesional: contraste WCAG 2.1, SVG/monocromo/micro-escala, Distinctive Brand Assets y benchmarks en 8 nichos (`Lote 07`). |
-| `sales_diagnose_closing` | Audita Speed-to-Lead real (`p50`/`p90`), conversión por etapa y cotizaciones estancadas en el CRM (`Lote 08`). |
-| `growth_build_strategy` | Calcula CAC máximo permisible y genera blueprint de canales, Good-Better-Best, closing SPIN, retención y entregabilidad email (`Lote 08`). |
-| `funnel_design_client` | Diseña el embudo de 5 etapas adaptado al arquetipo del cliente (`whatsapp_direct_ctwa`, `landing_vsl_call`, `lead_form_to_appointment`, `ecommerce_self_serve`). |
-| `funnel_audit_and_board` | Audita fugas paso a paso del embudo del cliente, tablero Kanban sin PII y rendimiento por fuente de adquisición. |
-| `niche_value_innovation` | Detecta oportunidades ODI (*Underserved Outcomes*), aplica Matriz ERRC (*Blue Ocean*) y genera borrador `O15` de riesgo acotado (`Lote 09`). |
-
-### 5. Conectores Externos y Arquitectura MCP Recomendada (`src/connectors/` + `docs/connections/`)
-- **Meta Ads (`src/connectors/meta/read.ts` + MCP oficial `https://mcp.facebook.com/ads`):** lectura de cuentas e insights (`v26.0`), mapeo de errores (`190`, `10/200`, `4/17/613`), emisión de `O05 CapabilityProof`, y separación estricta entre **Solo Lectura (`P2`)** y **Escritura en `PAUSED` (`P6`)** bajo [check.ts](./src/policies/check.ts).
-- **WhatsApp Business (MCP oficial `https://mcp.facebook.com/whatsapp_business_tools`):** documentado para mensajería autorizada respetando ventana 24h, plantillas aprobadas y opt-in explícito.
-- **Redes Sociales Legítimas (`src/connectors/apify/research.ts` + `src/connectors/social/public-oembed.ts`):**
-  - **Apify REST API v2** (`apify~instagram-profile-scraper`, `clockworks~tiktok-scraper`, `apify~facebook-pages-scraper`, Ad Library): devuelve `auth_required` si falta `APIFY_TOKEN`, marca `partial` ante truncamiento de TikTok o perfiles privados, detecta bloqueos silenciosos (`0` items → `content_unavailable`, nunca dice *"no tiene anuncios"*) y envuelve todo texto externo en `[UNTRUSTED_EXTERNAL_DATA]` contra prompt injection (`G12`).
-  - **YouTube/TikTok oEmbed oficial:** verificación pública sin API key declarando explícitamente que solo observa título/autor/miniatura (`KT01`).
-- **Producción Audio/Video (`src/connectors/elevenlabs/audio.ts` + `src/media/hyperframes-spec.ts`):**
-  - **ElevenLabs API:** genera voz TTS y SFX guardando archivo privado + hash `sha256`; bloquea el modelo `eleven_text_to_sound_v2` (retiro anunciado `2027-03-01`).
-  - **HyperFrames (`heygen-com/hyperframes`):** construye proyectos deterministas `1080×1920` validando afirmaciones prohibidas del brief y exigiendo la **zona segura universal `9:16`** (`X[60..930]`, `Y[220..1580]`) para no chocar con la UI de Reels, TikTok y Shorts.
-- **Navegador / Escritorio:** Playwright MCP (para pruebas y observación DOM) y guía sobre Vercel `agent-browser` / `agent-desktop` (árboles de accesibilidad del SO, no para análisis cuadro a cuadro de video).
-
-### 6. Motor Económico (`src/metrics/economics.ts` — `ET01`–`ET06`)
-- Calcula `valid_unique_leads`, `qualified_leads`, `qualification_rate`, `CPQL`, `close_rate`, `CAC`, `ROAS atribuido`, `Contribución antes/después de adquisición` y `Retorno de marketing observado`.
-- Deduplica gastos por `provider_expense_key` (`ET03`), bloquea mezcla de monedas (`ET04`), excluye leads/ventas de prueba (`ET05`), resta reembolsos (`ET06`) y marca cohortes inmaduras como `provisional`.
-
-### 7. Las 11 Skills Internas para Agentes (`skills/`)
-
-| Skill | Qué gobierna |
-|---|---|
-| [epistemic-honesty](./skills/epistemic-honesty/SKILL.md) | Decir `"No lo sé / No verificable"` cuando falte evidencia o acceso; `null + missing_reason`; anti-prompt-injection (`G12`). |
-| [agent-crm-ops](./skills/agent-crm-ops/SKILL.md) | Operación segura del CRM propio (y HubSpot opcional) con `business_id` e imposibilidad de marcar ventas sin comprobante. |
-| [social-research](./skills/social-research/SKILL.md) | Uso realista de Apify, oEmbed, Meta Ad Library y navegador, manejando bloqueos silenciosos y truncamientos de TikTok/Meta. |
-| [viral-edit-style](./skills/viral-edit-style/SKILL.md) | Extracción de gramática de edición (cortes, ganchos 0–3s, subtítulos en zona segura, SFX ElevenLabs y plantillas HyperFrames). |
-| [offer-and-psychology](./skills/offer-and-psychology/SKILL.md) | Aplicación de Hormozi, Schwartz, ELM, Prospect Theory, Dolor de Pagar, Precio-Calidad, Reactancia, Fluidez y reglas CR/MX/AR/PA. |
-| [meta-ads-execution](./skills/meta-ads-execution/SKILL.md) | Andromeda/GEM, retiro de DCA `3:2:2`, consolidación de presupuesto PYME, `P2` solo lectura y `P6` en `PAUSED` con recibos. |
-| [cro-and-whatsapp-funnels](./skills/cro-and-whatsapp-funnels/SKILL.md) | Selección CTWA vs Landing vs Instant Form, prohibición de `"precio por inbox"`, `ctwa_clid`, atribución auto-reportada y SLA real. |
-| [experiment-economics](./skills/experiment-economics/SKILL.md) | Fórmulas exactas `ET01`–`ET06`, separación de atención vs negocio (`G11`) y causalidad vs asociación (`G15`). |
-| [seo-aeo-geo-gbp](./skills/seo-aeo-geo-gbp/SKILL.md) | Auditoría técnica y ejecución sin humo de SEO, AEO, GEO (`OAI-SearchBot`/Bing, Perplexity, AI Overviews), Google Business Profile y Social Search (`Lote 05`). |
-| [brand-identity-and-visual](./skills/brand-identity-and-visual/SKILL.md) | Logos profesionales (Rand/Haviv, monocromo, 16–40px, higiene SVG), WCAG 2.1, Distinctive Brand Assets y referentes por nicho (`Lote 07`). |
-| [closing-and-retention](./skills/closing-and-retention/SKILL.md) | Closing consultivo SPIN, Speed-to-Lead <5m, cadencia 6–8 toques, pricing Good-Better-Best, reseñas GBP, referidos y entregabilidad email (`Lote 08`). |
+| **🎯 Oportunidad y Diferenciación** | Analiza qué frustra a tus clientes frente a la competencia (*Jobs-to-be-Done* + *Blue Ocean ERRC*) para encontrar tu **valor ganador** sin entrar en guerras de precio barato. |
+| **🎨 Branding y Logos Profesionales** | Audita tu logotipo (¿se entiende en blanco y negro?, ¿se lee en el circulito de WhatsApp y Google Maps?), valida contraste legible de tus colores y te da referentes reales en **8 nichos**. |
+| **🔎 Google, Maps y ChatGPT (SEO/AEO/GEO)** | Revisa tu sitio web para comprobar que **Google, Bing, ChatGPT Search y Perplexity** puedan leerlo e indexarlo sin bloqueos ocultos, y te guía para posicionar tu ficha de **Google Business Profile**. |
+| **🎬 Contenido y Videos Cortos** | Aplica ciencia real de viralidad (emociones de alta activación y envíos por DM en Instagram, retención en TikTok y YouTube Shorts sin marca de agua) + voces/efectos con ElevenLabs y plantillas `9:16`. |
+| **🛠️ Embudo de Ventas por Cliente** | Diseña tu embudo (WhatsApp directo, Landing + llamada, Formulario a cita o E-commerce), detecta exactamente en qué paso se fugan tus clientes y arma un tablero limpio sin exponer datos personales. |
+| **🤝 Closing, Retención y Reseñas** | Mide cuánto tardas realmente en responder (*meta: ≤ 5 minutos*), detecta cotizaciones olvidadas, aplica cierre consultivo **SPIN** (sin presiones falsas) y programa reseñas de Google Maps + referidos post-venta. |
+| **💰 Contabilidad Honesta** | Calcula cuánto te cuesta realmente un cliente calificado (**CPQL** y **CAC**), cuánto puedes pagar como máximo sin perder dinero y cuánto te queda neto después de costos y reembolsos. |
 
 ---
 
-## Base de Conocimiento Investigada (`docs/knowledge-review/`)
+## 🧭 Instalación fácil paso a paso (sin ser programador)
 
-Para no empezar automatizando mitos de marketing, el sistema se apoya en **4 lotes auditados** (68 afirmaciones + 21 conflictos):
-1. [lote-01-deep-research-publico.md](./docs/knowledge-review/lote-01-deep-research-publico.md) — Alex Hormozi (`$100M Offers`/`$100M Leads`), Meta **Andromeda + GEM**, retiro de Dynamic Creative `3:2:2`, `CAPI` (`lead_id`, `ctwa_clid`), Motion Benchmarks, MIT/HBR *Speed-to-Lead* y Gordon et al. (2019).
-2. [lote-02-marketing-general-y-videos.md](./docs/knowledge-review/lote-02-marketing-general-y-videos.md) — Dara Denney & Barry Hott (*Ugly Ads*), Eugene Schwartz (*Conciencia × Sofisticación*), CRO (Baymard/CXL/Unbounce), Binet & Field / Byron Sharp en PYMEs, Refine Labs (*Dark Social* / *Self-Reported Attribution*), YouTube 5s, TikTok Spark Ads, zonas seguras `9:16` y legalidad AI UGC (C2PA / FTC / EU AI Act).
-3. [lote-03-psicologia-anuncio-y-latam.md](./docs/knowledge-review/lote-03-psicologia-anuncio-y-latam.md) — Papers de economía conductual (*ELM*, *Prospect Theory*, *Pain of Paying*, *Price-Quality*, *Zero-Price Effect*, *Scarcity / Bandwidth Tax*, *Simpatía* vs Falacia Ecológica), auditoría científica contra pseudociencia de "neuroventas", y contexto real en **Costa Rica** (UCR, SINPE Móvil, Temu, alertas OIJ/MEIC), **México** (PROFECO, MSI, *dark patterns*), **Argentina** (INDEC/CAME, inflación y cuotas) y **Panamá** (dolarización, *ROPO*, Yappy).
-4. [lote-04-papers-psicologia-y-reddit.md](./docs/knowledge-review/lote-04-papers-psicologia-y-reddit.md) — 10 papers adicionales (*Persuasion Knowledge Model*, *Manipulative Intent*, *Reactance*, *Intrusiveness*, *Narrative Transportation*, *Processing Fluency*, *Humor Meta-Analysis*, *Dark Patterns*) cruzados con opiniones reales de usuarios en Reddit (`r/Ticos`, `r/mexico`, `r/argentina`, `r/FacebookAds`, `r/AskReddit`): rechazo al *"precio por inbox"*, comportamiento *"Search Later"*, rechazo a *AI slop* / "batas blancas" y formatos nativos efectivos.
-5. [lote-05-seo-aeo-geo-gbp.md](./docs/knowledge-review/lote-05-seo-aeo-geo-gbp.md) — SEO técnico, AEO, GEO (indexación en ChatGPT Search vía `OAI-SearchBot` + Bing, PerplexityBot, Google AI Overviews, mito vs realidad de `/llms.txt`), Google Business Profile y Social Search (`MC-69`–`MC-78`, `CF-22`–`CF-24`).
-6. [lote-06-viralidad-geo-aeo-avanzado.md](./docs/knowledge-review/lote-06-viralidad-geo-aeo-avanzado.md) — Paper GEO (Aggarwal et al. KDD 2024), IndexNow, citabilidad por plataforma (Reddit/YouTube), Berger & Milkman (*High-Arousal STEPPS*), *Sends per Reach* (Mosseri), TikTok/Shorts y GBP Whitespark/Sterling Sky (`MC-79`–`MC-87`, `CF-25`–`CF-27`).
-7. [lote-07-branding-logos-identidad-visual.md](./docs/knowledge-review/lote-07-branding-logos-identidad-visual.md) — Branding profesional: *Distinctive Brand Assets* (Sharp & Romaniuk), Labrecque & Milne (*JAMS* 2012), criterios Rand/Haviv, pruebas monocromo/micro-escala, contraste WCAG 2.1 y benchmarks por nichos (`MC-88`–`MC-95`, `CF-28`–`CF-30`).
-8. [lote-08-closing-retencion-email-estrategia.md](./docs/knowledge-review/lote-08-closing-retencion-email-estrategia.md) — Closing consultivo SPIN (Rackham 35k llamadas), Speed-to-Lead (MIT/HBR), cadencias multi-toque, Good-Better-Best, retención/LTV (Reichheld/Bain) y SPF/DKIM/DMARC (`MC-96`–`MC-102`, `CF-31`–`CF-33`).
-9. [lote-09-innovacion-nichos-y-diferenciacion.md](./docs/knowledge-review/lote-09-innovacion-nichos-y-diferenciacion.md) — Innovación de valor y diferenciación en nichos: *Jobs-to-be-Done* / ODI (Christensen & Ulwick), Matriz ERRC *Blue Ocean* (Kim & Mauborgne) y experimentos de riesgo acotado `O15` (`MC-103`–`MC-105`, `CF-34`–`CF-35`).
-10. [guia-maestra-conocimiento-y-cierre-p0.md](./docs/knowledge-review/guia-maestra-conocimiento-y-cierre-p0.md) — Síntesis operativa unificada, reglas anti-humo y matriz `KT01`–`KT12`.
+Puedes usarlo en **Windows, Mac o Linux**. Todo corre en tu computadora de forma privada y **no necesitas pagar ninguna API externa** para usar el núcleo (CRM, embudos, estrategia, branding, auditor SEO/GEO, innovación y cálculo económico).
 
----
+### Paso 1 — Instala Node.js (solo se hace una vez)
+1. Entra a 👉 **[nodejs.org](https://nodejs.org/)**
+2. Descarga la versión **LTS** (es el botón grande que dice *Recommended For Most Users*, debe ser **versión 22 o superior**).
+3. Abre el instalador y dale *Siguiente → Siguiente → Instalar*.
 
-## Cómo Instalar, Probar y Sacarle el Máximo Provecho
+### Paso 2 — Descarga CloseLoop en tu computadora
+Elige la opción más fácil para ti:
+- **Opción A (Sin comandos):** En esta página de GitHub arriba, haz clic en el botón verde **`<> Code`** → **`Download ZIP`**, y descomprime la carpeta en tu Escritorio o carpeta de Proyectos.
+- **Opción B (Con Git):** Abre tu Terminal / PowerShell y escribe:
+  ```bash
+  git clone https://github.com/santinofuentesAI/closeloop.git
+  ```
 
-### 1. Requisitos e Instalación Local
-Requiere **Node.js `22+`** (verificado en **`v26.11.1`** con soporte nativo `node:sqlite`) y **npm**.
+### Paso 3 — Instala y verifica que todo funciona
+1. Abre la aplicación **Terminal** (en Mac/Linux) o **PowerShell** (en Windows).
+2. Entra a la carpeta de CloseLoop (por ejemplo `cd Desktop/closeloop` o `cd Proyectos/closeloop`).
+3. Copia y pega estas **3 líneas**, una después de otra:
 
 ```bash
-cd /home/santinofl/Proyectos/closeloop
 npm install
-npm run typecheck
+npm run build
 npm test
 ```
 
-### 2. Configurar Variables Privadas (`.env`)
-Copia `.env.example` a `.env` (excluido de Git por `.gitignore`) y llena solo las integraciones que vayas a usar:
+Si al final ves **`pass 50`** y **`fail 0`**, **¡listo! CloseLoop ya está instalado y verificado en tu equipo.**
+
+### Paso 4 (Opcional) — Agrega tus llaves si quieres conectar servicios externos
+Por defecto no hace falta ninguna llave. Si más adelante quieres conectar herramientas externas, copia el archivo de ejemplo:
 
 ```bash
 cp .env.example .env
 ```
+*(En Windows PowerShell: `copy .env.example .env`)*
 
-- **Uso local sin APIs externas:** funciona de inmediato con SQLite (`./private/closeloop.sqlite`), onboarding, CRM nativo, cálculo económico `ET01`–`ET06` y verificación pública oEmbed de YouTube/TikTok.
-- **Para investigar perfiles en IG/TikTok/FB/Ad Library:** agrega `APIFY_TOKEN`.
-- **Para leer métricas reales de Meta Ads (`P2`):** agrega `META_SYSTEM_USER_TOKEN` con permisos solo-lectura (`ads_read`, `read_insights`) o conecta el MCP oficial de Meta (`https://mcp.facebook.com/ads`) siguiendo [mcp-arquitectura-y-seguridad.md](./docs/connections/mcp-arquitectura-y-seguridad.md).
-- **Para generar voz/SFX (`P4`):** agrega `ELEVENLABS_API_KEY`.
-- **Para sincronizar opcionalmente a HubSpot:** agrega `HUBSPOT_ACCESS_TOKEN`.
+Abre el archivo `.env` con el Bloc de Notas / editor de texto y llena **solo** lo que vayas a usar:
+- **`APIFY_TOKEN`**: para investigar perfiles y anuncios públicos en Instagram, TikTok, Facebook y Meta Ad Library.
+- **`META_SYSTEM_USER_TOKEN`**: para leer métricas reales de tus campañas de Meta Ads (solo lectura).
+- **`ELEVENLABS_API_KEY`**: para generar voces y efectos de sonido propios.
+- **`HUBSPOT_ACCESS_TOKEN`**: solo si además quieres sincronizar tus leads con HubSpot.
 
-### 3. Conectar `closeloop-mcp` a tu Cliente de Agentes (Cursor / Claude / Antigravity)
-Compila (`npm run build`) y apunta el servidor MCP `stdio` a:
-- **Comando:** `node`
-- **Argumentos:** `["/home/santinofl/Proyectos/closeloop/dist/src/connectors/mcp/local-server.js"]`
-- **Entorno:** `SQLITE_DB_PATH=/home/santinofl/Proyectos/closeloop/private/closeloop.sqlite` (más tus llaves opcionales desde `.env`).
-
-### 4. Flujo Recomendado para Operar un Negocio Piloto
-1. **Instalar negocio (`business_onboard`):** registra oferta, país, moneda, medios de pago y capacidad real; completa los `missing_fields` económicos antes de escalar pauta.
-2. **Investigar mercado y referentes (`social_research_public`):** analiza competencia pública y extrae lenguaje real del cliente sin inventar métricas privadas.
-3. **Producir creativos con psicología + estilo (`offer-and-psychology` + `viral-edit-style` + `HyperFrames`/`ElevenLabs`):** diseña 3–6 conceptos distintos (Conciencia × Sofisticación), aplica fluidez visual y verifica zona segura `9:16` + archivo exportado (`G14`).
-4. **Captar y atender en CRM nativo (`crm_intake_lead` → `crm_transition_lead` → `crm_record_sale`):** guarda `ctwa_clid`/`lead_id`, pregunta origen auto-reportado, atiende por el canal esperado sin `"precio por inbox"` y registra únicamente ventas con comprobante real.
-5. **Evaluar con rigor (`metrics_evaluate_economics`):** decide continuar, modificar o detener según **CPQL**, **cohorte madura** y **Contribución después de adquisición**.
+> 🔒 **Privacidad:** tus llaves (`.env`) y tu base de datos de clientes (`private/`) **nunca se suben a GitHub**; están bloqueadas automáticamente por `.gitignore`.
 
 ---
 
-## Estructura Completa de Archivos
+## 🤖 Conectar CloseLoop a tu Asistente de IA (Claude / Cursor / Antigravity)
+
+Una vez que corriste `npm run build`, puedes conectar **CloseLoop** como servidor MCP local para hablarle en lenguaje natural a tu asistente (*"da de alta mi clínica", "audita mi web para ChatGPT y Google", "muéstrame en qué paso de mi embudo se pierden las ventas"*).
+
+Agrega esto a la configuración MCP de tu cliente (cambiando `/RUTA/COMPLETA/A/closeloop` por la ubicación real de la carpeta en tu computadora):
+
+```json
+{
+  "mcpServers": {
+    "closeloop": {
+      "command": "node",
+      "args": ["/RUTA/COMPLETA/A/closeloop/dist/src/connectors/mcp/local-server.js"],
+      "env": {
+        "SQLITE_DB_PATH": "/RUTA/COMPLETA/A/closeloop/private/closeloop.sqlite"
+      }
+    }
+  }
+}
+```
+
+### ¿Qué puedes pedirle desde el minuto 1?
+1. **"Registra mi negocio"** → Ejecuta `business_onboard` y detecta qué datos económicos faltan antes de gastar en anuncios.
+2. **"Encuentra qué nos diferencia en nuestro nicho"** → Ejecuta `niche_value_innovation` (*ODI* + *Blue Ocean ERRC*).
+3. **"Audita nuestro logo, colores y web para Google y ChatGPT"** → Ejecuta `brand_identity_audit` y `seo_geo_audit`.
+4. **"Diseña y audita el embudo de ventas de este cliente"** → Ejecuta `funnel_design_client` y `funnel_audit_and_board`.
+5. **"Revisa cómo estamos cerrando leads y arma la estrategia completa"** → Ejecuta `sales_diagnose_closing`, `growth_build_strategy` y `metrics_evaluate_economics`.
+
+---
+
+## 🛡️ Lo que CloseLoop NO hace (Promesa Anti-Humo)
+
+- ❌ **No inventa resultados:** si faltan costos, visitas o acceso a una red social, marca `null` + motivo explícito.
+- ❌ **No confunde fama con dinero:** las vistas o *likes* son solo diagnóstico; las decisiones se toman por costo por lead calificado (**CPQL**), tasa de cierre real y ganancia neta.
+- ❌ **No gasta tu presupuesto sin permiso:** los conectores de Meta Ads actuales son de solo lectura y toda operación futura está sujeta a compuertas de autorización y presupuestos máximos.
+- ❌ **No mezcla clientes:** cada negocio vive aislado estrictamente por `business_id` en SQLite.
+
+---
+
+## 📚 Documentación Técnica (para desarrolladores y agentes)
+
+<details>
+<summary><strong>1. Estado del Proyecto por Fases (Verificado al 2026-12-02)</strong></summary>
+
+| Fase | Alcance | Estado real hoy | Evidencia en el repo |
+|---|---|---|---|
+| **P0 — Conocimiento** | Corpus público auditado (Hormozi, Meta 2026, YouTube/TikTok/CRO, 18+ papers de psicología, CR/MX/AR/PA, Reddit, SEO/AEO/GEO/GBP, Viralidad & KDD 2024, Branding/Logos, Closing/Retención, ODI/ERRC) | **Completado en corpus público** (105 afirmaciones `MC-01`–`MC-105`, 35 conflictos `CF-01`–`CF-35`) | `docs/knowledge-review/` + `tests/knowledge/kt-baseline.test.ts` |
+| **P1 — Contratos y SQLite** | 32 esquemas `O01`–`O32` (`zod`), almacenamiento `node:sqlite`, aislamiento por negocio, historial inmutable, onboarding adaptable | **Implementado y verificado** | `src/contracts/`, `src/workflows/store.ts`, `src/business/onboarding.ts` |
+| **P2 — Meta Lectura y Políticas** | Compuerta `O05`/`O06`, Meta Graph `v26.0` solo-lectura (`/insights`, `/me/adaccounts`) + guía MCP oficial | **Código base + pruebas mockeadas listos** *(pendiente token real)* | `src/policies/check.ts`, `src/connectors/meta/read.ts`, `docs/connections/` |
+| **P3 — Investigación Social** | Conectores Apify (`IG`, `TT`, `FB`, `Meta Ad Library`) + oEmbed (`YT`/`TT`) con sanitización `G12` | **Código base + pruebas mockeadas listos** *(pendiente `APIFY_TOKEN`)* | `src/connectors/apify/research.ts`, `src/connectors/social/public-oembed.ts` |
+| **P4 — Producción Audio/Video** | ElevenLabs TTS/SFX (bloqueando `eleven_text_to_sound_v2`) + HyperFrames `9:16` con zonas seguras, contraste WCAG y política anti-watermark | **Base implementada y probada** *(pendiente `ELEVENLABS_API_KEY` y render MP4 live)* | `src/connectors/elevenlabs/audio.ts`, `src/media/hyperframes-spec.ts` |
+| **P5 — CRM, Embudos, Auditores y Economía** | CRM nativo SQLite, HubSpot v3 opcional, motor `ET01`–`ET06`, auditores SEO/GEO y Branding/Logos, Closing SPIN, Embudos de clientes, ODI/ERRC y servidor MCP `closeloop-mcp` | **Implementado y verificado** *(50/50 tests en 15 suites)* | `src/crm/`, `src/metrics/`, `src/seo/`, `src/branding/`, `src/sales/`, `src/strategy/`, `src/connectors/mcp/` |
+| **P6–P8 — Escritura Meta y Piloto** | Escrituras acotadas en `PAUSED`, CAPI live (`ctwa_clid`/`lead_id`), piloto comercial real | **Planificado** | [plan-maestro-v1.md](./docs/plans/plan-maestro-v1.md) |
+
+</details>
+
+<details>
+<summary><strong>2. Las 15 Herramientas MCP de <code>closeloop-mcp</code></strong></summary>
+
+| Herramienta MCP | Función |
+|---|---|
+| `business_onboard` | Da de alta negocio, marca, presencia digital y oferta preservando faltantes (`G04`). |
+| `crm_get_summary` | Resumen seguro del CRM aislado por `business_id` sin exponer PII cruda. |
+| `crm_intake_lead` | Registra leads de forma idempotente (`ctwa_clid`/`lead_id`, `AT08`, origen auto-reportado). |
+| `crm_transition_lead` | Actualiza estado del embudo con `evidence_reference` e idempotencia. |
+| `crm_record_sale` | Registra venta verificada (`O26`); rechaza inferencias verbales (`AT18`). |
+| `social_research_public` | Consulta perfiles/anuncios (Apify) o metadatos YouTube/TikTok (oEmbed). |
+| `meta_read_insights` | Lee insights de Meta Ads en modo **solo lectura** (`P2`). |
+| `metrics_evaluate_economics` | Calcula CPQL, CAC, ROAS atribuido, contribución y retorno observado (`ET01`–`ET06`). |
+| `seo_geo_audit` | Audita SEO técnico, AEO, GEO (KDD 2024, `OAI-SearchBot`/Bing/Perplexity/AIO) y GBP. |
+| `brand_identity_audit` | Audita contraste WCAG 2.1, SVG/monocromo/micro-escala, DBAs y 8 nichos (`Lote 07`). |
+| `sales_diagnose_closing` | Mide Speed-to-Lead real (`p50`/`p90`), tasas por etapa y cotizaciones estancadas. |
+| `growth_build_strategy` | Calcula CAC máximo de equilibrio y genera blueprint completo de captación y retención. |
+| `funnel_design_client` | Diseña embudo de 5 etapas adaptado al arquetipo del cliente. |
+| `funnel_audit_and_board` | Audita fugas del embudo del cliente, tablero Kanban sin PII y rendimiento por fuente. |
+| `niche_value_innovation` | Puntúa oportunidades ODI, aplica Matriz ERRC (*Blue Ocean*) y crea borrador `O15`. |
+
+</details>
+
+<details>
+<summary><strong>3. Las 11 Skills Internas para Agentes (<code>skills/</code>)</strong></summary>
+
+| Skill | Especialidad |
+|---|---|
+| [epistemic-honesty](./skills/epistemic-honesty/SKILL.md) | Decir `"No lo sé / No verificable"`, `null + missing_reason`, anti-prompt-injection (`G12`). |
+| [agent-crm-ops](./skills/agent-crm-ops/SKILL.md) | Operación del CRM propio con `business_id` y ventas verificables (`AT18`). |
+| [social-research](./skills/social-research/SKILL.md) | Uso realista de Apify, oEmbed, Meta Ad Library y navegador. |
+| [viral-edit-style](./skills/viral-edit-style/SKILL.md) | Berger STEPPS, *Sends per Reach*, TikTok/Shorts, ElevenLabs, HyperFrames y *Social Search*. |
+| [offer-and-psychology](./skills/offer-and-psychology/SKILL.md) | Hormozi, Schwartz, ELM, economía conductual, ODI/ERRC y reglas CR/MX/AR/PA. |
+| [meta-ads-execution](./skills/meta-ads-execution/SKILL.md) | Andromeda/GEM, retiro de DCA `3:2:2`, consolidación PYME, `P2` lectura y `P6` en `PAUSED`. |
+| [cro-and-whatsapp-funnels](./skills/cro-and-whatsapp-funnels/SKILL.md) | Arquetipos de embudo, CTWA vs Landing vs Form, prohibición de `"precio por inbox"` y SLA. |
+| [experiment-economics](./skills/experiment-economics/SKILL.md) | Fórmulas `ET01`–`ET06`, separación de atención vs negocio (`G11`) y causalidad (`G15`). |
+| [seo-aeo-geo-gbp](./skills/seo-aeo-geo-gbp/SKILL.md) | SEO técnico, AEO, GEO (`OAI-SearchBot`/Bing/IndexNow, KDD 2024), GBP y *Social Search*. |
+| [brand-identity-and-visual](./skills/brand-identity-and-visual/SKILL.md) | Logos (Rand/Haviv, monocromo, 16–40px, SVG), WCAG 2.1, DBAs y 8 nichos. |
+| [closing-and-retention](./skills/closing-and-retention/SKILL.md) | Closing SPIN, Speed-to-Lead, cadencias 6–8 toques, *Good-Better-Best*, reseñas GBP y SPF/DKIM/DMARC. |
+
+</details>
+
+<details>
+<summary><strong>4. Base de Conocimiento (<code>docs/knowledge-review/</code>) y Estructura del Proyecto</strong></summary>
+
+1. [lote-01-deep-research-publico.md](./docs/knowledge-review/lote-01-deep-research-publico.md) — Hormozi, Meta Andromeda/GEM, CAPI, Speed-to-Lead, Gordon et al.
+2. [lote-02-marketing-general-y-videos.md](./docs/knowledge-review/lote-02-marketing-general-y-videos.md) — Ugly Ads, Schwartz, CRO, Dark Social, zonas seguras `9:16`, AI UGC/C2PA.
+3. [lote-03-psicologia-anuncio-y-latam.md](./docs/knowledge-review/lote-03-psicologia-anuncio-y-latam.md) — Economía conductual y contexto real CR, MX, AR y PA.
+4. [lote-04-papers-psicologia-y-reddit.md](./docs/knowledge-review/lote-04-papers-psicologia-y-reddit.md) — 10 papers (PKM, Reactancia, Transporte Narrativo, Fluidez, Humor, Dark Patterns) + Reddit.
+5. [lote-05-seo-aeo-geo-gbp.md](./docs/knowledge-review/lote-05-seo-aeo-geo-gbp.md) — SEO, AEO, GEO (`OAI-SearchBot`, Bing, Perplexity, AI Overviews, `/llms.txt`), GBP y *Social Search*.
+6. [lote-06-viralidad-geo-aeo-avanzado.md](./docs/knowledge-review/lote-06-viralidad-geo-aeo-avanzado.md) — Paper GEO (KDD 2024), IndexNow, Reddit/YouTube, Berger STEPPS, *Sends per Reach*, TikTok/Shorts y GBP Whitespark/Sterling Sky.
+7. [lote-07-branding-logos-identidad-visual.md](./docs/knowledge-review/lote-07-branding-logos-identidad-visual.md) — *Distinctive Brand Assets*, Labrecque & Milne (*JAMS*), Rand/Haviv, WCAG 2.1 y 8 nichos.
+8. [lote-08-closing-retencion-email-estrategia.md](./docs/knowledge-review/lote-08-closing-retencion-email-estrategia.md) — SPIN Selling, MIT/HBR Speed-to-Lead, *Good-Better-Best*, Retención/LTV y SPF/DKIM/DMARC.
+9. [lote-09-innovacion-nichos-y-diferenciacion.md](./docs/knowledge-review/lote-09-innovacion-nichos-y-diferenciacion.md) — JTBD / ODI (Christensen & Ulwick), *Blue Ocean* ERRC y riesgo acotado `O15`.
+10. [guia-maestra-conocimiento-y-cierre-p0.md](./docs/knowledge-review/guia-maestra-conocimiento-y-cierre-p0.md) — Síntesis operativa y matriz `KT01`–`KT12`.
 
 ```text
 closeloop/
-  AGENTS.md                         # Reglas inquebrantables G01..G16 y lista de skills
-  README.md                         # Esta guía completa
-  package.json / tsconfig.json      # Build TypeScript ESM + test runner node:test
+  assets/                           # Hero banner + Logo SVG (color y monocromo)
+  AGENTS.md                         # Reglas inquebrantables G01..G16
+  README.md                         # Guía principal
+  package.json / tsconfig.json      # TypeScript ESM + test runner node:test
   .env.example / .gitignore         # Variables y exclusión estricta de private/, .env, *.sqlite
-  docs/
-    plans/
-      plan-maestro-v1.md            # Especificación maestra completa v1.0
-      2026-12-01-p1-contratos-persistencia-aislamiento.md
-    connections/
-      mcp-arquitectura-y-seguridad.md
-    knowledge-review/
-      guia-maestra-conocimiento-y-cierre-p0.md
-      lote-01-deep-research-publico.md
-      lote-02-marketing-general-y-videos.md
-      lote-03-psicologia-anuncio-y-latam.md
-      lote-04-papers-psicologia-y-reddit.md
-      lote-05-seo-aeo-geo-gbp.md
-      lote-06-viralidad-geo-aeo-avanzado.md
-      lote-07-branding-logos-identidad-visual.md
-      lote-08-closing-retencion-email-estrategia.md
-      lote-09-innovacion-nichos-y-diferenciacion.md
+  docs/                             # Planes maestros, arquitectura MCP y lotes P0-01..P0-09
   skills/                           # 11 skills versionadas para agentes
   src/
     contracts/                      # Contratos O01..O32 y primitivos comunes
@@ -188,20 +233,24 @@ closeloop/
     policies/                       # Compuerta O05/O06/presupuesto (check.ts)
     crm/                            # CRM nativo amigable para IA (agent-crm.ts)
     connectors/                     # Apify, Meta Read, oEmbed, HubSpot, ElevenLabs, MCP local
-    media/                          # Constructor HyperFrames con zona segura 9:16
+    media/                          # Constructor HyperFrames con zona segura 9:16 y WCAG
     metrics/                        # Motor económico ET01..ET06
     seo/                            # Auditor técnico SEO/AEO/GEO/GBP (audit.ts)
     branding/                       # Auditor de branding, logos SVG, WCAG 2.1 y nichos (audit.ts)
-    sales/                          # Diagnóstico de closing, estrategia y embudos de clientes (closing-and-strategy.ts, client-funnel.ts)
-    strategy/                       # Innovación en nichos ODI + Blue Ocean ERRC (niche-innovation.ts)
+    sales/                          # Diagnóstico de closing, estrategia y embudos de clientes
+    strategy/                       # Innovación en nichos ODI + Blue Ocean ERRC
     utils/                          # Helpers compartidos (seguridad URL/SSRF)
   tests/                            # 15 suites TDD (50 pruebas automatizadas)
 ```
 
+</details>
+
 ---
 
-## Próximos Pasos Planificados (`P2`–`P8`)
+### Comandos rápidos de verificación
 
-- **Análisis real de videos virales (`P4`):** pipeline para extraer ritmo de cortes, subtítulos y audio de videos entregados por el usuario hacia plantillas parametrizables en HyperFrames.
-- **Conector de escritura acotada Meta + CAPI (`P5`–`P6`):** envío verificado de `QualifiedLead` / `Purchase` (`lead_id`, `ctwa_clid`) con deduplicación `event_id` y creación de borradores/campañas en `PAUSED` con `O29 ActionReceipt`.
-- **Interfaz interna ligera:** panel local conectado al mismo SQLite para revisar lotes `P0`, embudo CRM y reportes `O31` visualmente.
+```bash
+npm run typecheck   # Verifica tipos estrictos TypeScript
+npm test            # Compila y ejecuta las 50 pruebas automatizadas
+npm run mcp:start   # Inicia el servidor MCP local por stdio
+```
