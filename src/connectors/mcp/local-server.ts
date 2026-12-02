@@ -21,6 +21,11 @@ import {
   buildClientFunnelArchitecture,
   FunnelArchetype,
 } from "../../sales/client-funnel.js";
+import {
+  buildValueInnovationBlueprint,
+  ErrcMatrixInput,
+  NicheOutcomeInput,
+} from "../../strategy/niche-innovation.js";
 
 export interface JsonRpcRequest {
   jsonrpc: "2.0";
@@ -297,6 +302,31 @@ const MCP_TOOLS = [
         cohort_mature: { type: "boolean" },
         appointment_reminders_enabled: { type: ["boolean", "null"] },
         price_visible_before_inbox: { type: ["boolean", "null"] },
+      },
+    },
+  },
+  {
+    name: "niche_value_innovation",
+    description: "Evalúa oportunidades de nicho con fórmula ODI (Importance + max(Importance - Satisfaction, 0)) + Matriz ERRC (Blue Ocean) y genera un borrador de experimento O15 con riesgo acotado (Lote 09).",
+    inputSchema: {
+      type: "object",
+      required: ["business_id", "target_sub_niche", "outcomes", "errc", "proposed_winning_value_hook"],
+      properties: {
+        business_id: { type: "string" },
+        target_sub_niche: { type: "string" },
+        outcomes: { type: "array", items: { type: "object" } },
+        errc: {
+          type: "object",
+          properties: {
+            eliminate: { type: "array", items: { type: "string" } },
+            reduce: { type: "array", items: { type: "string" } },
+            raise: { type: "array", items: { type: "string" } },
+            create: { type: "array", items: { type: "string" } },
+          },
+        },
+        proposed_winning_value_hook: { type: "string" },
+        explicit_experiment_budget_minor: { type: ["number", "null"] },
+        save_experiment_draft: { type: "boolean" },
       },
     },
   },
@@ -660,6 +690,32 @@ export function createMcpHandler(
                   : null,
             });
             return { jsonrpc: "2.0", id, result: textResult(res) };
+          }
+
+          case "niche_value_innovation": {
+            const rawErrc = (args.errc ?? {}) as Partial<ErrcMatrixInput>;
+            const res = buildValueInnovationBlueprint(store, {
+              workspaceId,
+              businessId: String(args.business_id),
+              actor: "mcp:agent",
+              targetSubNiche: String(args.target_sub_niche),
+              outcomes: Array.isArray(args.outcomes)
+                ? (args.outcomes as NicheOutcomeInput[])
+                : [],
+              errc: {
+                eliminate: Array.isArray(rawErrc.eliminate) ? rawErrc.eliminate : [],
+                reduce: Array.isArray(rawErrc.reduce) ? rawErrc.reduce : [],
+                raise: Array.isArray(rawErrc.raise) ? rawErrc.raise : [],
+                create: Array.isArray(rawErrc.create) ? rawErrc.create : [],
+              },
+              proposedWinningValueHook: String(args.proposed_winning_value_hook),
+              explicitExperimentBudgetMinor:
+                typeof args.explicit_experiment_budget_minor === "number"
+                  ? args.explicit_experiment_budget_minor
+                  : null,
+              saveExperimentDraft: Boolean(args.save_experiment_draft ?? false),
+            });
+            return { jsonrpc: "2.0", id, result: textResult(res, res.status === "invalid_input") };
           }
 
           default:

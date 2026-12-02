@@ -12,6 +12,12 @@ Si el cliente reporta *"aquí la gente solo busca lo más barato"*, diagnostica 
 3. **Miedo a estafa (`MC-45`, `MC-62`):** reforzar pruebas locales verificables (identidad comercial, ubicación, políticas, reseñas reales).
 4. **Filtro de gancho deficiente (`MC-16`):** alinear el *Callout* al avatar correcto y mostrar precio o rango transparente.
 
+## Innovación de Valor y Diferenciación en Nichos (`MC-103`–`MC-105`, `Lote 09`)
+Para destacar sin caer en guerras de descuento, usa `niche_value_innovation`:
+1. **Outcome-Driven Innovation (ODI):** mide $\text{Opportunity} = I + \max(I - S, 0)$ (0–10) sobre resultados deseados reales de clientes (entrevistas, reseñas, Reddit, notas `lost` del CRM). Ataca *Underserved Outcomes* ($I \ge 7, \text{Opp} \ge 12$) y recorta *Overserved Outcomes*.
+2. **Matriz ERRC (*Blue Ocean*):** define explícitamente qué **Eliminar**, **Reducir**, **Elevar** y **Crear** frente al estándar de la categoría.
+3. **Riesgo Asimétrico Controlado:** prueba el valor ganador como experimento `O15` con presupuesto acotado frente al control, midiendo **CPQL** y contribución neta (`G11`).
+
 ## 5 Reglas Psicológicas Obligatorias para `CreativeBrief` (`O18`)
 1. **Ruta ELM adecuada (`MC-36`):** ticket alto/complejo = ruta central (datos, desglose, objeciones); compra simple = señales claras + fluidez.
 2. **Cero *Clickbait* (`MC-54`, Campbell 1995):** la promesa del primer 0–3s debe ser proporcional al valor entregado para no disparar inferencia de intención manipuladora.

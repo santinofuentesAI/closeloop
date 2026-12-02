@@ -44,6 +44,7 @@ describe("Local Agent-Friendly MCP Server (stdio JSON-RPC handler)", () => {
     assert.ok(tools.some((t) => t.name === "growth_build_strategy"));
     assert.ok(tools.some((t) => t.name === "funnel_design_client"));
     assert.ok(tools.some((t) => t.name === "funnel_audit_and_board"));
+    assert.ok(tools.some((t) => t.name === "niche_value_innovation"));
 
     // Onboard business via MCP tool
     const onboardRes = await handle({
@@ -242,6 +243,42 @@ describe("Local Agent-Friendly MCP Server (stdio JSON-RPC handler)", () => {
       parsedFunnelAudit.funnel_board.reduce((acc, c) => acc + c.count, 0),
       1
     );
+
+    // Niche opportunity & ERRC value innovation via MCP
+    const innovRes = await handle({
+      jsonrpc: "2.0",
+      id: 13,
+      method: "tools/call",
+      params: {
+        name: "niche_value_innovation",
+        arguments: {
+          business_id: "biz_mcp_1",
+          target_sub_niche: "Compradores locales",
+          outcomes: [
+            {
+              outcome_id: "o_fast",
+              job_step: "entrega",
+              desired_outcome: "Recibir el pedido el mismo dia sin cargos sorpresa",
+              importance: 9,
+              current_satisfaction: 3,
+              evidence_source: "reviews_and_reddit",
+            },
+          ],
+          errc: {
+            eliminate: ["Costos ocultos de envio"],
+            reduce: ["Pasos de checkout"],
+            raise: ["Claridad de entrega"],
+            create: ["Garantia entrega puntual"],
+          },
+          proposed_winning_value_hook: "Envio claro el mismo dia en la GAM",
+        },
+      },
+    });
+    assert.equal((innovRes?.result as { isError?: boolean }).isError ?? false, false);
+    const parsedInnov = JSON.parse(
+      (innovRes?.result as { content: Array<{ text: string }> }).content[0]?.text ?? ""
+    ) as { winning_value_thesis: { top_underserved_outcomes: Array<{ opportunity_score: number }> } };
+    assert.equal(parsedInnov.winning_value_thesis.top_underserved_outcomes[0]?.opportunity_score, 15);
 
     store.close();
   });
