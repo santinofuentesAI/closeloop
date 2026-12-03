@@ -1,19 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="CloseLoop logo">
-  <rect width="128" height="128" rx="28" fill="#0F172A" />
-  <path
-    d="M84 40A28 28 0 0 0 36 60"
-    fill="none"
-    stroke="#38BDF8"
-    stroke-width="12"
-    stroke-linecap="round"
-  />
-  <path
-    d="M44 88A28 28 0 0 0 92 68"
-    fill="none"
-    stroke="#F97316"
-    stroke-width="12"
-    stroke-linecap="round"
-  />
-  <circle cx="92" cy="48" r="8" fill="#F97316" />
-  <circle cx="36" cy="80" r="8" fill="#38BDF8" />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="CloseLoop Logo 02 Emerald">
+  <rect width="128" height="128" rx="28" fill="#022C22" />
+  <polygon points="64,22 102,44 102,84 64,106 26,84 26,44" fill="none" stroke="#10B981" stroke-width="10" stroke-linejoin="round" />
+  <path d="M48 64L59 75L82 52" fill="none" stroke="#FBBF24" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" />
 </svg>

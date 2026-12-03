@@ -8,16 +8,16 @@
 
 # CloseLoop
 
-**Tu sistema operativo de marketing, marca, embudos y ventas reales — de 0 a dinero verificado en caja, sin humo ni cifras inventadas.**
+**De 0 a leads y clientes reales mediante marketing verificable: analiza tu competencia, construye tu branding profesional desde 0, diseña tu embudo, atrae demanda en redes/Google/ChatGPT y cierra ventas con números reales en caja.**
 
-[![Node.js 22+](https://img.shields.io/badge/Node.js-22%2B-339933?style=for-the-badge&logo=nodedotjs&logoColor=white)](https://nodejs.org/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-Strict-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](./tsconfig.json)
-[![Tests](https://img.shields.io/badge/Tests-50%2F50%20Passing-16A34A?style=for-the-badge)](#)
-[![MCP Server](https://img.shields.io/badge/MCP%20Tools-15%20Ready-0EA5E9?style=for-the-badge)](#-conectar-closeloop-a-tu-asistente-de-ia-claude--cursor--antigravity)
-[![Zero Hype](https://img.shields.io/badge/Regla-Cero%20Humo%20G01--G16-F97316?style=for-the-badge)](./AGENTS.md)
+[![Node.js 22+](https://img.shields.io/badge/Node.js-22%2B-059669?style=for-the-badge&logo=nodedotjs&logoColor=white)](https://nodejs.org/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-Strict-10B981?style=for-the-badge&logo=typescript&logoColor=white)](./tsconfig.json)
+[![Tests](https://img.shields.io/badge/Tests-50%2F50%20Passing-10B981?style=for-the-badge)](#)
+[![MCP Server](https://img.shields.io/badge/MCP%20Tools-15%20Ready-F59E0B?style=for-the-badge&logoColor=black)](#-conectar-closeloop-a-tu-asistente-de-ia-claude--cursor--antigravity)
+[![Zero Hype](https://img.shields.io/badge/Regla-Cero%20Humo%20G01--G16-022C22?style=for-the-badge)](./AGENTS.md)
 
-[Qué es](#-qué-es-closeloop-en-palabras-simples) •
-[Qué hace por tu negocio](#-qué-hace-por-tu-negocio) •
+[Qué puedes hacer de 0 a clientes](#-qué-puedes-hacer-con-closeloop-de-0-a-clientes-reales) •
+[Todo lo que incluye](#-qué-hace-por-tu-negocio) •
 [Instalación fácil paso a paso](#-instalación-fácil-paso-a-paso-sin-ser-programador) •
 [Conectar a tu IA](#-conectar-closeloop-a-tu-asistente-de-ia-claude--cursor--antigravity) •
 [Referencia técnica](#-documentación-técnica-para-desarrolladores-y-agentes)
@@ -26,19 +26,27 @@
 
 ---
 
-## 💡 ¿Qué es CloseLoop en palabras simples?
+## 💡 ¿Qué puedes hacer con CloseLoop (de 0 a clientes reales)?
 
-La mayoría de herramientas de marketing te muestran métricas bonitas (*likes*, vistas, clics) o inventan estimaciones optimistas, pero no te dicen si tu negocio **realmente está ganando dinero o perdiéndolo**.
+Si estás arrancando un negocio desde cero, o si manejas cuentas de clientes en una agencia, el problema casi siempre es el mismo: hay demasiadas herramientas sueltas, consejos contradictorios y métricas de vanidad (*likes* y vistas que no pagan la renta).
 
-**CloseLoop** conecta en un solo lugar privado (en tu propia computadora) todo lo que necesita un negocio o una agencia para crecer con orden:
+**CloseLoop** reúne en tu propia computadora **todo el sistema comercial completo**, paso a paso:
 
 ```text
-  1. Qué te diferencia     2. Marca & Visibilidad      3. Anuncios & Videos       4. Embudo & Cierre        5. Dinero Real
-  ───────────────────────  ─────────────────────────  ─────────────────────────  ────────────────────────  ───────────────────
-  • Nicho y valor ganador  • Logo & colores (WCAG)    • Guiones + voz/SFX        • WhatsApp / Web / Citas  • Solo ventas con
-  • Oferta en 3 niveles    • Google Search & Maps     • Zonas seguras 9:16       • Respuesta <= 5 min        comprobante real
-  • Precios transparentes  • Indexación en ChatGPT    • Viralidad con propósito  • Seguimiento 6-8 toques  • Ganancia neta real
+  0. Arranca tu Negocio     1. Analiza Competencia    2. Branding desde 0       3. Atrae Leads (Orgánico + Pago)   4. Embudo, Closing & Dinero Real
+  ────────────────────────  ────────────────────────  ────────────────────────  ─────────────────────────────────  ─────────────────────────────────
+  • Oferta, precios, pagos  • Redes IG/TikTok/FB      • Logo SVG + monocromo    • Google Search, Maps (GBP) & IA   • WhatsApp / Landing / Citas
+  • Capacidad real semanal  • Meta Ad Library         • Paleta WCAG legible     • ChatGPT Search & Perplexity      • Respuesta <= 5 min + SPIN
+  • Nicho y valor ganador   • Reseñas y Reddit        • Referentes en 8 nichos  • Videos virales 9:16 + Meta Ads   • Solo ventas con comprobante
 ```
+
+### En la práctica, ¿qué puedes lograr desde el día 1?
+1. **Encontrar tu diferencial ganador antes de gastar en anuncios:** analizas qué le falla a tu competencia y qué frustra al cliente en tu nicho (*Jobs-to-be-Done* + *Blue Ocean ERRC*) para no competir regalando descuentos.
+2. **Construir o auditar tu Marca / Branding profesional desde 0:** defines paleta de colores con contraste legible (**WCAG 2.1**), tipografía, logotipo escalable (que funcione en blanco y negro y en el circulito de WhatsApp / Google Maps) y activos visuales propios según **8 nichos reconocibles**.
+3. **Espiar legítimamente el mercado y la competencia:** revisas perfiles públicos (Instagram, TikTok, Facebook, YouTube) y anuncios activos en **Meta Ad Library** para extraer patrones reales sin copiar ni inventar cifras privadas.
+4. **Posicionarte donde hoy buscan los clientes (Google, Maps, ChatGPT y Redes):** auditas tu web para que **Google, Bing, ChatGPT Search y Perplexity** la indexen bien, optimizas tu ficha de **Google Business Profile** y preparas videos cortos pensados para viralidad (*Sends per Reach*, *Completion Rate*) y búsqueda social.
+5. **Convertir prospectos en clientes con un Embudo y Closing ordenados:** diseñas el embudo ideal para tu negocio, mides cuánto tardas en contestar (*meta ≤ 5 min*), rescatas cotizaciones olvidadas con seguimiento multi-toque y aplicas venta consultiva **SPIN** (sin presiones falsas).
+6. **Medir ganancia neta real:** registras únicamente ventas respaldadas por comprobante real (factura, SINPE/pasarela, POS o contrato) y sabes cuánto te cuesta cada cliente calificado (**CPQL** y **CAC**).
 
 > **Nuestra regla de oro:** si un dato no existe o no se puede verificar, CloseLoop responde `"No lo sé / No verificable"` en lugar de inventar números. Nunca marca una venta solo porque alguien escribió *"me interesa"* en WhatsApp.
 
@@ -48,12 +56,13 @@ La mayoría de herramientas de marketing te muestran métricas bonitas (*likes*,
 
 | Área del negocio | Qué resuelve CloseLoop por ti |
 |---|---|
-| **🎯 Oportunidad y Diferenciación** | Analiza qué frustra a tus clientes frente a la competencia (*Jobs-to-be-Done* + *Blue Ocean ERRC*) para encontrar tu **valor ganador** sin entrar en guerras de precio barato. |
-| **🎨 Branding y Logos Profesionales** | Audita tu logotipo (¿se entiende en blanco y negro?, ¿se lee en el circulito de WhatsApp y Google Maps?), valida contraste legible de tus colores y te da referentes reales en **8 nichos**. |
-| **🔎 Google, Maps y ChatGPT (SEO/AEO/GEO)** | Revisa tu sitio web para comprobar que **Google, Bing, ChatGPT Search y Perplexity** puedan leerlo e indexarlo sin bloqueos ocultos, y te guía para posicionar tu ficha de **Google Business Profile**. |
-| **🎬 Contenido y Videos Cortos** | Aplica ciencia real de viralidad (emociones de alta activación y envíos por DM en Instagram, retención en TikTok y YouTube Shorts sin marca de agua) + voces/efectos con ElevenLabs y plantillas `9:16`. |
-| **🛠️ Embudo de Ventas por Cliente** | Diseña tu embudo (WhatsApp directo, Landing + llamada, Formulario a cita o E-commerce), detecta exactamente en qué paso se fugan tus clientes y arma un tablero limpio sin exponer datos personales. |
-| **🤝 Closing, Retención y Reseñas** | Mide cuánto tardas realmente en responder (*meta: ≤ 5 minutos*), detecta cotizaciones olvidadas, aplica cierre consultivo **SPIN** (sin presiones falsas) y programa reseñas de Google Maps + referidos post-venta. |
+| **🎯 Oportunidad, Nichos y Diferenciación** | Analiza qué frustra a tus clientes frente a la competencia (*Jobs-to-be-Done* / ODI + *Blue Ocean ERRC*) para encontrar tu **valor ganador** y probarlo con presupuesto acotado sin quemar capital. |
+| **🕵️ Análisis de Competencia y Mercado** | Consulta perfiles públicos de redes y anuncios activos en Meta Ad Library (vía Apify u oEmbed público), neutralizando texto externo contra ataques y separando lo observable de lo no verificable. |
+| **🎨 Marca y Branding Profesional desde 0** | Audita tu logotipo (SVG limpio, monocromo en B/N y legibilidad a `16–40 px` en avatar de WhatsApp/Maps), calcula contraste accesible **WCAG 2.1**, aplica regla `60-30-10` y te guía con referentes reales en **8 nichos**. |
+| **🔎 Google, Maps y ChatGPT (SEO/AEO/GEO)** | Revisa tu sitio web para comprobar que **Google, Bing, ChatGPT Search (`OAI-SearchBot`) y Perplexity** puedan leerlo e indexarlo sin bloqueos ocultos, y guía tu ficha de **Google Business Profile** con UTMs medibles. |
+| **🎬 Contenido y Videos Cortos Virales** | Aplica ciencia real de viralidad (emociones *High-Arousal*, envíos por DM en Instagram, retención en TikTok y YouTube Shorts sin marca de agua) + voces/SFX con ElevenLabs y plantillas `9:16` en zona segura. |
+| **🛠️ Embudo de Ventas por Cliente** | Diseña tu embudo (`WhatsApp directo`, `Landing + llamada`, `Formulario a cita` o `E-commerce`), detecta en qué paso exacto se fugan tus prospectos y arma un tablero Kanban limpio sin exponer PII. |
+| **🤝 Closing, Retención y Reseñas** | Mide cuánto tardas realmente en responder (*Speed-to-Lead*), detecta cotizaciones estancadas, aplica cierre consultivo **SPIN** con precios en 3 niveles (*Good-Better-Best*) y programa reseñas de Google Maps + referidos + entregabilidad email (`SPF/DKIM/DMARC`). |
 | **💰 Contabilidad Honesta** | Calcula cuánto te cuesta realmente un cliente calificado (**CPQL** y **CAC**), cuánto puedes pagar como máximo sin perder dinero y cuánto te queda neto después de costos y reembolsos. |
 
 ---
@@ -127,11 +136,13 @@ Agrega esto a la configuración MCP de tu cliente (cambiando `/RUTA/COMPLETA/A/c
 ```
 
 ### ¿Qué puedes pedirle desde el minuto 1?
-1. **"Registra mi negocio"** → Ejecuta `business_onboard` y detecta qué datos económicos faltan antes de gastar en anuncios.
-2. **"Encuentra qué nos diferencia en nuestro nicho"** → Ejecuta `niche_value_innovation` (*ODI* + *Blue Ocean ERRC*).
-3. **"Audita nuestro logo, colores y web para Google y ChatGPT"** → Ejecuta `brand_identity_audit` y `seo_geo_audit`.
-4. **"Diseña y audita el embudo de ventas de este cliente"** → Ejecuta `funnel_design_client` y `funnel_audit_and_board`.
-5. **"Revisa cómo estamos cerrando leads y arma la estrategia completa"** → Ejecuta `sales_diagnose_closing`, `growth_build_strategy` y `metrics_evaluate_economics`.
+1. **"Registra mi negocio desde 0"** → Ejecuta `business_onboard` para ordenar oferta, país, moneda, medios de pago y detectar qué datos faltan antes de invertir.
+2. **"Analiza mi competencia y redes sociales"** → Ejecuta `social_research_public` sobre perfiles públicos de Instagram, TikTok, Facebook, YouTube o anuncios de Meta Ad Library.
+3. **"Encuentra qué nos hace únicos en nuestro nicho"** → Ejecuta `niche_value_innovation` (*ODI* + *Blue Ocean ERRC*) para encontrar tu valor ganador sin bajar precios.
+4. **"Arma o audita nuestro branding profesional desde 0"** → Ejecuta `brand_identity_audit` para validar logotipo (monocromo y micro-escala WhatsApp/Maps), contraste WCAG y referentes de tu nicho.
+5. **"Revisa que Google, Maps y ChatGPT nos encuentren bien"** → Ejecuta `seo_geo_audit` para validar indexación real (`OAI-SearchBot`, Bing, Googlebot, Perplexity) y Google Business Profile.
+6. **"Diseña y audita el embudo de ventas de este cliente"** → Ejecuta `funnel_design_client` y `funnel_audit_and_board` para detectar fugas por etapa y ver el tablero sin PII.
+7. **"Mejora nuestro closing y calcula la ganancia real"** → Ejecuta `sales_diagnose_closing`, `growth_build_strategy` y `metrics_evaluate_economics` (CPQL, CAC, velocidad de respuesta y contribución neta).
 
 ---
 
