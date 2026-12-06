@@ -26,6 +26,18 @@ import {
   ErrcMatrixInput,
   NicheOutcomeInput,
 } from "../../strategy/niche-innovation.js";
+import {
+  CandidateProfileInput,
+  evaluateAndRankCandidates,
+  searchPublicJobBoards,
+  TalentJobBoardSource,
+} from "../../talent/recruiting.js";
+import {
+  COUNTRY_MARKET_SOURCES,
+  fetchCountryMarketNews,
+  SupportedCountryCode,
+} from "../../market/country-intelligence.js";
+import { buildZeroToOneLaunchPlan } from "../../business/zero-to-one.js";
 
 export interface JsonRpcRequest {
   jsonrpc: "2.0";
@@ -327,6 +339,120 @@ const MCP_TOOLS = [
         proposed_winning_value_hook: { type: "string" },
         explicit_experiment_budget_minor: { type: ["number", "null"] },
         save_experiment_draft: { type: "boolean" },
+      },
+    },
+  },
+  {
+    name: "talent_search_jobs_and_profiles",
+    description:
+      "Busca talento, vacantes y señales salariales/demanda laboral en bolsas públicas sin API key (Remotive, Arbeitnow, Greenhouse, Lever) y LinkedIn/Indeed/Computrabajo vía Apify cuando APIFY_TOKEN está configurado (devuelve auth_required sin bypass si falta token). Sanitiza texto externo (G12) y deduplica KnowledgeSource (KT05).",
+    inputSchema: {
+      type: "object",
+      required: ["query"],
+      properties: {
+        business_id: { type: ["string", "null"] },
+        query: { type: "string" },
+        country_code: { type: ["string", "null"] },
+        location: { type: ["string", "null"] },
+        sources: {
+          type: "array",
+          items: {
+            type: "string",
+            enum: [
+              "remotive",
+              "arbeitnow",
+              "greenhouse",
+              "lever",
+              "linkedin_jobs",
+              "linkedin_profiles",
+              "indeed",
+              "computrabajo",
+            ],
+          },
+        },
+        greenhouse_slugs: { type: "array", items: { type: "string" } },
+        lever_slugs: { type: "array", items: { type: "string" } },
+        limit_per_source: { type: "number" },
+      },
+    },
+  },
+  {
+    name: "talent_rank_candidates",
+    description:
+      "Evalúa y rankea candidatos por evidencia (rúbrica 0-100: must-have skills, nice-to-have, experiencia declarada sin inventar null, portafolio público y ubicación/idioma), generando preguntas estructuradas y prueba práctica (MC-107 / Schmidt & Hunter).",
+    inputSchema: {
+      type: "object",
+      required: ["role_title", "must_have_skills", "candidates"],
+      properties: {
+        business_id: { type: ["string", "null"] },
+        role_title: { type: "string" },
+        must_have_skills: { type: "array", items: { type: "string" } },
+        nice_to_have_skills: { type: "array", items: { type: "string" } },
+        min_years_experience: { type: ["number", "null"] },
+        target_country: { type: ["string", "null"] },
+        target_languages: { type: "array", items: { type: "string" } },
+        work_sample_task: { type: ["string", "null"] },
+        candidates: { type: "array", items: { type: "object" } },
+      },
+    },
+  },
+  {
+    name: "market_country_news_intel",
+    description:
+      "Devuelve el catálogo curado de medios económicos, diarios de negocio, estadísticas oficiales y entidades regulatorias por país (CR, MX, AR, PA, CO, CL, ES, US) y opcionalmente consulta noticias recientes en vivo vía Google News RSS / feeds autorizados con protección SSRF y sanitización G12.",
+    inputSchema: {
+      type: "object",
+      required: ["country_code"],
+      properties: {
+        business_id: { type: ["string", "null"] },
+        country_code: {
+          type: "string",
+          enum: ["CR", "MX", "AR", "PA", "CO", "CL", "ES", "US"],
+        },
+        query: { type: ["string", "null"] },
+        fetch_live: { type: "boolean" },
+        custom_rss_urls: { type: "array", items: { type: "string" } },
+        limit: { type: "number" },
+      },
+    },
+  },
+  {
+    name: "business_zero_to_one_plan",
+    description:
+      "Planificador para montar negocios desde 0 por país: calcula contribución unitaria y punto de equilibrio mensual sin inventar costos (null + missing_reason), entrega checklist de validación (Mom Test + fuentes país), medios de pago locales, hoja de contratación temprana y plan Semana 1-4 (con opción de persistir Business/Offer).",
+    inputSchema: {
+      type: "object",
+      required: [
+        "business_name",
+        "niche",
+        "country_code",
+        "currency",
+        "target_audience",
+        "pain_statement",
+        "promise_statement",
+      ],
+      properties: {
+        business_id: { type: "string" },
+        business_name: { type: "string" },
+        niche: { type: "string" },
+        country_code: {
+          type: "string",
+          enum: ["CR", "MX", "AR", "PA", "CO", "CL", "ES", "US"],
+        },
+        currency: { type: "string" },
+        primary_channel: {
+          type: "string",
+          enum: ["whatsapp", "web_form", "dm", "call", "in_person"],
+        },
+        target_audience: { type: "string" },
+        pain_statement: { type: "string" },
+        promise_statement: { type: "string" },
+        price_per_unit_minor: { type: ["number", "null"] },
+        variable_cost_per_unit_minor: { type: ["number", "null"] },
+        monthly_fixed_cost_minor: { type: ["number", "null"] },
+        estimated_cac_minor: { type: ["number", "null"] },
+        first_hiring_roles: { type: "array", items: { type: "string" } },
+        persist_business_and_offer: { type: "boolean" },
       },
     },
   },
@@ -714,6 +840,151 @@ export function createMcpHandler(
                   ? args.explicit_experiment_budget_minor
                   : null,
               saveExperimentDraft: Boolean(args.save_experiment_draft ?? false),
+            });
+            return { jsonrpc: "2.0", id, result: textResult(res, res.status === "invalid_input") };
+          }
+
+          case "talent_search_jobs_and_profiles": {
+            const res = await searchPublicJobBoards(store, {
+              workspaceId,
+              businessId:
+                typeof args.business_id === "string" && args.business_id.trim()
+                  ? args.business_id.trim()
+                  : null,
+              actor: "mcp:agent",
+              query: String(args.query ?? ""),
+              countryCode:
+                typeof args.country_code === "string" ? args.country_code : null,
+              location: typeof args.location === "string" ? args.location : null,
+              sources: Array.isArray(args.sources)
+                ? (args.sources as TalentJobBoardSource[])
+                : undefined,
+              companyBoardSlugs: {
+                greenhouse: Array.isArray(args.greenhouse_slugs)
+                  ? args.greenhouse_slugs.map(String)
+                  : undefined,
+                lever: Array.isArray(args.lever_slugs)
+                  ? args.lever_slugs.map(String)
+                  : undefined,
+              },
+              limitPerSource:
+                typeof args.limit_per_source === "number" ? args.limit_per_source : 10,
+            });
+            return { jsonrpc: "2.0", id, result: textResult(res) };
+          }
+
+          case "talent_rank_candidates": {
+            const res = evaluateAndRankCandidates(store, {
+              workspaceId,
+              businessId:
+                typeof args.business_id === "string" && args.business_id.trim()
+                  ? args.business_id.trim()
+                  : null,
+              actor: "mcp:agent",
+              role: {
+                role_title: String(args.role_title ?? ""),
+                must_have_skills: Array.isArray(args.must_have_skills)
+                  ? args.must_have_skills.map(String)
+                  : [],
+                nice_to_have_skills: Array.isArray(args.nice_to_have_skills)
+                  ? args.nice_to_have_skills.map(String)
+                  : undefined,
+                min_years_experience:
+                  typeof args.min_years_experience === "number"
+                    ? args.min_years_experience
+                    : null,
+                target_country:
+                  typeof args.target_country === "string" ? args.target_country : null,
+                target_languages: Array.isArray(args.target_languages)
+                  ? args.target_languages.map(String)
+                  : undefined,
+                work_sample_task:
+                  typeof args.work_sample_task === "string" ? args.work_sample_task : null,
+              },
+              candidates: Array.isArray(args.candidates)
+                ? (args.candidates as CandidateProfileInput[])
+                : [],
+            });
+            return { jsonrpc: "2.0", id, result: textResult(res, res.status === "invalid_input") };
+          }
+
+          case "market_country_news_intel": {
+            const country = String(args.country_code ?? "CR") as SupportedCountryCode;
+            const catalog = COUNTRY_MARKET_SOURCES[country] ?? COUNTRY_MARKET_SOURCES.CR;
+            const fetchLive = Boolean(args.fetch_live ?? false);
+            if (!fetchLive) {
+              return {
+                jsonrpc: "2.0",
+                id,
+                result: textResult({
+                  status: "ok",
+                  missing_reason: "",
+                  country_catalog: catalog,
+                  queried_feed_url: null,
+                  items_count: 0,
+                  items: [],
+                  source: null,
+                  fragment: null,
+                }),
+              };
+            }
+            const customRss = Array.isArray(args.custom_rss_urls) && args.custom_rss_urls[0]
+              ? String(args.custom_rss_urls[0])
+              : null;
+            const res = await fetchCountryMarketNews(store, {
+              workspaceId,
+              businessId:
+                typeof args.business_id === "string" && args.business_id.trim()
+                  ? args.business_id.trim()
+                  : null,
+              actor: "mcp:agent",
+              country,
+              topicQuery: typeof args.query === "string" ? args.query : "",
+              customRssUrl: customRss,
+              limit: typeof args.limit === "number" ? args.limit : 10,
+            });
+            return { jsonrpc: "2.0", id, result: textResult(res, res.status === "invalid_input") };
+          }
+
+          case "business_zero_to_one_plan": {
+            const res = buildZeroToOneLaunchPlan(store, {
+              workspaceId,
+              businessId:
+                typeof args.business_id === "string" && args.business_id.trim()
+                  ? args.business_id.trim()
+                  : undefined,
+              actor: "mcp:agent",
+              businessName: String(args.business_name ?? ""),
+              niche: String(args.niche ?? ""),
+              countryCode: String(args.country_code ?? "CR") as SupportedCountryCode,
+              currency: String(args.currency ?? "USD"),
+              primaryChannel:
+                typeof args.primary_channel === "string"
+                  ? (args.primary_channel as "whatsapp" | "web_form" | "dm" | "call" | "in_person")
+                  : undefined,
+              targetAudience: String(args.target_audience ?? ""),
+              painStatement: String(args.pain_statement ?? ""),
+              promiseStatement: String(args.promise_statement ?? ""),
+              pricePerUnitMinor:
+                typeof args.price_per_unit_minor === "number"
+                  ? args.price_per_unit_minor
+                  : null,
+              variableCostPerUnitMinor:
+                typeof args.variable_cost_per_unit_minor === "number"
+                  ? args.variable_cost_per_unit_minor
+                  : null,
+              monthlyFixedCostMinor:
+                typeof args.monthly_fixed_cost_minor === "number"
+                  ? args.monthly_fixed_cost_minor
+                  : null,
+              estimatedCacMinor:
+                typeof args.estimated_cac_minor === "number"
+                  ? args.estimated_cac_minor
+                  : null,
+              firstHiringRoles: Array.isArray(args.first_hiring_roles)
+                ? args.first_hiring_roles.map(String)
+                : undefined,
+              persistBusinessAndOffer: Boolean(args.persist_business_and_offer ?? false),
             });
             return { jsonrpc: "2.0", id, result: textResult(res, res.status === "invalid_input") };
           }

@@ -21,6 +21,7 @@ Este repositorio (**CloseLoop**) implementa un sistema interno de captación, co
 - `skills/seo-aeo-geo-gbp/SKILL.md`
 - `skills/brand-identity-and-visual/SKILL.md`
 - `skills/closing-and-retention/SKILL.md`
+- `skills/talent-market-and-launch/SKILL.md`
 
 ## Verificación Técnica Actual (P1)
 - Build & Typecheck: `npm run typecheck`

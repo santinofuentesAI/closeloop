@@ -45,6 +45,11 @@ describe("Local Agent-Friendly MCP Server (stdio JSON-RPC handler)", () => {
     assert.ok(tools.some((t) => t.name === "funnel_design_client"));
     assert.ok(tools.some((t) => t.name === "funnel_audit_and_board"));
     assert.ok(tools.some((t) => t.name === "niche_value_innovation"));
+    assert.ok(tools.some((t) => t.name === "talent_search_jobs_and_profiles"));
+    assert.ok(tools.some((t) => t.name === "talent_rank_candidates"));
+    assert.ok(tools.some((t) => t.name === "market_country_news_intel"));
+    assert.ok(tools.some((t) => t.name === "business_zero_to_one_plan"));
+    assert.equal(tools.length, 19);
 
     // Onboard business via MCP tool
     const onboardRes = await handle({
@@ -279,6 +284,112 @@ describe("Local Agent-Friendly MCP Server (stdio JSON-RPC handler)", () => {
       (innovRes?.result as { content: Array<{ text: string }> }).content[0]?.text ?? ""
     ) as { winning_value_thesis: { top_underserved_outcomes: Array<{ opportunity_score: number }> } };
     assert.equal(parsedInnov.winning_value_thesis.top_underserved_outcomes[0]?.opportunity_score, 15);
+
+    // Talent search (offline auth_required for LinkedIn when APIFY_TOKEN absent) via MCP
+    const prevApifyToken = process.env.APIFY_TOKEN;
+    delete process.env.APIFY_TOKEN;
+    try {
+      const talentSearchRes = await handle({
+        jsonrpc: "2.0",
+        id: 14,
+        method: "tools/call",
+        params: {
+          name: "talent_search_jobs_and_profiles",
+          arguments: {
+            business_id: "biz_mcp_1",
+            query: "closer b2b",
+            sources: ["linkedin_jobs"],
+          },
+        },
+      });
+      assert.equal((talentSearchRes?.result as { isError?: boolean }).isError ?? false, false);
+      const parsedTalentSearch = JSON.parse(
+        (talentSearchRes?.result as { content: Array<{ text: string }> }).content[0]?.text ?? ""
+      ) as { status: string };
+      assert.equal(parsedTalentSearch.status, "auth_required");
+    } finally {
+      if (prevApifyToken !== undefined) process.env.APIFY_TOKEN = prevApifyToken;
+    }
+
+    // Talent candidate ranking via MCP
+    const rankRes = await handle({
+      jsonrpc: "2.0",
+      id: 15,
+      method: "tools/call",
+      params: {
+        name: "talent_rank_candidates",
+        arguments: {
+          business_id: "biz_mcp_1",
+          role_title: "Closer WhatsApp",
+          must_have_skills: ["SPIN", "CRM"],
+          candidates: [
+            {
+              candidate_id: "c1",
+              full_name: "Carlos Ruiz",
+              source: "linkedin_profiles",
+              skills: ["SPIN", "CRM"],
+              years_experience: 3,
+              evidence_links: ["https://portfolio.example.com/carlos"],
+            },
+          ],
+        },
+      },
+    });
+    assert.equal((rankRes?.result as { isError?: boolean }).isError ?? false, false);
+    const parsedRank = JSON.parse(
+      (rankRes?.result as { content: Array<{ text: string }> }).content[0]?.text ?? ""
+    ) as { status: string; ranked_candidates: Array<{ tier: string }> };
+    assert.equal(parsedRank.status, "ok");
+    assert.equal(parsedRank.ranked_candidates[0]?.tier, "A_strong_match");
+
+    // Country market intelligence (curated catalog offline) via MCP
+    const marketRes = await handle({
+      jsonrpc: "2.0",
+      id: 16,
+      method: "tools/call",
+      params: {
+        name: "market_country_news_intel",
+        arguments: {
+          business_id: "biz_mcp_1",
+          country_code: "MX",
+          fetch_live: false,
+        },
+      },
+    });
+    assert.equal((marketRes?.result as { isError?: boolean }).isError ?? false, false);
+    const parsedMarket = JSON.parse(
+      (marketRes?.result as { content: Array<{ text: string }> }).content[0]?.text ?? ""
+    ) as { status: string; country_catalog: { country_code: string; recommended_business_media: Array<{ name: string }> } };
+    assert.equal(parsedMarket.status, "ok");
+    assert.equal(parsedMarket.country_catalog.country_code, "MX");
+    assert.ok(parsedMarket.country_catalog.recommended_business_media.length >= 2);
+
+    // Zero-to-one business planner via MCP
+    const launchRes = await handle({
+      jsonrpc: "2.0",
+      id: 17,
+      method: "tools/call",
+      params: {
+        name: "business_zero_to_one_plan",
+        arguments: {
+          business_name: "Clinica Demo PA",
+          niche: "Salud dental",
+          country_code: "PA",
+          currency: "USD",
+          target_audience: "Profesionales en Ciudad de Panama",
+          pain_statement: "Cotizaciones lentas y sin transparencia",
+          promise_statement: "Diagnostico en 24h con plan cerrado",
+          price_per_unit_minor: 50000,
+          variable_cost_per_unit_minor: 20000,
+          monthly_fixed_cost_minor: 150000,
+        },
+      },
+    });
+    assert.equal((launchRes?.result as { isError?: boolean }).isError ?? false, false);
+    const parsedLaunch = JSON.parse(
+      (launchRes?.result as { content: Array<{ text: string }> }).content[0]?.text ?? ""
+    ) as { unit_economics: { monthly_break_even_units: number | null } };
+    assert.equal(parsedLaunch.unit_economics.monthly_break_even_units, 5);
 
     store.close();
   });
