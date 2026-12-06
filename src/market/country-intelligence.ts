@@ -224,6 +224,12 @@ export interface CountryMarketNewsResult {
   queried_feed_url: string;
   items_count: number;
   items: ParsedNewsItem[];
+  signal_themes: Array<{
+    theme: string;
+    mentions: number;
+    sample_headline: string | null;
+  }>;
+  recommended_search_queries: string[];
   source: KnowledgeSource | null;
   fragment: SourceFragment | null;
 }
@@ -250,6 +256,44 @@ function extractXmlTag(block: string, tagName: string): string {
 /**
  * Parses RSS 2.0 XML `<item>` entries safely without executing external content (G12).
  */
+export function extractMarketSignalThemes(
+  items: ParsedNewsItem[],
+): Array<{ theme: string; mentions: number; sample_headline: string | null }> {
+  const rules: Array<{ theme: string; pattern: RegExp }> = [
+    { theme: "pagos_y_fintech", pattern: /\b(sinpe|yappy|spei|mercado pago|pago|billetera|fintech|tarjeta|cuotas|credito)\b/i },
+    { theme: "macro_e_inflacion", pattern: /\b(inflaci[oó]n|tasa|tipo de cambio|d[oó]lar|pib|banco central|bccr|banxico|ipc)\b/i },
+    { theme: "pymes_y_consumo", pattern: /\b(pyme|pymes|mipymes|emprendedor|consumo|retail|comercio|ventas|ecommerce)\b/i },
+    { theme: "regulacion_y_impuestos", pattern: /\b(ley|norma|impuesto|hacienda|sat|meic|profeco|afip|dian|sii|ftc|reglamento)\b/i },
+    { theme: "empleo_y_talento", pattern: /\b(empleo|contrataci[oó]n|salario|talento|trabajo|desempleo|vacante)\b/i },
+  ];
+
+  return rules
+    .map((rule) => {
+      const matched = items.filter((item) => rule.pattern.test(`${item.title} ${item.sanitized_snippet}`));
+      return {
+        theme: rule.theme,
+        mentions: matched.length,
+        sample_headline: matched[0]?.title ?? null,
+      };
+    })
+    .filter((entry) => entry.mentions > 0)
+    .sort((a, b) => b.mentions - a.mentions);
+}
+
+export function buildRecommendedMarketQueries(
+  catalog: CountryMarketSourceCatalog,
+  topicQuery: string,
+): string[] {
+  const topic = topicQuery.trim() || "pymes negocios";
+  const topOutlet = catalog.recommended_business_media[0]?.domain ?? "";
+  return [
+    `${topic} ${catalog.country_name}`,
+    ...(topOutlet ? [`site:${topOutlet} ${topic}`] : []),
+    `consumo comercio electronico ${catalog.country_name}`,
+    `regulacion pymes ${catalog.country_name}`,
+  ];
+}
+
 export function parseRssItems(xml: string, limit: number): ParsedNewsItem[] {
   const items: ParsedNewsItem[] = [];
   const itemRe = /<item\b[^>]*>([\s\S]*?)<\/item>/gi;
@@ -296,6 +340,8 @@ export async function fetchCountryMarketNews(
   const catalog = COUNTRY_MARKET_SOURCES[input.country];
   const limit = Math.min(30, Math.max(1, input.limit ?? 10));
 
+  const recommendedQueries = buildRecommendedMarketQueries(catalog, input.topicQuery);
+
   let feedUrl: string;
   if (input.customRssUrl) {
     try {
@@ -308,6 +354,8 @@ export async function fetchCountryMarketNews(
         queried_feed_url: input.customRssUrl,
         items_count: 0,
         items: [],
+        signal_themes: [],
+        recommended_search_queries: recommendedQueries,
         source: null,
         fragment: null,
       };
@@ -337,6 +385,8 @@ export async function fetchCountryMarketNews(
       queried_feed_url: feedUrl,
       items_count: 0,
       items: [],
+      signal_themes: [],
+      recommended_search_queries: recommendedQueries,
       source: null,
       fragment: null,
     };
@@ -350,6 +400,8 @@ export async function fetchCountryMarketNews(
       queried_feed_url: feedUrl,
       items_count: 0,
       items: [],
+      signal_themes: [],
+      recommended_search_queries: recommendedQueries,
       source: null,
       fragment: null,
     };
@@ -364,6 +416,8 @@ export async function fetchCountryMarketNews(
       queried_feed_url: feedUrl,
       items_count: 0,
       items: [],
+      signal_themes: [],
+      recommended_search_queries: recommendedQueries,
       source: null,
       fragment: null,
     };
@@ -452,6 +506,8 @@ export async function fetchCountryMarketNews(
     queried_feed_url: feedUrl,
     items_count: items.length,
     items,
+    signal_themes: extractMarketSignalThemes(items),
+    recommended_search_queries: recommendedQueries,
     source,
     fragment,
   };

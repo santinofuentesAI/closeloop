@@ -39,6 +39,11 @@ export interface EconomicsReport {
   attributed_roas: RatioResult;
   observed_marketing_return: RatioResult;
   missing_data_notes: string[];
+  verdict_and_next_steps: {
+    economic_health: "positive_contribution" | "negative_contribution" | "insufficient_data";
+    decisions_allowed: boolean;
+    notes: string[];
+  };
 }
 
 const QUALIFIED_STATUSES = new Set<Lead["qualification_status"]>([
@@ -103,6 +108,11 @@ export function calculateExperimentEconomics(
         missing_data_notes: [
           `Moneda o escala incompatible en CostEntry:${c.id} (${c.amount.currency} vs ${input.currency}).`,
         ],
+        verdict_and_next_steps: {
+          economic_health: "insufficient_data",
+          decisions_allowed: false,
+          notes: [`Unifica moneda/escala a ${input.currency} (escala ${input.scale}) antes de evaluar retorno.`],
+        },
       };
     }
 
@@ -156,6 +166,11 @@ export function calculateExperimentEconomics(
         attributed_roas: emptyRatio("inversion_publicitaria", windowLabel, "incompatible_currency"),
         observed_marketing_return: emptyRatio("costos_marketing", windowLabel, "incompatible_currency"),
         missing_data_notes: [`Moneda o escala incompatible en Sale:${s.id}.`],
+        verdict_and_next_steps: {
+          economic_health: "insufficient_data",
+          decisions_allowed: false,
+          notes: [`Unifica moneda/escala a ${input.currency} (escala ${input.scale}) en Sale:${s.id}.`],
+        },
       };
     }
 
@@ -253,5 +268,35 @@ export function calculateExperimentEconomics(
       windowLabel
     ),
     missing_data_notes: missingNotes,
+    verdict_and_next_steps: (() => {
+      const notes: string[] = [];
+      let health: EconomicsReport["verdict_and_next_steps"]["economic_health"] = "insufficient_data";
+      const hasEnoughVolume = saleMap.size > 0 && costMap.size > 0;
+      if (!hasEnoughVolume) {
+        notes.push(
+          "Datos insuficientes de ventas confirmadas o costos conciliados para emitir veredicto económico."
+        );
+      } else if (contributionAfter > 0) {
+        health = "positive_contribution";
+        notes.push(
+          input.cohortMature
+            ? `Contribución neta positiva (+${contributionAfter} minor units ${input.currency}) en cohorte madura.`
+            : "Contribución provisional positiva; esperar madurez de cohorte antes de escalar presupuesto (G11)."
+        );
+      } else {
+        health = "negative_contribution";
+        notes.push(
+          `Contribución después de adquisición negativa (${contributionAfter} minor units ${input.currency}): revisar CAC, tasa de cierre o costos variables antes de escalar.`
+        );
+      }
+      if (missingNotes.length > 0) {
+        notes.push(...missingNotes);
+      }
+      return {
+        economic_health: health,
+        decisions_allowed: Boolean(input.cohortMature && hasEnoughVolume && missingNotes.length === 0),
+        notes,
+      };
+    })(),
   };
 }

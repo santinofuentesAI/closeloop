@@ -64,6 +64,9 @@ test("Talent recruiting: searches public keyless boards, returns auth_required f
 
     assert.equal(res.status, "partial");
     assert.equal(res.items.length, 2);
+    assert.equal(res.hiring_market_insights.unique_postings_count, 2);
+    assert.ok(res.hiring_market_insights.top_mentioned_skills.length >= 1);
+    assert.ok(res.hiring_market_insights.missing_salary_reason !== null);
     assert.ok(
       res.items[0]?.summary_sanitized.startsWith("[UNTRUSTED_EXTERNAL_DATA]"),
       "External job description must be fenced with [UNTRUSTED_EXTERNAL_DATA]",

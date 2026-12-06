@@ -5,6 +5,10 @@ import {
   Offer,
   nowUtc,
 } from "../contracts/index.js";
+import {
+  COUNTRY_MARKET_SOURCES,
+  SupportedCountryCode,
+} from "../market/country-intelligence.js";
 import { MarketingStore } from "../workflows/store.js";
 
 export interface OnboardingInput {
@@ -43,6 +47,13 @@ export interface OnboardingResult {
   offer: Offer;
   readyForPaidScale: boolean;
   diagnosticQuestions: string[];
+  countryMarketHint: {
+    country_name: string;
+    recommended_payment_methods: string[];
+    local_trust_notes: string[];
+    recommended_business_media: string[];
+  } | null;
+  recommendedNextMcpTools: string[];
 }
 
 /**
@@ -202,11 +213,34 @@ export function onboardBusiness(
     }
   );
 
+  const countryUpper = input.country.trim().toUpperCase() as SupportedCountryCode;
+  const matchedCountry = COUNTRY_MARKET_SOURCES[countryUpper] ?? null;
+
+  const recommendedNextMcpTools: string[] = [];
+  if (!websiteUrl || !gbpUrl) {
+    recommendedNextMcpTools.push("seo_geo_audit");
+  }
+  recommendedNextMcpTools.push("brand_identity_audit", "funnel_design_client");
+  if (economicMissingFields.length === 0) {
+    recommendedNextMcpTools.push("growth_build_strategy", "niche_value_innovation");
+  } else {
+    recommendedNextMcpTools.push("business_zero_to_one_plan");
+  }
+
   return {
     business,
     brandProfile,
     offer,
     readyForPaidScale: economicMissingFields.length === 0,
     diagnosticQuestions: questions,
+    countryMarketHint: matchedCountry
+      ? {
+          country_name: matchedCountry.country_name,
+          recommended_payment_methods: matchedCountry.local_payment_methods,
+          local_trust_notes: matchedCountry.local_trust_and_compliance_notes,
+          recommended_business_media: matchedCountry.recommended_business_media.map((m) => m.name),
+        }
+      : null,
+    recommendedNextMcpTools,
   };
 }

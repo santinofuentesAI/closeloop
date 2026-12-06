@@ -72,6 +72,11 @@ export interface ClosingPipelineDiagnosis {
   primary_bottleneck: string;
   stale_leads: StaleLeadAction[];
   recommendations: ClosingRecommendation[];
+  daily_rescue_script_prompts?: Array<{
+    target_stage: string;
+    channel: string;
+    template_without_pressure: string;
+  }>;
 }
 
 function percentile(sorted: number[], p: number): number {
@@ -430,6 +435,20 @@ export function diagnoseClosingPipeline(
     primary_bottleneck: primaryBottleneck,
     stale_leads: staleLeads,
     recommendations,
+    daily_rescue_script_prompts: [
+      {
+        target_stage: "received",
+        channel: "whatsapp_or_call",
+        template_without_pressure:
+          "Hola [Nombre], gracias por escribir a [Negocio]. Vi tu consulta sobre [Oferta]. Para no hacerte perder tiempo, el rango va de [Rango] y el siguiente paso es [Cita/Cotización]. ¿Te funciona que lo revisemos en 5 min hoy?",
+      },
+      {
+        target_stage: "quoted",
+        channel: "whatsapp_or_email",
+        template_without_pressure:
+          "Hola [Nombre], paso brevemente sobre la propuesta que te compartí. Más allá del precio, ¿quedó alguna duda de alcance o método de pago (ej. cuotas/SINPE) para evaluar si te hace sentido avanzar esta semana?",
+      },
+    ],
   };
 }
 
@@ -481,6 +500,11 @@ export interface GrowthStrategyBlueprint {
     whatsapp_compliance_required: string[];
   };
   missing_business_fields: string[];
+  execution_priorities_90_days?: Array<{
+    phase: string;
+    focus: string;
+    gate_metric: string;
+  }>;
 }
 
 function buildChannelRoadmap(
@@ -763,5 +787,22 @@ export function buildGrowthStrategyBlueprint(
       ],
     },
     missing_business_fields: business.missing_fields,
+    execution_priorities_90_days: [
+      {
+        phase: "Días 1-30 — Cimientos sin fugas",
+        focus: "Completar campos críticos faltantes, habilitar pago sin fricción, Speed-to-Lead <= 5 min y guion SPIN + Good-Better-Best.",
+        gate_metric: "100% leads atendidos en tiempo y ventas registradas con confirmation_basis.",
+      },
+      {
+        phase: "Días 31-60 — Captura + Prueba Acotada",
+        focus: "Activar canales prioritarios del channel_roadmap y medir cohorte inicial separando atención de negocio (G11).",
+        gate_metric: "CPQL estabilizado por debajo del CAC máximo de equilibrio.",
+      },
+      {
+        phase: "Días 61-90 — Escala y Retención Compuesta",
+        focus: "Pedir reseñas GBP post-entrega, reactivar cotizaciones estancadas y optimizar oferta en base a tasa de cierre madura.",
+        gate_metric: "Contribución neta positiva (ET01) en cohorte madura.",
+      },
+    ],
   };
 }

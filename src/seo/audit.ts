@@ -90,6 +90,13 @@ export interface WebPresenceAuditResult {
     bing_webmaster_verified: boolean | null;
   };
   recommendations: AuditRecommendation[];
+  priority_action_plan?: Array<{
+    priority: number;
+    severity: AuditRecommendation["severity"];
+    code: string;
+    action: string;
+    implementation_hint: string;
+  }>;
   source: KnowledgeSource | null;
   fragment: SourceFragment | null;
 }
@@ -1063,6 +1070,29 @@ export async function auditWebPresence(
       bing_webmaster_verified: input.bingWebmasterVerified ?? null,
     },
     recommendations,
+    priority_action_plan: (() => {
+      const rank: Record<AuditRecommendation["severity"], number> = {
+        critical: 0,
+        high: 1,
+        medium: 2,
+        info: 3,
+      };
+      const sorted = [...recommendations].sort((a, b) => rank[a.severity] - rank[b.severity]);
+      return sorted.map((rec, idx) => ({
+        priority: idx + 1,
+        severity: rec.severity,
+        code: rec.code,
+        action: rec.message,
+        implementation_hint:
+          rec.code.includes("OAI") || rec.code.includes("AI_BOT")
+            ? "Permitir 'User-agent: OAI-SearchBot' y 'User-agent: PerplexityBot' en /robots.txt (Allow: /) sin mezclar con GPTBot."
+            : rec.code.includes("GBP") || rec.code.includes("UTM")
+              ? "Usar URL en Google Business Profile con '?utm_source=google&utm_medium=organic&utm_campaign=gbp'."
+              : rec.code.includes("JSON_LD") || rec.code.includes("SCHEMA")
+                ? "Insertar <script type=\"application/ld+json\"> con LocalBusiness/Organization y FAQPage real sin claims falsos."
+                : "Aplicar cambio en HTML SSR/head y volver a ejecutar seo_geo_audit para verificar mejora.",
+      }));
+    })(),
     source,
     fragment,
   };

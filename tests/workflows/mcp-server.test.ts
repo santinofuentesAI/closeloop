@@ -96,8 +96,12 @@ describe("Local Agent-Friendly MCP Server (stdio JSON-RPC handler)", () => {
       },
     });
     assert.equal((intakeRes?.result as { isError?: boolean }).isError ?? false, false);
+    const parsedIntake = JSON.parse(
+      (intakeRes?.result as { content: Array<{ text: string }> }).content[0]?.text ?? ""
+    ) as { sla_deadline_note?: string };
+    assert.ok(parsedIntake.sla_deadline_note?.includes("Speed-to-Lead"));
 
-    // Summary via MCP reflects missing fields honestly
+    // Summary via MCP reflects missing fields honestly + unanswered actions
     const summaryRes = await handle({
       jsonrpc: "2.0",
       id: 5,
@@ -108,8 +112,15 @@ describe("Local Agent-Friendly MCP Server (stdio JSON-RPC handler)", () => {
       },
     });
     const summaryText = (summaryRes?.result as { content: Array<{ text: string }> }).content[0]?.text ?? "";
-    const parsedSummary = JSON.parse(summaryText) as { total_leads: number; missing_business_fields: string[] };
+    const parsedSummary = JSON.parse(summaryText) as {
+      total_leads: number;
+      unanswered_leads_count: number;
+      missing_business_fields: string[];
+      recommended_next_actions: string[];
+    };
     assert.equal(parsedSummary.total_leads, 1);
+    assert.equal(parsedSummary.unanswered_leads_count, 1);
+    assert.ok(parsedSummary.recommended_next_actions.length >= 1);
     assert.ok(parsedSummary.missing_business_fields.includes("offer.price_basis"));
 
     // Missing APIFY_TOKEN -> explicit auth_required, no hallucinated profile data
@@ -359,10 +370,15 @@ describe("Local Agent-Friendly MCP Server (stdio JSON-RPC handler)", () => {
     assert.equal((marketRes?.result as { isError?: boolean }).isError ?? false, false);
     const parsedMarket = JSON.parse(
       (marketRes?.result as { content: Array<{ text: string }> }).content[0]?.text ?? ""
-    ) as { status: string; country_catalog: { country_code: string; recommended_business_media: Array<{ name: string }> } };
+    ) as {
+      status: string;
+      recommended_search_queries: string[];
+      country_catalog: { country_code: string; recommended_business_media: Array<{ name: string }> };
+    };
     assert.equal(parsedMarket.status, "ok");
     assert.equal(parsedMarket.country_catalog.country_code, "MX");
     assert.ok(parsedMarket.country_catalog.recommended_business_media.length >= 2);
+    assert.ok(parsedMarket.recommended_search_queries.length >= 2);
 
     // Zero-to-one business planner via MCP
     const launchRes = await handle({
@@ -382,14 +398,24 @@ describe("Local Agent-Friendly MCP Server (stdio JSON-RPC handler)", () => {
           price_per_unit_minor: 50000,
           variable_cost_per_unit_minor: 20000,
           monthly_fixed_cost_minor: 150000,
+          monthly_profit_goal_minor: 300000,
         },
       },
     });
     assert.equal((launchRes?.result as { isError?: boolean }).isError ?? false, false);
     const parsedLaunch = JSON.parse(
       (launchRes?.result as { content: Array<{ text: string }> }).content[0]?.text ?? ""
-    ) as { unit_economics: { monthly_break_even_units: number | null } };
+    ) as {
+      unit_economics: {
+        monthly_break_even_units: number | null;
+        break_even_scenarios: { units_for_monthly_profit_goal: number | null };
+        good_better_best_pricing_draft: { status: string; best_anchor_minor: number | null };
+      };
+    };
     assert.equal(parsedLaunch.unit_economics.monthly_break_even_units, 5);
+    assert.equal(parsedLaunch.unit_economics.break_even_scenarios.units_for_monthly_profit_goal, 15);
+    assert.equal(parsedLaunch.unit_economics.good_better_best_pricing_draft.status, "computed");
+    assert.equal(parsedLaunch.unit_economics.good_better_best_pricing_draft.best_anchor_minor, 75000);
 
     store.close();
   });

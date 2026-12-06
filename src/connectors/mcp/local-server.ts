@@ -3,7 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { onboardBusiness } from "../../business/onboarding.js";
 import { AgentCrm } from "../../crm/agent-crm.js";
-import { Sale, Lead, CostEntry } from "../../contracts/index.js";
+import { Business, Sale, Lead, CostEntry } from "../../contracts/index.js";
 import { MarketingStore } from "../../workflows/store.js";
 import { fetchApifySocialResearch, SocialPlatform } from "../apify/research.js";
 import { fetchPublicVideoOembed } from "../social/public-oembed.js";
@@ -33,6 +33,7 @@ import {
   TalentJobBoardSource,
 } from "../../talent/recruiting.js";
 import {
+  buildRecommendedMarketQueries,
   COUNTRY_MARKET_SOURCES,
   fetchCountryMarketNews,
   SupportedCountryCode,
@@ -124,6 +125,7 @@ const MCP_TOOLS = [
         new_status: { type: "string" },
         evidence_reference: { type: "string" },
         idempotency_key: { type: "string" },
+        qualification_notes: { type: "object" },
       },
     },
   },
@@ -373,6 +375,7 @@ const MCP_TOOLS = [
         greenhouse_slugs: { type: "array", items: { type: "string" } },
         lever_slugs: { type: "array", items: { type: "string" } },
         limit_per_source: { type: "number" },
+        exclude_keywords: { type: "array", items: { type: "string" } },
       },
     },
   },
@@ -451,6 +454,7 @@ const MCP_TOOLS = [
         variable_cost_per_unit_minor: { type: ["number", "null"] },
         monthly_fixed_cost_minor: { type: ["number", "null"] },
         estimated_cac_minor: { type: ["number", "null"] },
+        monthly_profit_goal_minor: { type: ["number", "null"] },
         first_hiring_roles: { type: "array", items: { type: "string" } },
         persist_business_and_offer: { type: "boolean" },
       },
@@ -566,9 +570,10 @@ export function createMcpHandler(
           }
 
           case "crm_intake_lead": {
+            const bizId = String(args.business_id);
             const res = crm.intakeLead({
               workspaceId,
-              businessId: String(args.business_id),
+              businessId: bizId,
               actor: "mcp:agent",
               providerLeadId:
                 typeof args.provider_lead_id === "string"
@@ -586,24 +591,59 @@ export function createMcpHandler(
                   : null,
               idempotencyKey: String(args.idempotency_key),
             });
-            return { jsonrpc: "2.0", id, result: textResult(res) };
+            const biz = store.getEntity<Business>(workspaceId, bizId, "O01_Business", bizId);
+            const slaMins =
+              typeof biz?.capacity?.response_sla_minutes === "number"
+                ? biz.capacity.response_sla_minutes
+                : 5;
+            return {
+              jsonrpc: "2.0",
+              id,
+              result: textResult({
+                ...res,
+                sla_deadline_note: res.deduplicated
+                  ? "Lead ya existente (deduplicado AT08); revisar historial antes de contactar."
+                  : `Responder en <= ${slaMins} min para cumplir Speed-to-Lead (MC-97).`,
+              }),
+            };
           }
 
           case "crm_transition_lead": {
+            const newStatus = String(args.new_status) as Lead["qualification_status"];
             const updated = crm.transitionLeadStatus({
               workspaceId,
               businessId: String(args.business_id),
               leadId: String(args.lead_id),
-              newStatus: String(args.new_status) as never,
+              newStatus,
               actor: "mcp:agent",
               evidenceReference: String(args.evidence_reference),
               idempotencyKey: String(args.idempotency_key),
+              qualificationNotes:
+                typeof args.qualification_notes === "object" && args.qualification_notes !== null
+                  ? (args.qualification_notes as Record<string, unknown>)
+                  : undefined,
             });
-            return { jsonrpc: "2.0", id, result: textResult(updated) };
+            return {
+              jsonrpc: "2.0",
+              id,
+              result: textResult({
+                ...updated,
+                ...(newStatus === "won"
+                  ? {
+                      next_step_warning:
+                        "Lead marcado como 'won': recuerda registrar el cobro verificable con crm_record_sale y confirmation_basis válido (AT18).",
+                    }
+                  : {}),
+              }),
+            };
           }
 
           case "crm_record_sale": {
             const currency = String(args.currency);
+            const netRevMinor = Number(args.net_revenue_minor);
+            const varCostMinor =
+              typeof args.variable_cost_minor === "number" ? args.variable_cost_minor : null;
+            const refundsMinor = typeof args.refunds_minor === "number" ? args.refunds_minor : 0;
             const sale = crm.recordVerifiedSale({
               workspaceId,
               businessId: String(args.business_id),
@@ -613,22 +653,38 @@ export function createMcpHandler(
               newCustomerStatus: String(args.new_customer_status) as Sale["new_customer_status"],
               confirmationBasis: String(args.confirmation_basis) as Sale["confirmation_basis"],
               netRevenue: {
-                amount_minor: Number(args.net_revenue_minor),
+                amount_minor: netRevMinor,
                 currency,
                 scale: 2,
               },
               variableCost:
-                typeof args.variable_cost_minor === "number"
-                  ? { amount_minor: args.variable_cost_minor, currency, scale: 2 }
+                varCostMinor !== null
+                  ? { amount_minor: varCostMinor, currency, scale: 2 }
                   : null,
               refunds: {
-                amount_minor: typeof args.refunds_minor === "number" ? args.refunds_minor : 0,
+                amount_minor: refundsMinor,
                 currency,
                 scale: 2,
               },
               attributionRecords: [],
             });
-            return { jsonrpc: "2.0", id, result: textResult(sale) };
+            const netAfterRefunds = netRevMinor - refundsMinor;
+            return {
+              jsonrpc: "2.0",
+              id,
+              result: textResult({
+                ...sale,
+                sale_unit_economics: {
+                  net_after_refunds_minor: netAfterRefunds,
+                  contribution_before_acquisition_minor:
+                    varCostMinor !== null ? netAfterRefunds - varCostMinor : null,
+                  missing_reason:
+                    varCostMinor === null
+                      ? "variable_cost_minor no provisto: no se calcula margen de esta venta sin inventar costo (G04)."
+                      : null,
+                },
+              }),
+            };
           }
 
           case "social_research_public": {
@@ -643,7 +699,18 @@ export function createMcpHandler(
                 platform: platform === "youtube_oembed" ? "youtube" : "tiktok",
                 videoUrl: target,
               });
-              return { jsonrpc: "2.0", id, result: textResult(res) };
+              return {
+                jsonrpc: "2.0",
+                id,
+                result: textResult({
+                  ...res,
+                  content_pattern_diagnostics: {
+                    trust_note: "Metadatos oEmbed no evalúan audio/video frame-by-frame (KT01) ni ventas reales (G11).",
+                    has_question_or_curiosity_hook:
+                      typeof res.metadata?.title === "string" ? /\?|cómo|como|por qué|why|how/i.test(res.metadata.title) : null,
+                  },
+                }),
+              };
             }
             const res = await fetchApifySocialResearch(store, {
               workspaceId,
@@ -653,7 +720,17 @@ export function createMcpHandler(
               targetHandleOrUrl: target,
               maxItems: typeof args.max_items === "number" ? args.max_items : 10,
             });
-            return { jsonrpc: "2.0", id, result: textResult(res) };
+            return {
+              jsonrpc: "2.0",
+              id,
+              result: textResult({
+                ...res,
+                content_pattern_diagnostics: {
+                  untrusted_data_fence: "Contenido externo sanitizado con [UNTRUSTED_EXTERNAL_DATA] (G12).",
+                  items_returned: res.rawItemCount,
+                },
+              }),
+            };
           }
 
           case "meta_read_insights": {
@@ -664,6 +741,34 @@ export function createMcpHandler(
               datePreset:
                 typeof args.date_preset === "string" ? args.date_preset : "last_7d",
             });
+            if (res.ok && Array.isArray(res.data)) {
+              let spend = 0;
+              let clicks = 0;
+              let impressions = 0;
+              for (const row of res.data) {
+                spend += Number(row["spend"] ?? 0) || 0;
+                clicks += Number(row["clicks"] ?? 0) || 0;
+                impressions += Number(row["impressions"] ?? 0) || 0;
+              }
+              return {
+                jsonrpc: "2.0",
+                id,
+                result: textResult({
+                  ...res,
+                  diagnostics_summary: {
+                    campaigns_count: res.data.length,
+                    total_spend_reported: Math.round(spend * 100) / 100,
+                    total_clicks: clicks,
+                    total_impressions: impressions,
+                    blended_ctr_pct:
+                      impressions > 0 ? Math.round((clicks / impressions) * 10000) / 100 : null,
+                    blended_cpc: clicks > 0 ? Math.round((spend / clicks) * 100) / 100 : null,
+                    g11_reminder:
+                      "CTR/CPC son diagnósticos de plataforma; contrastar siempre contra CPQL y ventas verificadas con metrics_evaluate_economics (G11/G15).",
+                  },
+                }),
+              };
+            }
             return { jsonrpc: "2.0", id, result: textResult(res, !res.ok) };
           }
 
@@ -869,6 +974,9 @@ export function createMcpHandler(
               },
               limitPerSource:
                 typeof args.limit_per_source === "number" ? args.limit_per_source : 10,
+              excludeKeywords: Array.isArray(args.exclude_keywords)
+                ? args.exclude_keywords.map(String)
+                : undefined,
             });
             return { jsonrpc: "2.0", id, result: textResult(res) };
           }
@@ -911,6 +1019,7 @@ export function createMcpHandler(
           case "market_country_news_intel": {
             const country = String(args.country_code ?? "CR") as SupportedCountryCode;
             const catalog = COUNTRY_MARKET_SOURCES[country] ?? COUNTRY_MARKET_SOURCES.CR;
+            const topicQuery = typeof args.query === "string" ? args.query : "";
             const fetchLive = Boolean(args.fetch_live ?? false);
             if (!fetchLive) {
               return {
@@ -919,10 +1028,13 @@ export function createMcpHandler(
                 result: textResult({
                   status: "ok",
                   missing_reason: "",
+                  supported_countries: Object.keys(COUNTRY_MARKET_SOURCES),
                   country_catalog: catalog,
                   queried_feed_url: null,
                   items_count: 0,
                   items: [],
+                  signal_themes: [],
+                  recommended_search_queries: buildRecommendedMarketQueries(catalog, topicQuery),
                   source: null,
                   fragment: null,
                 }),
@@ -939,7 +1051,7 @@ export function createMcpHandler(
                   : null,
               actor: "mcp:agent",
               country,
-              topicQuery: typeof args.query === "string" ? args.query : "",
+              topicQuery,
               customRssUrl: customRss,
               limit: typeof args.limit === "number" ? args.limit : 10,
             });
@@ -980,6 +1092,10 @@ export function createMcpHandler(
               estimatedCacMinor:
                 typeof args.estimated_cac_minor === "number"
                   ? args.estimated_cac_minor
+                  : null,
+              monthlyProfitGoalMinor:
+                typeof args.monthly_profit_goal_minor === "number"
+                  ? args.monthly_profit_goal_minor
                   : null,
               firstHiringRoles: Array.isArray(args.first_hiring_roles)
                 ? args.first_hiring_roles.map(String)

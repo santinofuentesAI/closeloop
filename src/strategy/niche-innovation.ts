@@ -80,6 +80,8 @@ export interface ValueInnovationBlueprint {
     stop_rules: string[];
     persisted_experiment: Experiment | null;
   };
+  positioning_statement_draft: string;
+  validation_interview_questions: string[];
 }
 
 function round2(n: number): number {
@@ -172,6 +174,8 @@ export function buildValueInnovationBlueprint(
         stop_rules: [],
         persisted_experiment: null,
       },
+      positioning_statement_draft: "",
+      validation_interview_questions: [],
     };
   }
 
@@ -201,6 +205,8 @@ export function buildValueInnovationBlueprint(
         stop_rules: [],
         persisted_experiment: null,
       },
+      positioning_statement_draft: "",
+      validation_interview_questions: [],
     };
   }
 
@@ -366,5 +372,11 @@ export function buildValueInnovationBlueprint(
       stop_rules: stopRules,
       persisted_experiment: persistedExperiment,
     },
+    positioning_statement_draft: `Para ${input.targetSubNiche} que necesitan "${topUnderserved[0]?.desired_outcome ?? "resolver su trabajo prioritario"}", ${business.name} ofrece "${input.proposedWinningValueHook}"${input.errc.create.length > 0 ? ` combinando ${input.errc.create.slice(0, 2).join(" y ")}` : ""}${input.errc.eliminate.length > 0 ? ` sin ${input.errc.eliminate.slice(0, 2).join(" ni ")}` : ""}.`,
+    validation_interview_questions: [
+      `¿Cómo intentaste resolver "${topUnderserved[0]?.desired_outcome ?? input.targetSubNiche}" en los últimos 30 días y cuánto te costó en tiempo o dinero?`,
+      `Si elimináramos "${input.errc.eliminate[0] ?? "la fricción principal actual"}", ¿qué criterio concreto necesitarías ver para cambiar de proveedor hoy?`,
+      "Antes de comprar nuestra última solución en este nicho, ¿qué fue lo que casi te hace desistir en la cotización?",
+    ],
   };
 }

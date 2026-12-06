@@ -52,6 +52,11 @@ export interface ClientFunnelArchitecture {
   archetype_selection_reason: string;
   stages: FunnelStageSpec[];
   missing_funnel_prerequisites: string[];
+  copy_and_tracking_spec?: {
+    recommended_utm_template: string;
+    crm_source_id_convention: string[];
+    response_sla_target_minutes: number | null;
+  };
 }
 
 export interface AuditClientFunnelInput {
@@ -129,6 +134,11 @@ export interface ClientSalesFunnelAudit {
     price_visible_before_inbox: boolean | null;
   };
   repair_actions: FunnelRepairAction[];
+  highest_leverage_fix?: {
+    target_stage: string;
+    reason: string;
+    recommended_first_action: string;
+  };
 }
 
 function selectArchetype(
@@ -340,6 +350,21 @@ export function buildClientFunnelArchitecture(
     archetype_selection_reason: reason,
     stages,
     missing_funnel_prerequisites: prerequisites,
+    copy_and_tracking_spec: {
+      recommended_utm_template: `?utm_source=meta_or_google&utm_medium=${archetype}&utm_campaign=funnel_${input.businessId}`,
+      crm_source_id_convention: [
+        "meta_ctwa",
+        "google_search",
+        "google_business_profile",
+        "chatgpt_search",
+        "perplexity",
+        "social_organic",
+      ],
+      response_sla_target_minutes:
+        typeof business.capacity?.response_sla_minutes === "number"
+          ? business.capacity.response_sla_minutes
+          : 5,
+    },
   };
 }
 
@@ -642,5 +667,16 @@ export function auditClientSalesFunnel(
       price_visible_before_inbox: input.priceVisibleBeforeInbox ?? null,
     },
     repair_actions: repairActions,
+    highest_leverage_fix: (() => {
+      const topRepair = repairActions[0] ?? null;
+      return {
+        target_stage: topRepair?.stage ?? "MOF_captura_puente",
+        reason: topRepair?.message ?? `Fuga principal observada: ${topLeak}.`,
+        recommended_first_action:
+          closingDiag.stale_leads.length > 0
+            ? `Rescatar primero ${closingDiag.stale_leads.length} lead(s) estancado(s) antes de aumentar gasto TOF.`
+            : topRepair?.message ?? "Capturar más cohorte real manteniendo Speed-to-Lead <= 5 min.",
+      };
+    })(),
   };
 }

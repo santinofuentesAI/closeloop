@@ -303,6 +303,15 @@ export interface BrandIdentityAuditResult {
     detected_css_hexes: string[];
   } | null;
   recommendations: BrandRecommendation[];
+  ready_to_use_palette_tokens?: {
+    brand_bg_hex: string;
+    brand_surface_hex: string;
+    brand_primary_hex: string;
+    brand_accent_hex: string;
+    brand_text_hex: string;
+    css_variables_snippet: string;
+    avatar_and_dba_checklist: string[];
+  };
   source: KnowledgeSource | null;
   fragment: SourceFragment | null;
 }
@@ -836,6 +845,19 @@ export async function auditBrandIdentity(
     logo_audit: logoAudit,
     web_brand_signals: webBrandSignals,
     recommendations,
+    ready_to_use_palette_tokens: {
+      brand_bg_hex: "#FFFFFF",
+      brand_surface_hex: "#F8FAFC",
+      brand_primary_hex: accessibleOnWhite[0] ?? validHexes[0] ?? "#0F172A",
+      brand_accent_hex: validHexes[1] ?? validHexes[0] ?? "#059669",
+      brand_text_hex: accessibleOnWhite[0] ?? "#0F172A",
+      css_variables_snippet: `:root {\n  --brand-bg: #FFFFFF;\n  --brand-surface: #F8FAFC;\n  --brand-primary: ${accessibleOnWhite[0] ?? validHexes[0] ?? "#0F172A"};\n  --brand-accent: ${validHexes[1] ?? validHexes[0] ?? "#059669"};\n  --brand-text: ${accessibleOnWhite[0] ?? "#0F172A"};\n}`,
+      avatar_and_dba_checklist: [
+        "Exportar versión de símbolo puro (solo isotipo sin texto largo) para avatar circular 40x40px en WhatsApp y Google Maps.",
+        "Probar el logo en negro puro (#0F172A) sobre blanco y blanco puro (#FFFFFF) sobre fondo oscuro.",
+        `Diferenciar el acento de categoría según referente del nicho (${benchmark.label}).`,
+      ],
+    },
     source,
     fragment,
   };

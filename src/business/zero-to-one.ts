@@ -22,6 +22,7 @@ export interface ZeroToOneLaunchInput {
   variableCostPerUnitMinor?: number | null;
   monthlyFixedCostMinor?: number | null;
   estimatedCacMinor?: number | null;
+  monthlyProfitGoalMinor?: number | null;
   firstHiringRoles?: string[];
   persistBusinessAndOffer?: boolean;
 }
@@ -35,6 +36,19 @@ export interface UnitEconomicsSnapshot {
   contribution_margin_ratio: number | null;
   contribution_after_acquisition_minor: number | null;
   monthly_break_even_units: number | null;
+  break_even_scenarios: {
+    base_break_even_units: number | null;
+    stress_price_minus_15pct_units: number | null;
+    stress_var_cost_plus_20pct_units: number | null;
+    units_for_monthly_profit_goal: number | null;
+  };
+  good_better_best_pricing_draft: {
+    status: "computed" | "missing_price";
+    good_entry_minor: number | null;
+    better_core_recommended_minor: number | null;
+    best_anchor_minor: number | null;
+    anchoring_note: string;
+  };
   missing_reasons: string[];
   viability_flag: "viable_positive_contribution" | "unviable_negative_margin" | "insufficient_financial_data";
 }
@@ -58,6 +72,7 @@ export interface ZeroToOneLaunchPlanResult {
     deliverable: string;
     go_no_go_gate: string;
   }>;
+  recommended_next_mcp_tools: string[];
   persisted_onboarding?: OnboardingResult;
   missing_reason?: string;
 }
@@ -85,6 +100,19 @@ export function buildZeroToOneLaunchPlan(
         contribution_margin_ratio: null,
         contribution_after_acquisition_minor: null,
         monthly_break_even_units: null,
+        break_even_scenarios: {
+          base_break_even_units: null,
+          stress_price_minus_15pct_units: null,
+          stress_var_cost_plus_20pct_units: null,
+          units_for_monthly_profit_goal: null,
+        },
+        good_better_best_pricing_draft: {
+          status: "missing_price",
+          good_entry_minor: null,
+          better_core_recommended_minor: null,
+          best_anchor_minor: null,
+          anchoring_note: "Falta pricePerUnitMinor para estructurar niveles Good-Better-Best (MC-98).",
+        },
         missing_reasons: ["Entrada inválida: se requiere businessName, niche y countryCode soportado."],
         viability_flag: "insufficient_financial_data",
       },
@@ -92,6 +120,7 @@ export function buildZeroToOneLaunchPlan(
       local_conversion_and_trust_stack: [],
       early_hiring_roadmap: [],
       week_1_to_4_sequence: [],
+      recommended_next_mcp_tools: [],
       missing_reason: "Entrada inválida: revisa businessName, niche y countryCode.",
     };
   }
@@ -100,6 +129,7 @@ export function buildZeroToOneLaunchPlan(
   const varCost = input.variableCostPerUnitMinor ?? null;
   const fixedCost = input.monthlyFixedCostMinor ?? null;
   const cac = input.estimatedCacMinor ?? null;
+  const profitGoal = input.monthlyProfitGoalMinor ?? null;
   const missingReasons: string[] = [];
 
   if (price === null || price <= 0) {
@@ -119,6 +149,9 @@ export function buildZeroToOneLaunchPlan(
   let marginRatio: number | null = null;
   let contribAfterAcq: number | null = null;
   let breakEvenUnits: number | null = null;
+  let stressPriceMinus15Units: number | null = null;
+  let stressVarPlus20Units: number | null = null;
+  let unitsForProfitGoal: number | null = null;
   let viabilityFlag: UnitEconomicsSnapshot["viability_flag"] = "insufficient_financial_data";
 
   if (price !== null && price > 0 && varCost !== null && varCost >= 0) {
@@ -132,6 +165,14 @@ export function buildZeroToOneLaunchPlan(
     } else {
       if (fixedCost !== null && fixedCost >= 0) {
         breakEvenUnits = Math.ceil(fixedCost / unitContrib);
+        const stressContribPrice = Math.round(price * 0.85) - varCost;
+        stressPriceMinus15Units = stressContribPrice > 0 ? Math.ceil(fixedCost / stressContribPrice) : null;
+        const stressContribVar = price - Math.round(varCost * 1.2);
+        stressVarPlus20Units = stressContribVar > 0 ? Math.ceil(fixedCost / stressContribVar) : null;
+        if (profitGoal !== null && profitGoal >= 0) {
+          const effContrib = contribAfterAcq !== null && contribAfterAcq > 0 ? contribAfterAcq : unitContrib;
+          unitsForProfitGoal = Math.ceil((fixedCost + profitGoal) / effContrib);
+        }
       }
       viabilityFlag =
         contribAfterAcq !== null && contribAfterAcq <= 0
@@ -139,6 +180,24 @@ export function buildZeroToOneLaunchPlan(
           : "viable_positive_contribution";
     }
   }
+
+  const goodBetterBestDraft: UnitEconomicsSnapshot["good_better_best_pricing_draft"] =
+    price !== null && price > 0
+      ? {
+          status: "computed",
+          good_entry_minor: Math.round(price * 0.75),
+          better_core_recommended_minor: price,
+          best_anchor_minor: Math.round(price * 1.5),
+          anchoring_note:
+            "Borrador Good-Better-Best (MC-98): el nivel 'Better' mantiene tu ticket objetivo y 'Best' ancla valor con alcance premium/garantía extra.",
+        }
+      : {
+          status: "missing_price",
+          good_entry_minor: null,
+          better_core_recommended_minor: null,
+          best_anchor_minor: null,
+          anchoring_note: "Falta pricePerUnitMinor para estructurar niveles Good-Better-Best (MC-98).",
+        };
 
   const primaryChannel = input.primaryChannel ?? "whatsapp";
   const roles =
@@ -246,6 +305,13 @@ export function buildZeroToOneLaunchPlan(
       contribution_margin_ratio: marginRatio,
       contribution_after_acquisition_minor: contribAfterAcq,
       monthly_break_even_units: breakEvenUnits,
+      break_even_scenarios: {
+        base_break_even_units: breakEvenUnits,
+        stress_price_minus_15pct_units: stressPriceMinus15Units,
+        stress_var_cost_plus_20pct_units: stressVarPlus20Units,
+        units_for_monthly_profit_goal: unitsForProfitGoal,
+      },
+      good_better_best_pricing_draft: goodBetterBestDraft,
       missing_reasons: missingReasons,
       viability_flag: viabilityFlag,
     },
@@ -262,6 +328,13 @@ export function buildZeroToOneLaunchPlan(
     ],
     early_hiring_roadmap: earlyHiringRoadmap,
     week_1_to_4_sequence: week1To4,
+    recommended_next_mcp_tools: [
+      "market_country_news_intel",
+      "niche_value_innovation",
+      "brand_identity_audit",
+      "talent_search_jobs_and_profiles",
+      "funnel_design_client",
+    ],
     ...(persistedOnboarding ? { persisted_onboarding: persistedOnboarding } : {}),
   };
 }

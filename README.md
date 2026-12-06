@@ -177,29 +177,29 @@ Agrega esto a la configuración MCP de tu cliente (cambiando `/RUTA/COMPLETA/A/c
 </details>
 
 <details>
-<summary><strong>2. Las 19 Herramientas MCP de <code>closeloop-mcp</code></strong></summary>
+<summary><strong>2. Las 19 Herramientas MCP de <code>closeloop-mcp</code> (Mejoradas)</strong></summary>
 
-| Herramienta MCP | Función |
+| Herramienta MCP | Qué hace y mejoras clave incluidas |
 |---|---|
-| `business_onboard` | Da de alta negocio, marca, presencia digital y oferta preservando faltantes (`G04`). |
-| `business_zero_to_one_plan` | Planifica negocios de 0 a 1 por país: punto de equilibrio sin inventar costos, pagos locales y hoja Semana 1–4. |
-| `market_country_news_intel` | Catálogo curado de diarios económicos y reguladores (`CR`, `MX`, `AR`, `PA`, `CO`, `CL`, `ES`, `US`) + Google News RSS (`G12`). |
-| `talent_search_jobs_and_profiles` | Busca vacantes/perfiles en Remotive, Arbeitnow, Greenhouse, Lever y LinkedIn/Indeed vía `APIFY_TOKEN` (`auth_required` si falta). |
-| `talent_rank_candidates` | Rankea candidatos `0–100` por evidencia sin inventar años faltantes y genera entrevista estructurada + prueba práctica. |
-| `crm_get_summary` | Resumen seguro del CRM aislado por `business_id` sin exponer PII cruda. |
-| `crm_intake_lead` | Registra leads de forma idempotente (`ctwa_clid`/`lead_id`, `AT08`, origen auto-reportado). |
-| `crm_transition_lead` | Actualiza estado del embudo con `evidence_reference` e idempotencia. |
-| `crm_record_sale` | Registra venta verificada (`O26`); rechaza inferencias verbales (`AT18`). |
-| `social_research_public` | Consulta perfiles/anuncios (Apify) o metadatos YouTube/TikTok (oEmbed). |
-| `meta_read_insights` | Lee insights de Meta Ads en modo **solo lectura** (`P2`). |
-| `metrics_evaluate_economics` | Calcula CPQL, CAC, ROAS atribuido, contribución y retorno observado (`ET01`–`ET06`). |
-| `seo_geo_audit` | Audita SEO técnico, AEO, GEO (KDD 2024, `OAI-SearchBot`/Bing/Perplexity/AIO) y GBP. |
-| `brand_identity_audit` | Audita contraste WCAG 2.1, SVG/monocromo/micro-escala, DBAs y 8 nichos (`Lote 07`). |
-| `sales_diagnose_closing` | Mide Speed-to-Lead real (`p50`/`p90`), tasas por etapa y cotizaciones estancadas. |
-| `growth_build_strategy` | Calcula CAC máximo de equilibrio y genera blueprint completo de captación y retención. |
-| `funnel_design_client` | Diseña embudo de 5 etapas adaptado al arquetipo del cliente. |
-| `funnel_audit_and_board` | Audita fugas del embudo del cliente, tablero Kanban sin PII y rendimiento por fuente. |
-| `niche_value_innovation` | Puntúa oportunidades ODI, aplica Matriz ERRC (*Blue Ocean*) y crea borrador `O15`. |
+| `business_onboard` | Da de alta negocio, marca, presencia digital y oferta preservando faltantes (`G04`); ahora devuelve contexto país (`countryMarketHint`) y ruta recomendada (`recommendedNextMcpTools`). |
+| `business_zero_to_one_plan` | Planifica negocios 0→1 por país: punto de equilibrio, **matriz de sensibilidad** (precio -15%, costo +20%, meta de ganancia mensual), precios *Good-Better-Best* y hoja Semana 1–4. |
+| `market_country_news_intel` | Catálogo curado de medios económicos y reguladores (`CR`, `MX`, `AR`, `PA`, `CO`, `CL`, `ES`, `US`), Google News RSS (`G12`), **extracción de temas clave** (`signal_themes`) y búsquedas sugeridas. |
+| `talent_search_jobs_and_profiles` | Busca vacantes/perfiles en Remotive, Arbeitnow, Greenhouse, Lever y LinkedIn/Indeed vía `APIFY_TOKEN` (`auth_required` si falta); **deduplica vacantes**, filtra `exclude_keywords` y resume **skills/salarios explícitos** (`hiring_market_insights`). |
+| `talent_rank_candidates` | Rankea candidatos `0–100` sin inventar experiencia (`null`), genera entrevista estructurada + *work sample* y entrega **checklist de verificación + comparativa Tier A (`#1 vs #2`)**. |
+| `crm_get_summary` | Resumen seguro aislado por `business_id` sin PII cruda; incluye **conteo sin responder, desglose por fuente y próximos pasos recomendados**. |
+| `crm_intake_lead` | Registra leads de forma idempotente (`AT08`) con atribución auto-reportada y calcula **`sla_deadline_note`** según el SLA real del negocio (`<= 5 min`). |
+| `crm_transition_lead` | Actualiza estado con evidencia e idempotencia, acepta **`qualification_notes`** y advierte al pasar a `'won'` si falta `crm_record_sale` (`AT18`). |
+| `crm_record_sale` | Registra venta verificada (`O26`) rechazando inferencias de chat (`AT18`) y devuelve al instante **`sale_unit_economics`** (neto tras reembolsos y contribución unitaria real). |
+| `social_research_public` | Consulta perfiles/anuncios (Apify) o metadatos YouTube/TikTok (oEmbed) con **`content_pattern_diagnostics`** (detección de hooks/curiosidad + cerco `G12`/`KT01`). |
+| `meta_read_insights` | Lee insights de Meta Ads en modo **solo lectura** (`P2`) y calcula **`diagnostics_summary`** (`spend`, `clicks`, `CTR/CPC` combinados + recordatorio `G11`). |
+| `metrics_evaluate_economics` | Calcula CPQL, CAC, ROAS atribuido, contribución y retorno (`ET01`–`ET06`) con **`verdict_and_next_steps`** (salud económica y permisos de decisión por madurez). |
+| `seo_geo_audit` | Audita SEO técnico, AEO, GEO (`OAI-SearchBot`/Bing/Perplexity/AIO) y GBP; genera **`priority_action_plan`** ordenado por severidad con snippets listos de `robots.txt`/JSON-LD/UTM. |
+| `brand_identity_audit` | Audita contraste WCAG 2.1, SVG/monocromo/32px, DBAs y 8 nichos (`Lote 07`); entrega **tokens CSS accesibles listos para copiar** y checklist de avatar/monocromo. |
+| `sales_diagnose_closing` | Mide Speed-to-Lead (`p50`/`p90`), tasas por etapa y cotizaciones estancadas; incluye **plantillas de rescate sin presión** para leads recibidos/cotizados. |
+| `growth_build_strategy` | Calcula CAC máximo de equilibrio, *Good-Better-Best*, closing SPIN, entregabilidad email y **plan de prioridades a 90 días** (`execution_priorities_90_days`). |
+| `funnel_design_client` | Diseña embudo de 5 etapas por arquetipo y entrega **`copy_and_tracking_spec`** (plantilla UTM, convención `source_ids` y SLA objetivo). |
+| `funnel_audit_and_board` | Audita fugas por etapa, tablero Kanban sin PII, atribución por fuente y destaca el **`highest_leverage_fix`** antes de subir gasto TOF. |
+| `niche_value_innovation` | Puntúa ODI + Matriz ERRC (*Blue Ocean*), crea borrador `O15` acotado y redacta **borrador de posicionamiento + preguntas de entrevista de validación**. |
 
 </details>
 

@@ -27,9 +27,19 @@ export interface SearchPublicJobBoardsInput {
     lever?: string[];
   };
   limitPerSource?: number;
+  excludeKeywords?: string[];
   apifyToken?: string;
   apifyLinkedinActorId?: string;
   fetchImpl?: typeof fetch;
+}
+
+export interface HiringMarketInsights {
+  unique_postings_count: number;
+  duplicate_postings_removed: number;
+  top_mentioned_skills: Array<{ skill: string; count: number }>;
+  verbatim_salary_mentions: string[];
+  missing_salary_reason: string | null;
+  remote_postings_count: number;
 }
 
 export interface TalentPostingItem {
@@ -57,6 +67,7 @@ export interface SearchJobBoardsResult {
   country_code: string | null;
   diagnostics: BoardSearchDiagnostic[];
   items: TalentPostingItem[];
+  hiring_market_insights: HiringMarketInsights;
   knowledge_source_ids: string[];
   deduplicated_sources: number;
   unverified_external_warning: string;
@@ -98,6 +109,12 @@ export interface CandidateScoreReport {
   matched_nice_to_have_skills: string[];
   years_experience: number | null;
   missing_reasons: string[];
+  verification_checklist: {
+    has_declared_years_experience: boolean;
+    has_verifiable_evidence_links: boolean;
+    zero_missing_must_have_skills: boolean;
+    ready_for_paid_work_sample: boolean;
+  };
   sanitized_summary: string;
   structured_interview_questions: string[];
   work_sample_prompt: string;
@@ -108,6 +125,12 @@ export interface CandidateRankingResult {
   role_title: string;
   evaluated_count: number;
   methodology: string;
+  comparison_summary: {
+    tier_a_candidate_ids: string[];
+    top_candidate_id: string | null;
+    runner_up_differential_skills: string[];
+    hiring_readiness_note: string;
+  };
   ranked_candidates: CandidateScoreReport[];
   missing_reason?: string;
 }
@@ -742,6 +765,64 @@ export async function searchPublicJobBoards(
     }
   }
 
+  const excludeTerms = (input.excludeKeywords ?? [])
+    .map((k) => k.trim().toLowerCase())
+    .filter(Boolean);
+
+  const dedupedItems: TalentPostingItem[] = [];
+  const seenKeys = new Set<string>();
+  let duplicatePostingsRemoved = 0;
+
+  for (const item of items) {
+    const textForFilter = `${item.title} ${item.company_or_name} ${item.summary_sanitized}`.toLowerCase();
+    if (excludeTerms.some((term) => textForFilter.includes(term))) {
+      continue;
+    }
+    const dedupKey = `${item.title.trim().toLowerCase()}::${item.company_or_name.trim().toLowerCase()}`;
+    if (seenKeys.has(dedupKey)) {
+      duplicatePostingsRemoved += 1;
+      continue;
+    }
+    seenKeys.add(dedupKey);
+    dedupedItems.push(item);
+  }
+
+  const trackedSkillPatterns: Array<{ skill: string; pattern: RegExp }> = [
+    { skill: "crm / hubspot / salesforce", pattern: /\b(crm|hubspot|salesforce|pipedrive)\b/i },
+    { skill: "meta ads / performance", pattern: /\b(meta ads|facebook ads|google ads|performance|cac|roas)\b/i },
+    { skill: "whatsapp / closing", pattern: /\b(whatsapp|closer|closing|b2b|ventas|sales)\b/i },
+    { skill: "seo / content / copywriting", pattern: /\b(seo|geo|copywriting|content|contenido)\b/i },
+    { skill: "analytics / sql / excel", pattern: /\b(analytics|ga4|sql|excel|data)\b/i },
+    { skill: "typescript / react / python", pattern: /\b(typescript|react|node|python|api)\b/i },
+  ];
+
+  const topMentionedSkills = trackedSkillPatterns
+    .map((entry) => ({
+      skill: entry.skill,
+      count: dedupedItems.filter((it) =>
+        entry.pattern.test(`${it.title} ${it.summary_sanitized}`),
+      ).length,
+    }))
+    .filter((entry) => entry.count > 0)
+    .sort((a, b) => b.count - a.count);
+
+  const verbatimSalaryMentions: string[] = [];
+  const salaryRe = /(?:USD|\$|EUR|€)\s?\d[\d.,kK+]*(?:\s?(?:-|–|to|a)\s?(?:USD|\$|EUR|€)?\s?\d[\d.,kK+]*)?/g;
+  for (const it of dedupedItems) {
+    const matches = it.summary_sanitized.match(salaryRe);
+    if (matches) {
+      for (const m of matches) {
+        if (!verbatimSalaryMentions.includes(m)) verbatimSalaryMentions.push(m);
+      }
+    }
+  }
+
+  const remotePostingsCount = dedupedItems.filter((it) =>
+    /\b(remote|remoto|latam|anywhere|worldwide)\b/i.test(
+      `${it.location ?? ""} ${it.title}`,
+    ),
+  ).length;
+
   const anyOk = diagnostics.some((d) => d.status === "ok");
   const allAuthRequired =
     diagnostics.length > 0 && diagnostics.every((d) => d.status === "auth_required");
@@ -757,7 +838,18 @@ export async function searchPublicJobBoards(
     query: input.query,
     country_code: input.countryCode ?? null,
     diagnostics,
-    items,
+    items: dedupedItems,
+    hiring_market_insights: {
+      unique_postings_count: dedupedItems.length,
+      duplicate_postings_removed: duplicatePostingsRemoved,
+      top_mentioned_skills: topMentionedSkills,
+      verbatim_salary_mentions: verbatimSalaryMentions.slice(0, 10),
+      missing_salary_reason:
+        verbatimSalaryMentions.length === 0
+          ? "No se declararon montos salariales explícitos en los feeds públicos consultados (G04: no se estiman sueldos)."
+          : null,
+      remote_postings_count: remotePostingsCount,
+    },
     knowledge_source_ids: knowledgeSourceIds,
     deduplicated_sources: deduplicatedSources,
     unverified_external_warning:
@@ -788,6 +880,12 @@ export function evaluateAndRankCandidates(
       role_title: role.role_title,
       evaluated_count: 0,
       methodology: "MC-107 Structured Hiring Rubric (0-100)",
+      comparison_summary: {
+        tier_a_candidate_ids: [],
+        top_candidate_id: null,
+        runner_up_differential_skills: [],
+        hiring_readiness_note: "Entrada inválida: falta role_title o must_have_skills.",
+      },
       ranked_candidates: [],
       missing_reason: "Se requiere role_title y al menos un skill en must_have_skills.",
     };
@@ -909,6 +1007,13 @@ export function evaluateAndRankCandidates(
       matched_nice_to_have_skills: matchedNice,
       years_experience: cand.years_experience ?? null,
       missing_reasons: missingReasons,
+      verification_checklist: {
+        has_declared_years_experience:
+          cand.years_experience !== null && cand.years_experience !== undefined,
+        has_verifiable_evidence_links: validEvidence.length > 0,
+        zero_missing_must_have_skills: missingMust.length === 0,
+        ready_for_paid_work_sample: tier !== "C_gap_or_missing_evidence" || matchedMust.length > 0,
+      },
       sanitized_summary: sanitizeUntrustedText(rawPreview.slice(0, 600)),
       structured_interview_questions: structuredQuestions,
       work_sample_prompt: workSamplePrompt,
@@ -916,6 +1021,21 @@ export function evaluateAndRankCandidates(
   });
 
   reports.sort((a, b) => b.fit_score_0_to_100 - a.fit_score_0_to_100);
+
+  const tierACandidateIds = reports
+    .filter((r) => r.tier === "A_strong_match")
+    .map((r) => r.candidate_id);
+  const topCand = reports[0] ?? null;
+  const runnerUp = reports[1] ?? null;
+  const differentialSkills = topCand && runnerUp
+    ? topCand.matched_must_have_skills
+        .concat(topCand.matched_nice_to_have_skills)
+        .filter(
+          (sk) =>
+            !runnerUp.matched_must_have_skills.includes(sk) &&
+            !runnerUp.matched_nice_to_have_skills.includes(sk),
+        )
+    : [];
 
   if (store && reports.length > 0) {
     const serialized = JSON.stringify({
@@ -958,6 +1078,15 @@ export function evaluateAndRankCandidates(
     evaluated_count: reports.length,
     methodology:
       "MC-107 Structured Hiring Rubric (50% must-have skills, 15% nice-to-have, 15% experience, 10% public evidence, 10% locale/language; Schmidt & Hunter work-sample + structured interview follow-up)",
+    comparison_summary: {
+      tier_a_candidate_ids: tierACandidateIds,
+      top_candidate_id: topCand?.candidate_id ?? null,
+      runner_up_differential_skills: differentialSkills,
+      hiring_readiness_note:
+        tierACandidateIds.length > 0
+          ? `${tierACandidateIds.length} candidato(s) en Tier A listos para prueba práctica remunerada (work sample) y entrevista estructurada.`
+          : "Ningún candidato cumple 100% en Tier A: validar brechas antes de extender oferta (no inventar experiencia faltante).",
+    },
     ranked_candidates: reports,
   };
 }

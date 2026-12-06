@@ -62,8 +62,11 @@ export interface AgentCrmSummary {
   total_leads: number;
   by_status: Record<string, number>;
   verified_sales_count: number;
+  unanswered_leads_count: number;
+  source_breakdown: Record<string, number>;
   missing_business_fields: string[];
   data_honesty_note: string;
+  recommended_next_actions: string[];
 }
 
 /**
@@ -247,22 +250,46 @@ export class AgentCrm {
     const biz = this.store.getEntity<Business>(workspaceId, businessId, "O01_Business", businessId);
 
     const byStatus: Record<string, number> = {};
+    const sourceBreakdown: Record<string, number> = {};
+    let unansweredCount = 0;
     for (const lead of leads) {
       byStatus[lead.qualification_status] = (byStatus[lead.qualification_status] ?? 0) + 1;
+      if (lead.qualification_status === "received") unansweredCount += 1;
+      for (const src of lead.source_ids) {
+        sourceBreakdown[src] = (sourceBreakdown[src] ?? 0) + 1;
+      }
     }
 
     const missingFields = biz?.missing_fields ?? ["business_not_onboarded"];
+    const nextActions: string[] = [];
+    if (missingFields.includes("business_not_onboarded")) {
+      nextActions.push("Ejecutar business_onboard para registrar oferta, moneda y capacidad comercial.");
+    } else if (missingFields.length > 0) {
+      nextActions.push(`Completar campos faltantes críticos: ${missingFields.slice(0, 3).join(", ")}.`);
+    }
+    if (unansweredCount > 0) {
+      nextActions.push(`Responder de inmediato a ${unansweredCount} lead(s) en estado 'received' (meta Speed-to-Lead <= 5 min) o ejecutar sales_diagnose_closing.`);
+    }
+    if (leads.length > 0 && sales.length === 0) {
+      nextActions.push("Registrar cobros reales verificables con crm_record_sale (con factura/SINPE/POS, nunca por 'me interesa').");
+    }
+    if (sales.length > 0) {
+      nextActions.push("Ejecutar metrics_evaluate_economics o funnel_audit_and_board para revisar CPQL, CAC y contribución neta.");
+    }
 
     return {
       business_id: businessId,
       total_leads: leads.length,
       by_status: byStatus,
       verified_sales_count: sales.length,
+      unanswered_leads_count: unansweredCount,
+      source_breakdown: sourceBreakdown,
       missing_business_fields: missingFields,
       data_honesty_note:
         missingFields.length > 0
           ? "Existen campos faltantes o desconocidos; no inferir margen, CAC ni ROI hasta completarlos."
           : "Contexto base completo; toda métrica comercial requiere cohorte madura y costos conciliados.",
+      recommended_next_actions: nextActions,
     };
   }
 }

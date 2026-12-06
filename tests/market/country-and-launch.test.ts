@@ -50,6 +50,8 @@ test("Country intelligence: returns curated CR/MX/US outlets, parses live RSS, e
     assert.ok(res.country_catalog.local_payment_methods.includes("SINPE_MOVIL"));
     assert.equal(res.items.length, 1);
     assert.ok(res.items[0]?.title.startsWith("[UNTRUSTED_EXTERNAL_DATA]"));
+    assert.ok(res.signal_themes.some((t) => t.theme === "pagos_y_fintech"));
+    assert.ok(res.recommended_search_queries.length >= 2);
     assert.ok(res.source !== null);
 
     // SSRF guard rejects private loopback RSS URLs
