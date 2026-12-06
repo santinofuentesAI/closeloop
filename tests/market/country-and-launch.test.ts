@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { buildZeroToOneLaunchPlan } from "../../src/business/zero-to-one.js";
-import { fetchCountryMarketNews } from "../../src/market/country-intelligence.js";
+import {
+  fetchCountryMarketNews,
+  lookupCountryTaxAndLaws,
+} from "../../src/market/country-intelligence.js";
 import { MarketingStore } from "../../src/workflows/store.js";
 
 test("Country intelligence: returns curated CR/MX/US outlets, parses live RSS, enforces SSRF guard on custom RSS, and deduplicates KT05", async () => {
@@ -130,6 +133,80 @@ test("Zero-to-one business planner: calculates exact break-even units when costs
 
     const savedBiz = store.getEntity("ws_1", "biz_solar_cr", "O01_Business", "biz_solar_cr");
     assert.ok(savedBiz !== null);
+  } finally {
+    store.close();
+  }
+});
+
+test("Country tax and law lookup: returns TRIBU-CR/SCIJ/CCSS for Costa Rica, fetches official portal safely with G12/SSRF guards, and enforces auth_required on blocked portals", async () => {
+  const store = new MarketingStore(":memory:");
+  try {
+    const mockFetch: typeof fetch = async (input) => {
+      const url = String(input);
+      if (url.includes("news.google.com/rss/search")) {
+        return new Response(
+          `<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><item><title>Hacienda actualiza lineamientos de Tico Factura en TRIBU-CR</title><link>https://www.hacienda.go.cr/noticias/tico-factura</link><pubDate>Thu, 03 Dec 2026 12:00:00 GMT</pubDate></item></channel></rss>`,
+          { status: 200, headers: { "Content-Type": "application/rss+xml" } },
+        );
+      }
+      if (url.includes("ovitribucr.hacienda.go.cr")) {
+        return new Response(
+          `<html><head><title>TRIBU-CR Oficina Virtual Hacienda</title></head><body><h1>Tico Factura y Llave Criptografica</h1><h2>Declaraciones IVA y Renta</h2></body></html>`,
+          { status: 200, headers: { "Content-Type": "text/html" } },
+        );
+      }
+      return new Response("Forbidden", { status: 403 });
+    };
+
+    const crRes = await lookupCountryTaxAndLaws(store, {
+      workspaceId: "ws_1",
+      businessId: "biz_dental_cr",
+      actor: "test:legal",
+      country: "CR",
+      businessNiche: "Clinica dental privada",
+      fetchLive: true,
+      fetchImpl: mockFetch,
+    });
+
+    assert.equal(crRes.status, "ok");
+    assert.ok(
+      crRes.tax_and_legal_portals.some((p) => p.domain === "ovitribucr.hacienda.go.cr"),
+      "Costa Rica catalog must point to TRIBU-CR (ovitribucr.hacienda.go.cr)",
+    );
+    assert.ok(
+      crRes.niche_specific_checks.some((c) => c.includes("Ministerio de Salud")),
+    );
+    assert.equal(crRes.portal_snapshot?.access_status, "ok");
+    assert.ok(
+      crRes.portal_snapshot?.title_sanitized?.startsWith("[UNTRUSTED_EXTERNAL_DATA]"),
+    );
+    assert.equal(crRes.official_news_items.length, 1);
+    assert.ok(crRes.source !== null);
+
+    // Portal returning 403 -> honest auth_required without bypass
+    const blockedRes = await lookupCountryTaxAndLaws(store, {
+      workspaceId: "ws_1",
+      businessId: "biz_dental_cr",
+      actor: "test:legal",
+      country: "CR",
+      businessNiche: "Clinica dental privada",
+      fetchLive: true,
+      targetPortalUrl: "https://privado.hacienda.go.cr/login",
+      fetchImpl: async () => new Response("Auth required", { status: 403 }),
+    });
+    assert.equal(blockedRes.status, "auth_required");
+
+    // SSRF guard blocks private loopback portal URLs
+    const ssrfRes = await lookupCountryTaxAndLaws(store, {
+      workspaceId: "ws_1",
+      businessId: "biz_dental_cr",
+      actor: "test:legal",
+      country: "MX",
+      businessNiche: "Tienda ecommerce",
+      fetchLive: true,
+      targetPortalUrl: "http://127.0.0.1:9000/admin",
+    });
+    assert.equal(ssrfRes.status, "invalid_input");
   } finally {
     store.close();
   }

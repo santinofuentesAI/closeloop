@@ -4,21 +4,23 @@
 
 <br /><br />
 
-<img src="./assets/logo.svg" alt="CloseLoop Logo" width="72" height="72" />
+<img src="./assets/logo.svg" alt="CloseLoop Logo" width="76" height="76" />
 
 # CloseLoop
 
-**De 0 a negocio operativo con clientes reales y equipo calificado: valida mercados con noticias reales por país (`CR`, `MX`, `AR`, `PA`, `CO`, `CL`, `ES`, `US`), monta un negocio desde 0 con números exactos, construye tu branding profesional, busca talento en LinkedIn/bolsas, atrae demanda en redes/Google/ChatGPT y cierra ventas verificables.**
+### El sistema operativo local (sin humo) para montar un negocio desde 0, consultar impuestos y leyes reales por país, construir marca y web Anti-AI-Slop, atraer demanda, contratar talento calificado y cerrar ventas verificables.
 
 [![Node.js 22+](https://img.shields.io/badge/Node.js-22%2B-059669?style=for-the-badge&logo=nodedotjs&logoColor=white)](https://nodejs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-Strict-10B981?style=for-the-badge&logo=typescript&logoColor=white)](./tsconfig.json)
-[![Tests](https://img.shields.io/badge/Tests-55%2F55%20Passing-10B981?style=for-the-badge)](#)
-[![MCP Server](https://img.shields.io/badge/MCP%20Tools-19%20Ready-F59E0B?style=for-the-badge&logoColor=black)](#-conectar-closeloop-a-tu-asistente-de-ia-claude--cursor--antigravity)
-[![Zero Hype](https://img.shields.io/badge/Regla-Cero%20Humo%20G01--G16-022C22?style=for-the-badge)](./AGENTS.md)
+[![Tests](https://img.shields.io/badge/Tests-56%2F56%20Passing-10B981?style=for-the-badge)](#)
+[![MCP Tools](https://img.shields.io/badge/MCP%20Tools-20%20Ready-F59E0B?style=for-the-badge&logoColor=black)](#-conectar-closeloop-a-tu-asistente-de-ia-claude--cursor--antigravity)
+[![Skills](https://img.shields.io/badge/Skills-13%20Internas-047857?style=for-the-badge)](#-documentación-técnica-para-desarrolladores-y-agentes)
+[![Regla G01-G16](https://img.shields.io/badge/Regla-Cero%20Humo%20G01--G16-022C22?style=for-the-badge)](./AGENTS.md)
 
-[Qué puedes hacer de 0 a clientes](#-qué-puedes-hacer-con-closeloop-de-0-a-clientes-reales) •
-[Todo lo que incluye](#-qué-hace-por-tu-negocio) •
-[Instalación fácil paso a paso](#-instalación-fácil-paso-a-paso-sin-ser-programador) •
+[¿Qué puede hacer ahora?](#-qué-puede-hacer-closeloop-hoy-de-0-a-empresa-operativa) •
+[Flujo completo](#-ciclo-completo-en-closeloop) •
+[Casos de uso reales](#-ejemplos-reales-de-lo-que-puedes-pedirle) •
+[Instalación fácil](#-instalación-fácil-paso-a-paso-sin-ser-programador) •
 [Conectar a tu IA](#-conectar-closeloop-a-tu-asistente-de-ia-claude--cursor--antigravity) •
 [Referencia técnica](#-documentación-técnica-para-desarrolladores-y-agentes)
 
@@ -26,71 +28,85 @@
 
 ---
 
-## 💡 ¿Qué puedes hacer con CloseLoop (de 0 a clientes reales)?
+## 🎯 ¿Qué puede hacer CloseLoop hoy? (De 0 a Empresa Operativa)
 
-Si estás arrancando un negocio desde cero, o si manejas cuentas de clientes en una agencia, el problema casi siempre es el mismo: hay demasiadas herramientas sueltas, consejos contradictorios y métricas de vanidad (*likes* y vistas que no pagan la renta).
+Casi todas las herramientas de marketing o IA hacen una de dos cosas mal: te sueltan consejos genéricos de plantilla (*"potencia tu negocio"*) o inventan proyecciones alegres con *likes* y vistas que no pagan la nómina.
 
-**CloseLoop** reúne en tu propia computadora **todo el sistema comercial y operativo completo**, paso a paso:
+**CloseLoop** reúne en tu propia computadora —bajo tu control y con base de datos privada **SQLite** aislada por negocio— **el ciclo completo para validar legal y financieramente un negocio desde 0, crear su identidad y web Anti-AI-Slop, atraer demanda orgánica/paga, contratar al equipo correcto y medir ventas reales en caja**:
 
-```text
-  0. Negocio desde 0 & País    1. Competencia & Branding     2. Atrae Leads (Google/IA/Ads)   3. Embudo, Closing & Equipo Real
-  ───────────────────────────  ────────────────────────────  ───────────────────────────────  ──────────────────────────────────
-  • Costos, punto equilibrio   • Redes IG/TT/FB & Ad Lib     • SEO, Maps (GBP) & ChatGPT    • WhatsApp / Landing / SPIN <=5m
-  • Noticias país + regulación • Logo SVG, monocromo, WCAG   • Videos virales 9:16 + Meta     • Búsqueda talento (LinkedIn/ATs)
-  • Validación antes de gastar • Diferencial ODI + ERRC      • Social Search & Geo KDD 2024   • Ranking por evidencia + CRM caja
-```
-
-### En la práctica, ¿qué puedes lograr desde el día 1?
-1. **Montar un negocio desde 0 sin adivinar números ni fuentes:** calculas contribución unitaria y punto de equilibrio exacto sin inventar costos, revisas los medios económicos y reguladores reales de tu país (`CR`, `MX`, `AR`, `PA`, `CO`, `CL`, `ES`, `US`) y sigues un plan validado Semana 1–4.
-2. **Encontrar tu diferencial ganador antes de gastar en anuncios:** analizas qué le falla a tu competencia y qué frustra al cliente en tu nicho (*Jobs-to-be-Done* + *Blue Ocean ERRC*) para no competir regalando descuentos.
-3. **Construir o auditar tu Marca / Branding profesional desde 0:** defines paleta de colores con contraste legible (**WCAG 2.1**), tipografía, logotipo escalable (que funcione en blanco y negro y en el circulito de WhatsApp / Google Maps) y activos visuales propios según **8 nichos reconocibles**.
-4. **Espiar legítimamente el mercado y noticias locales:** revisas perfiles públicos (Instagram, TikTok, Facebook, YouTube), anuncios en **Meta Ad Library** y titulares económicos recientes por país mediante RSS oficial, siempre neutralizando texto externo contra inyecciones (`G12`).
-5. **Posicionarte donde hoy buscan los clientes (Google, Maps, ChatGPT y Redes):** auditas tu web para que **Google, Bing, ChatGPT Search y Perplexity** la indexen bien, optimizas tu ficha de **Google Business Profile** y preparas videos cortos pensados para viralidad (*Sends per Reach*, *Completion Rate*).
-6. **Convertir prospectos en clientes y contratar personal calificado:** diseñas el embudo, mides velocidad de respuesta (`≤ 5 min`), registras ventas solo con comprobante, buscas vacantes/perfiles públicos (Remotive, Arbeitnow, Greenhouse, Lever y LinkedIn vía `APIFY_TOKEN`) y rankeas candidatos con rúbrica estructurada + prueba práctica (*Schmidt & Hunter*).
-
-> **Nuestra regla de oro:** si un dato no existe o no se puede verificar, CloseLoop responde `"No lo sé / No verificable"` en lugar de inventar números. Nunca marca una venta por un *"me interesa"*, ni inventa experiencia de candidatos, ni intenta saltarse muros de login o CAPTCHAs.
+> **Promesa Anti-Humo (`G01`–`G16`):**
+> - Si falta un costo, un precio, un permiso tributario o el acceso a una red/portal, CloseLoop responde explícitamente `null` + `missing_reason` (**nunca rellena vacíos con estimaciones inventadas**).
+> - Nunca marca una venta por un *"me interesa"* en WhatsApp (`AT18`); exige comprobante verificable (`confirmation_basis`).
+> - Nunca evade logins, muros anti-bot ni CAPTCHAs (`G08`): devuelve `auth_required` transparente cuando un portal o API requiere sesión o token (`APIFY_TOKEN`, `META_SYSTEM_USER_TOKEN`).
 
 ---
 
-## 🚀 Qué hace por tu negocio
+## 🔄 Ciclo completo en CloseLoop
 
-| Área del negocio | Qué resuelve CloseLoop por ti |
-|---|---|
-| **🌱 Negocio de 0 a 1 & País** | Arma plan Semana 1–4 por país (`CR`, `MX`, `AR`, `PA`, `CO`, `CL`, `ES`, `US`), calcula punto de equilibrio mensual sin inventar faltantes, lista medios de pago locales (SINPE Móvil, MSI/SPEI, Mercado Pago, Yappy, etc.) y fuentes macroeconómicas oficiales. |
-| **📰 Noticias y Validación por País** | Consulta diarios de negocio líderes y portales estadísticos de tu país (El Financiero CR/MX, El Economista, El Cronista, La Prensa PA, La República CO, Diario Financiero CL, Cinco Días/Expansión ES, WSJ/BLS US) + feed vivo Google News RSS con bloqueo SSRF. |
-| **👔 Talento Calificado & LinkedIn** | Busca vacantes/demanda en APIs públicas sin llave (**Remotive, Arbeitnow, Greenhouse, Lever**) y perfiles/empleos en **LinkedIn, Indeed o Computrabajo** mediante `APIFY_TOKEN` (devuelve `auth_required` si falta, cero evasión), y rankea candidatos `0–100` con preguntas estructuradas y prueba práctica. |
-| **🎯 Oportunidad, Nichos y Diferenciación** | Analiza qué frustra a tus clientes frente a la competencia (*Jobs-to-be-Done* / ODI + *Blue Ocean ERRC*) para encontrar tu **valor ganador** y probarlo con presupuesto acotado sin quemar capital. |
-| **🕵️ Análisis de Competencia y Mercado** | Consulta perfiles públicos de redes y anuncios activos en Meta Ad Library (vía Apify u oEmbed público), neutralizando texto externo contra ataques y separando lo observable de lo no verificable. |
-| **🎨 Marca y Branding Profesional desde 0** | Audita tu logotipo (SVG limpio, monocromo en B/N y legibilidad a `16–40 px` en avatar de WhatsApp/Maps), calcula contraste accesible **WCAG 2.1**, aplica regla `60-30-10` y te guía con referentes reales en **8 nichos**. |
-| **🔎 Google, Maps y ChatGPT (SEO/AEO/GEO)** | Revisa tu sitio web para comprobar que **Google, Bing, ChatGPT Search (`OAI-SearchBot`) y Perplexity** puedan leerlo e indexarlo sin bloqueos ocultos, y guía tu ficha de **Google Business Profile** con UTMs medibles. |
-| **🎬 Contenido y Videos Cortos Virales** | Aplica ciencia real de viralidad (emociones *High-Arousal*, envíos por DM en Instagram, retención en TikTok y YouTube Shorts sin marca de agua) + voces/SFX con ElevenLabs y plantillas `9:16` en zona segura. |
-| **🛠️ Embudo de Ventas por Cliente** | Diseña tu embudo (`WhatsApp directo`, `Landing + llamada`, `Formulario a cita` o `E-commerce`), detecta en qué paso exacto se fugan tus prospectos y arma un tablero Kanban limpio sin exponer PII. |
-| **🤝 Closing, Retención y Reseñas** | Mide cuánto tardas realmente en responder (*Speed-to-Lead*), detecta cotizaciones estancadas, aplica cierre consultivo **SPIN** con precios en 3 niveles (*Good-Better-Best*) y programa reseñas de Google Maps + referidos + entregabilidad email (`SPF/DKIM/DMARC`). |
-| **💰 Contabilidad Honesta** | Calcula cuánto te cuesta realmente un cliente calificado (**CPQL** y **CAC**), cuánto puedes pagar como máximo sin perder dinero y cuánto te queda neto después de costos y reembolsos. |
+```mermaid
+flowchart LR
+  A["0. Impuestos, Leyes, Noticias y Plan (0 -> 1)"] --> B["1. Diferenciación ODI + Blue Ocean"]
+  B --> C["2. Marca, Logos WCAG y Web Anti-AI-Slop"]
+  C --> D["3. Google, Maps, ChatGPT (GEO) y Social"]
+  D --> E["4. Embudo, Speed-to-Lead y Closing SPIN"]
+  E --> F["5. CRM SQLite, CPQL / CAC y Ventas Reales"]
+  F --> G["6. Talento Calificado (LinkedIn + Bolsas)"]
+  G -.-> A
+```
+
+---
+
+## 🧩 Mapa Completo de Capacidades
+
+| Pilar | ¿Qué hace exactamente por ti? | Herramientas MCP clave |
+|---|---|---|
+| **1. Impuestos, Portales Tributarios y Leyes por País/Nicho** | Consulta los **portales oficiales de impuestos y legislación vigente en 8 países** —incluyendo **TRIBU-CR / OVi Hacienda (`ovitribucr.hacienda.go.cr`), SCIJ y CCSS en Costa Rica**, **SAT/DOF en México**, **ARCA en Argentina**, **DGI e-Tax en Panamá**, **DIAN en Colombia**, **SII/Ley Chile en Chile**, **AEAT/BOE en España** e **IRS/SBA en EE. UU.**—, lista pasos iniciales (ej. Tico Factura `.p12`, CIIU, IVA/Renta), verifica requisitos específicos de tu nicho (salud, alimentos, ecommerce, servicios, construcción) e inspecciona páginas/avisos públicos oficiales con guardia SSRF y `G12` (siempre recomendando validar con CPA/abogado). | `market_country_tax_and_laws` |
+| **2. Lanzar un Negocio desde 0 (`0 -> 1`) y Noticias País** | Calcula margen unitario, **sensibilidad de punto de equilibrio** (`-15%` precio, `+20%` costo variable, meta de ganancia mensual), precios **Good-Better-Best**, medios de pago locales (SINPE Móvil, MSI/SPEI, Mercado Pago, Yappy, PSE, Bizum, etc.), consulta medios económicos por país en vivo (`Google News RSS`) extrayendo temas clave (`signal_themes`) y arma plan Semana 1–4. | `business_zero_to_one_plan`, `market_country_news_intel`, `business_onboard` |
+| **3. Talento Calificado y LinkedIn** | Busca vacantes/perfiles en APIs públicas sin llave (**Remotive, Arbeitnow, Greenhouse, Lever**) y en **LinkedIn / Indeed / Computrabajo** (vía `APIFY_TOKEN`, devolviendo `auth_required` si falta), deduplica ofertas, filtra por `exclude_keywords`, extrae skills/salarios explícitos y rankea candidatos `0–100` con checklist de verificación, comparativa Tier A, entrevista estructurada y prueba práctica (*work sample*). | `talent_search_jobs_and_profiles`, `talent_rank_candidates` |
+| **4. Nicho Ganador e Innovación (`ODI + ERRC`)** | Puntúa dolores reales con fórmula **Ulwick ODI**, arma Matriz **Blue Ocean ERRC** (*Eliminar / Reducir / Elevar / Crear*), redacta borrador de posicionamiento + preguntas de validación y crea experimento `O15` con presupuesto acotado al riesgo. | `niche_value_innovation` |
+| **5. Branding Profesional y Auditor Anti-AI-Slop** | Evalúa contraste **WCAG 2.1**, SVG vectorial (sin XSS ni mapa de bits incrustado), legibilidad en monocromo/avatar `32–40px`, 8 nichos reconocibles, genera tokens CSS accesibles y detecta **8 señales de webs genéricas "AI slop"** (`ALL-CAPS eyebrows`, orbes púrpura, texto degradado, grillas repetidas de 3 tarjetas, emojis UI, buzzwords ES/EN, placeholders y cifras inventadas). | `brand_identity_audit` |
+| **6. Google, Maps y Buscadores IA (`SEO / AEO / GEO`)** | Inspecciona HTML SSR vs SPA vacía, `robots.txt` separando `Googlebot`, `Bingbot`, `OAI-SearchBot` y `PerplexityBot` de `GPTBot`, `JSON-LD`, señales del paper KDD 2024 GEO, `Google Business Profile` + UTMs y entrega plan de acción ordenado con snippets listos. | `seo_geo_audit` |
+| **7. Competencia Social, Video Viral y Meta Ads** | Consulta perfiles públicos y anuncios activos en Meta Ad Library (`APIFY_TOKEN`) o videos públicos (`youtube_oembed`, `tiktok_oembed`) con cerco anti-prompt-injection (`G12`), lectura de **Meta Graph v26.0** con CTR/CPC diagnóstico (`P2` solo lectura) y guías **HyperFrames `9:16` / ElevenLabs**. | `social_research_public`, `meta_read_insights` |
+| **8. Embudos por Cliente, Closing SPIN y CRM Propio** | Diseña embudos de 5 etapas por arquetipo (`WhatsApp CTWA`, `Landing + llamada`, `Formulario a cita`, `E-commerce`), detecta fugas y **acción de mayor palanca (`highest_leverage_fix`)**, tablero Kanban sin PII, mide **Speed-to-Lead** (`p50`/`p90`), entrega guiones de rescate sin presión, plan a 90 días y registra leads/ventas reales en SQLite. | `funnel_design_client`, `funnel_audit_and_board`, `sales_diagnose_closing`, `growth_build_strategy`, `crm_*` |
+| **9. Economía Real y Contabilidad Anti-Vanidad** | Calcula **CPQL**, **tasa de cierre madura**, **CAC**, **ROAS atribuido**, contribución neta tras costos/reembolsos (`ET01`–`ET06`) y veredicto explícito (`verdict_and_next_steps`) de si el negocio ya puede escalar o no. | `metrics_evaluate_economics` |
+
+---
+
+## 💬 Ejemplos reales de lo que puedes pedirle (desde el minuto 1)
+
+Una vez conectado a Claude, Cursor o Antigravity, pídelo en lenguaje cotidiano:
+
+1. **Para revisar impuestos, TRIBU-CR / SAT / leyes reales antes de abrir un negocio:**
+   > *"Quiero montar una clínica dental / ecommerce en Costa Rica: entra a los portales oficiales (TRIBU-CR de Hacienda, SCIJ, CCSS) y dime qué trámites de facturación electrónica, IVA/renta y permisos del nicho debo revisar, más los pasos Semana 1–4 y punto de equilibrio."*
+2. **Para investigar noticias económicas y competencia de un país:**
+   > *"Revísame qué publican los diarios económicos de México sobre consumo y fintech esta semana, y audita la web y presencia en Meta Ad Library de estos 2 competidores."*
+3. **Para crear o limpiar una web sin aspecto de plantilla IA (*Anti-AI-Slop*):**
+   > *"Audita este HTML de mi landing con `brand_identity_audit` y `seo_geo_audit`: dime qué señales de AI slop tiene, si pasa WCAG 2.1, si `OAI-SearchBot` y Google la indexan bien y dame las variables CSS accesibles corregidas."*
+4. **Para contratar personal calificado sin perder tiempo:**
+   > *"Busca vacantes de Closer B2B remoto para calibrar habilidades en demanda, y luego evalúa y rankea estos 5 perfiles de LinkedIn con rúbrica 0–100, checklist de verificación, entrevista estructurada y prueba práctica."*
+5. **Para rescatar ventas perdidas en tu embudo:**
+   > *"Revisa mi CRM para este negocio: muéstrame qué leads llevan >24h esperando, en qué etapa se fuga más gente, qué mensajes de rescate enviar hoy y cuál es mi contribución neta real."*
 
 ---
 
 ## 🧭 Instalación fácil paso a paso (sin ser programador)
 
-Puedes usarlo en **Windows, Mac o Linux**. Todo corre en tu computadora de forma privada y **no necesitas pagar ninguna API externa** para usar el núcleo (CRM, embudos, estrategia, branding, auditor SEO/GEO, innovación y cálculo económico).
+Puedes usarlo en **Windows, Mac o Linux**. Todo corre en tu computadora de forma privada y **no necesitas pagar ninguna API externa** para usar el núcleo (consultas de impuestos/leyes por país, planificador 0→1, catálogo de medios, ranking de talento, bolsas públicas sin llave, CRM SQLite, embudos, estrategia, branding/anti-slop, auditor SEO/GEO, innovación ODI/ERRC y cálculo económico).
 
 ### Paso 1 — Instala Node.js (solo se hace una vez)
 1. Entra a 👉 **[nodejs.org](https://nodejs.org/)**
-2. Descarga la versión **LTS** (es el botón grande que dice *Recommended For Most Users*, debe ser **versión 22 o superior**).
-3. Abre el instalador y dale *Siguiente → Siguiente → Instalar*.
+2. Descarga la versión **LTS** (*Recommended For Most Users*, **versión 22 o superior**).
+3. Abre el instalador y completa los pasos por defecto.
 
 ### Paso 2 — Descarga CloseLoop en tu computadora
-Elige la opción más fácil para ti:
-- **Opción A (Sin comandos):** En esta página de GitHub arriba, haz clic en el botón verde **`<> Code`** → **`Download ZIP`**, y descomprime la carpeta en tu Escritorio o carpeta de Proyectos.
-- **Opción B (Con Git):** Abre tu Terminal / PowerShell y escribe:
+- **Opción A (Sin Git):** En esta página arriba, haz clic en el botón verde **`<> Code`** → **`Download ZIP`**, y descomprímelo.
+- **Opción B (Con Git):** Abre Terminal o PowerShell y ejecuta:
   ```bash
   git clone https://github.com/santinofuentesAI/closeloop.git
   ```
 
 ### Paso 3 — Instala y verifica que todo funciona
-1. Abre la aplicación **Terminal** (en Mac/Linux) o **PowerShell** (en Windows).
-2. Entra a la carpeta de CloseLoop (por ejemplo `cd Desktop/closeloop` o `cd Proyectos/closeloop`).
-3. Copia y pega estas **3 líneas**, una después de otra:
+Entra a la carpeta del proyecto en Terminal / PowerShell y ejecuta:
 
 ```bash
 npm install
@@ -98,31 +114,29 @@ npm run build
 npm test
 ```
 
-Si al final ves **`pass 55`** y **`fail 0`**, **¡listo! CloseLoop ya está instalado y verificado en tu equipo.**
+Si al final ves **`pass 56`** y **`fail 0`**, **¡listo! CloseLoop está instalado y verificado al 100% en tu equipo.**
 
-### Paso 4 (Opcional) — Agrega tus llaves si quieres conectar servicios externos
-Por defecto no hace falta ninguna llave. Si más adelante quieres conectar herramientas externas, copia el archivo de ejemplo:
+### Paso 4 (Opcional) — Agrega tus llaves solo si conectas APIs externas
+Para usar conectores externos opcionales, copia `.env.example`:
 
 ```bash
 cp .env.example .env
 ```
 *(En Windows PowerShell: `copy .env.example .env`)*
 
-Abre el archivo `.env` con el Bloc de Notas / editor de texto y llena **solo** lo que vayas a usar:
-- **`APIFY_TOKEN`**: para investigar perfiles y anuncios públicos en Instagram, TikTok, Facebook, Meta Ad Library y bolsas comerciales como LinkedIn/Indeed.
-- **`META_SYSTEM_USER_TOKEN`**: para leer métricas reales de tus campañas de Meta Ads (solo lectura).
-- **`ELEVENLABS_API_KEY`**: para generar voces y efectos de sonido propios.
-- **`HUBSPOT_ACCESS_TOKEN`**: solo si además quieres sincronizar tus leads con HubSpot.
+Edita `.env` y llena **únicamente** lo que vayas a utilizar:
+- **`APIFY_TOKEN`**: perfiles y anuncios públicos en Instagram, TikTok, Facebook, Meta Ad Library y conectores de empleo como LinkedIn/Indeed.
+- **`META_SYSTEM_USER_TOKEN`**: lectura de métricas en Meta Ads (`P2` solo lectura).
+- **`ELEVENLABS_API_KEY`**: generación de voces y efectos de sonido propios.
+- **`HUBSPOT_ACCESS_TOKEN`**: sincronización opcional con HubSpot CRM.
 
-> 🔒 **Privacidad:** tus llaves (`.env`) y tu base de datos de clientes (`private/`) **nunca se suben a GitHub**; están bloqueadas automáticamente por `.gitignore`.
+> 🔒 **Privacidad garantizada:** tus credenciales (`.env`) y tu base SQLite (`private/`) están excluidas en `.gitignore` y **nunca salen de tu máquina**.
 
 ---
 
 ## 🤖 Conectar CloseLoop a tu Asistente de IA (Claude / Cursor / Antigravity)
 
-Una vez que corriste `npm run build`, puedes conectar **CloseLoop** como servidor MCP local para hablarle en lenguaje natural a tu asistente (*"da de alta mi clínica", "audita mi web para ChatGPT y Google", "busca closers calificados y valida noticias de mi país"*).
-
-Agrega esto a la configuración MCP de tu cliente (cambiando `/RUTA/COMPLETA/A/closeloop` por la ubicación real de la carpeta en tu computadora):
+Con `npm run build` compilado, registra el servidor MCP local en tu cliente (reemplazando `/RUTA/COMPLETA/A/closeloop` por la ruta real de tu carpeta):
 
 ```json
 {
@@ -138,51 +152,33 @@ Agrega esto a la configuración MCP de tu cliente (cambiando `/RUTA/COMPLETA/A/c
 }
 ```
 
-### ¿Qué puedes pedirle desde el minuto 1?
-1. **"Monta mi negocio desde 0 en Costa Rica/México/España..."** → Ejecuta `business_zero_to_one_plan` para calcular punto de equilibrio exacto sin inventar costos, pagos locales y hoja Semana 1–4.
-2. **"Muéstrame qué medios económicos y noticias mandan en este país"** → Ejecuta `market_country_news_intel` para ver diarios líderes, reguladores oficiales y noticias en vivo RSS por país.
-3. **"Búscame personal calificado en bolsas públicas y LinkedIn"** → Ejecuta `talent_search_jobs_and_profiles` y `talent_rank_candidates` con rúbrica `0–100`, preguntas estructuradas y prueba práctica (*work sample*).
-4. **"Registra mi negocio y analiza competencia en redes"** → Ejecuta `business_onboard` y `social_research_public` sobre perfiles públicos de Instagram, TikTok, Facebook, YouTube o anuncios de Meta Ad Library.
-5. **"Encuentra qué nos hace únicos en nuestro nicho"** → Ejecuta `niche_value_innovation` (*ODI* + *Blue Ocean ERRC*) para encontrar tu valor ganador sin bajar precios.
-6. **"Arma o audita nuestro branding profesional desde 0"** → Ejecuta `brand_identity_audit` para validar logotipo (monocromo y micro-escala WhatsApp/Maps), contraste WCAG y referentes de tu nicho.
-7. **"Revisa que Google, Maps y ChatGPT nos encuentren bien"** → Ejecuta `seo_geo_audit` para validar indexación real (`OAI-SearchBot`, Bing, Googlebot, Perplexity) y Google Business Profile.
-8. **"Diseña/audita el embudo, mejora el closing y calcula ganancia real"** → Ejecuta `funnel_design_client`, `funnel_audit_and_board`, `sales_diagnose_closing`, `growth_build_strategy` y `metrics_evaluate_economics`.
-
----
-
-## 🛡️ Lo que CloseLoop NO hace (Promesa Anti-Humo)
-
-- ❌ **No inventa resultados:** si faltan costos, visitas o acceso a una red social, marca `null` + motivo explícito.
-- ❌ **No confunde fama con dinero:** las vistas o *likes* son solo diagnóstico; las decisiones se toman por costo por lead calificado (**CPQL**), tasa de cierre real y ganancia neta.
-- ❌ **No gasta tu presupuesto sin permiso:** los conectores de Meta Ads actuales son de solo lectura y toda operación futura está sujeta a compuertas de autorización y presupuestos máximos.
-- ❌ **No mezcla clientes:** cada negocio vive aislado estrictamente por `business_id` en SQLite.
-
 ---
 
 ## 📚 Documentación Técnica (para desarrolladores y agentes)
 
 <details>
-<summary><strong>1. Estado del Proyecto por Fases (Verificado al 2026-12-05)</strong></summary>
+<summary><strong>1. Estado del Proyecto por Fases (Verificado al 2026-12-06)</strong></summary>
 
 | Fase | Alcance | Estado real hoy | Evidencia en el repo |
 |---|---|---|---|
-| **P0 — Conocimiento** | Corpus público auditado (Hormozi, Meta 2026, YouTube/TikTok/CRO, 18+ papers de psicología, CR/MX/AR/PA/CO/CL/ES/US, Reddit, SEO/AEO/GEO/GBP, Viralidad & KDD 2024, Branding/Logos, Closing/Retención, ODI/ERRC, Selección de Talento & Negocio 0-a-1) | **Completado en corpus público** (110 afirmaciones `MC-01`–`MC-110`, 37 conflictos `CF-01`–`CF-37`) | `docs/knowledge-review/` + `tests/knowledge/kt-baseline.test.ts` |
+| **P0 — Conocimiento** | Corpus público auditado (Hormozi, Meta 2026, YouTube/TikTok/CRO, 18+ papers de psicología, 8 países, Reddit, SEO/AEO/GEO/GBP, Viralidad & KDD 2024, Branding/Logos, Closing/Retención, ODI/ERRC, Talento, Impuestos/Leyes & Negocio 0-a-1) | **Completado en corpus público** (111 afirmaciones `MC-01`–`MC-111`, 37 conflictos `CF-01`–`CF-37`) | `docs/knowledge-review/` + `tests/knowledge/kt-baseline.test.ts` |
 | **P1 — Contratos y SQLite** | 32 esquemas `O01`–`O32` (`zod`), almacenamiento `node:sqlite`, aislamiento por negocio, historial inmutable, onboarding y lanzamiento 0-a-1 | **Implementado y verificado** | `src/contracts/`, `src/workflows/store.ts`, `src/business/` |
 | **P2 — Meta Lectura y Políticas** | Compuerta `O05`/`O06`, Meta Graph `v26.0` solo-lectura (`/insights`, `/me/adaccounts`) + guía MCP oficial | **Código base + pruebas mockeadas listos** *(pendiente token real)* | `src/policies/check.ts`, `src/connectors/meta/read.ts`, `docs/connections/` |
 | **P3 — Investigación Social** | Conectores Apify (`IG`, `TT`, `FB`, `Meta Ad Library`) + oEmbed (`YT`/`TT`) con sanitización `G12` | **Código base + pruebas mockeadas listos** *(pendiente `APIFY_TOKEN`)* | `src/connectors/apify/research.ts`, `src/connectors/social/public-oembed.ts` |
 | **P4 — Producción Audio/Video** | ElevenLabs TTS/SFX (bloqueando `eleven_text_to_sound_v2`) + HyperFrames `9:16` con zonas seguras, contraste WCAG y política anti-watermark | **Base implementada y probada** *(pendiente `ELEVENLABS_API_KEY` y render MP4 live)* | `src/connectors/elevenlabs/audio.ts`, `src/media/hyperframes-spec.ts` |
-| **P5 — CRM, Embudos, Talento, Noticias País y Economía** | CRM nativo SQLite, HubSpot v3 opcional, motor `ET01`–`ET06`, auditores SEO/GEO, Branding/Logos & **Anti-AI-Slop Web**, Closing SPIN, Embudos, ODI/ERRC, Búsqueda de Talento/LinkedIn, Noticias País RSS y servidor MCP `closeloop-mcp` | **Implementado y verificado** *(55/55 tests en 15 suites)* | `src/crm/`, `src/metrics/`, `src/seo/`, `src/branding/`, `src/sales/`, `src/strategy/`, `src/talent/`, `src/market/`, `src/connectors/mcp/` |
+| **P5 — CRM, Embudos, Talento, Impuestos/Leyes País, Anti-Slop y Economía** | CRM nativo SQLite, HubSpot v3 opcional, motor `ET01`–`ET06`, auditores SEO/GEO, Branding/Logos & **Anti-AI-Slop Web**, Closing SPIN, Embudos, ODI/ERRC, Búsqueda de Talento/LinkedIn, Portales Tributarios/Leyes (TRIBU-CR, SAT, ARCA, etc.), Noticias País RSS y servidor MCP `closeloop-mcp` | **Implementado y verificado** *(56/56 tests en 15 suites)* | `src/crm/`, `src/metrics/`, `src/seo/`, `src/branding/`, `src/sales/`, `src/strategy/`, `src/talent/`, `src/market/`, `src/connectors/mcp/` |
 | **P6–P8 — Escritura Meta y Piloto** | Escrituras acotadas en `PAUSED`, CAPI live (`ctwa_clid`/`lead_id`), piloto comercial real | **Planificado** | [plan-maestro-v1.md](./docs/plans/plan-maestro-v1.md) |
 
 </details>
 
 <details>
-<summary><strong>2. Las 19 Herramientas MCP de <code>closeloop-mcp</code> (Mejoradas)</strong></summary>
+<summary><strong>2. Las 20 Herramientas MCP de <code>closeloop-mcp</code></strong></summary>
 
 | Herramienta MCP | Qué hace y mejoras clave incluidas |
 |---|---|
-| `business_onboard` | Da de alta negocio, marca, presencia digital y oferta preservando faltantes (`G04`); ahora devuelve contexto país (`countryMarketHint`) y ruta recomendada (`recommendedNextMcpTools`). |
-| `business_zero_to_one_plan` | Planifica negocios 0→1 por país: punto de equilibrio, **matriz de sensibilidad** (precio -15%, costo +20%, meta de ganancia mensual), precios *Good-Better-Best* y hoja Semana 1–4. |
+| `market_country_tax_and_laws` | Consulta portales tributarios y leyes vigentes por país (**TRIBU-CR / OVi Hacienda / SCIJ / CCSS en CR**, SAT/DOF MX, ARCA AR, DGI e-Tax PA, DIAN CO, SII CL, AEAT ES, IRS US), pasos iniciales, chequeos por nicho e inspección en vivo SSRF-safe + `G12` (devuelve `auth_required` si exige sesión). |
+| `business_onboard` | Da de alta negocio, marca, presencia digital y oferta preservando faltantes (`G04`); devuelve contexto país (`countryMarketHint`) y ruta recomendada (`recommendedNextMcpTools`). |
+| `business_zero_to_one_plan` | Planifica negocios 0→1 por país: punto de equilibrio, **matriz de sensibilidad** (`-15%` precio, `+20%` costo, meta mensual de ganancia), precios *Good-Better-Best*, hoja tributaria/legal país y plan Semana 1–4. |
 | `market_country_news_intel` | Catálogo curado de medios económicos y reguladores (`CR`, `MX`, `AR`, `PA`, `CO`, `CL`, `ES`, `US`), Google News RSS (`G12`), **extracción de temas clave** (`signal_themes`) y búsquedas sugeridas. |
 | `talent_search_jobs_and_profiles` | Busca vacantes/perfiles en Remotive, Arbeitnow, Greenhouse, Lever y LinkedIn/Indeed vía `APIFY_TOKEN` (`auth_required` si falta); **deduplica vacantes**, filtra `exclude_keywords` y resume **skills/salarios explícitos** (`hiring_market_insights`). |
 | `talent_rank_candidates` | Rankea candidatos `0–100` sin inventar experiencia (`null`), genera entrevista estructurada + *work sample* y entrega **checklist de verificación + comparativa Tier A (`#1 vs #2`)**. |
@@ -220,7 +216,7 @@ Agrega esto a la configuración MCP de tu cliente (cambiando `/RUTA/COMPLETA/A/c
 | [brand-identity-and-visual](./skills/brand-identity-and-visual/SKILL.md) | Logos (Rand/Haviv, monocromo, 16–40px, SVG), WCAG 2.1, DBAs y 8 nichos. |
 | [anti-ai-slop-web](./skills/anti-ai-slop-web/SKILL.md) | Diseño web/landings **anti-AI-slop** (ban list visual/copy, 2-pass art direction y gate `brand_identity_audit`). |
 | [closing-and-retention](./skills/closing-and-retention/SKILL.md) | Closing SPIN, Speed-to-Lead, cadencias 6–8 toques, *Good-Better-Best*, reseñas GBP y SPF/DKIM/DMARC. |
-| [talent-market-and-launch](./skills/talent-market-and-launch/SKILL.md) | Selección de talento (`Schmidt & Hunter` / LinkedIn + APIs públicas), noticias por país y lanzamiento `0 -> 1`. |
+| [talent-market-and-launch](./skills/talent-market-and-launch/SKILL.md) | Selección de talento (`Schmidt & Hunter` / LinkedIn + APIs públicas), impuestos/leyes (TRIBU-CR, SAT, ARCA, etc.), noticias país y lanzamiento `0 -> 1`. |
 
 </details>
 
@@ -236,7 +232,7 @@ Agrega esto a la configuración MCP de tu cliente (cambiando `/RUTA/COMPLETA/A/c
 7. [lote-07-branding-logos-identidad-visual.md](./docs/knowledge-review/lote-07-branding-logos-identidad-visual.md) — *Distinctive Brand Assets*, Labrecque & Milne (*JAMS*), Rand/Haviv, WCAG 2.1 y 8 nichos.
 8. [lote-08-closing-retencion-email-estrategia.md](./docs/knowledge-review/lote-08-closing-retencion-email-estrategia.md) — SPIN Selling, MIT/HBR Speed-to-Lead, *Good-Better-Best*, Retención/LTV y SPF/DKIM/DMARC.
 9. [lote-09-innovacion-nichos-y-diferenciacion.md](./docs/knowledge-review/lote-09-innovacion-nichos-y-diferenciacion.md) — JTBD / ODI (Christensen & Ulwick), *Blue Ocean* ERRC y riesgo acotado `O15`.
-10. [lote-10-talento-noticias-pais-y-negocio-cero.md](./docs/knowledge-review/lote-10-talento-noticias-pais-y-negocio-cero.md) — Selección estructurada (*Schmidt & Hunter*), APIs públicas/LinkedIn, medios económicos por país y finanzas `0 -> 1`.
+10. [lote-10-talento-noticias-pais-y-negocio-cero.md](./docs/knowledge-review/lote-10-talento-noticias-pais-y-negocio-cero.md) — Selección estructurada (*Schmidt & Hunter*), APIs públicas/LinkedIn, impuestos/leyes (TRIBU-CR/SAT/ARCA/etc.), medios por país y finanzas `0 -> 1`.
 11. [guia-maestra-conocimiento-y-cierre-p0.md](./docs/knowledge-review/guia-maestra-conocimiento-y-cierre-p0.md) — Síntesis operativa y matriz `KT01`–`KT12`.
 
 ```text
@@ -262,9 +258,9 @@ closeloop/
     sales/                          # Diagnóstico de closing, estrategia y embudos de clientes
     strategy/                       # Innovación en nichos ODI + Blue Ocean ERRC
     talent/                         # Búsqueda en bolsas/LinkedIn + ranking estructurado (recruiting.ts)
-    market/                         # Noticias económicas y fuentes oficiales por país (country-intelligence.ts)
+    market/                         # Noticias económicas, impuestos (TRIBU-CR/SAT/etc.) y leyes por país
     utils/                          # Helpers compartidos (seguridad URL/SSRF)
-  tests/                            # 15 suites TDD (55 pruebas automatizadas)
+  tests/                            # 15 suites TDD (56 pruebas automatizadas)
 ```
 
 </details>
@@ -275,6 +271,6 @@ closeloop/
 
 ```bash
 npm run typecheck   # Verifica tipos estrictos TypeScript
-npm test            # Compila y ejecuta las 55 pruebas automatizadas
+npm test            # Compila y ejecuta las 56 pruebas automatizadas
 npm run mcp:start   # Inicia el servidor MCP local por stdio
 ```

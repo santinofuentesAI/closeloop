@@ -30,6 +30,13 @@ export interface CountryMarketSourceCatalog {
     domain: string;
     role: string;
   }>;
+  tax_and_legal_portals: Array<{
+    name: string;
+    domain: string;
+    url: string;
+    covers: string[];
+  }>;
+  startup_compliance_steps: string[];
   local_payment_methods: string[];
   local_trust_and_compliance_notes: string[];
 }
@@ -50,6 +57,42 @@ export const COUNTRY_MARKET_SOURCES: Record<SupportedCountryCode, CountryMarketS
       { name: "BCCR (Banco Central de Costa Rica)", domain: "bccr.fi.cr", role: "Tipo de cambio, tasas e indicadores macroeconómicos" },
       { name: "MEIC", domain: "meic.go.cr", role: "Regulación PYME, promociones, precios y protección al consumidor" },
       { name: "OIJ", domain: "oij.poder-judicial.go.cr", role: "Alertas de estafas digitales y delitos informáticos" },
+    ],
+    tax_and_legal_portals: [
+      {
+        name: "TRIBU-CR / Oficina Virtual (Ministerio de Hacienda)",
+        domain: "ovitribucr.hacienda.go.cr",
+        url: "https://ovitribucr.hacienda.go.cr/",
+        covers: [
+          "Inscripción/actualización tributaria y actividad económica (CIIU)",
+          "Tico Factura / Facturación Electrónica (credenciales y llave criptográfica .p12)",
+          "Declaraciones de IVA, Renta y buzón oficial de notificaciones",
+        ],
+      },
+      {
+        name: "Ministerio de Hacienda Costa Rica",
+        domain: "hacienda.go.cr",
+        url: "https://www.hacienda.go.cr/",
+        covers: ["Resoluciones tributarias vigentes", "Versiones de comprobantes electrónicos", "Calendario tributario"],
+      },
+      {
+        name: "SCIJ / Procuraduría General de la República (Leyes CR)",
+        domain: "pgrweb.go.cr",
+        url: "https://www.pgrweb.go.cr/scij/",
+        covers: ["Leyes oficiales, reglamentos y decretos por actividad económica (Ley 9635 IVA/Renta, Ley 7472 Consumidor, Ley 8968 Datos)"],
+      },
+      {
+        name: "CCSS (Caja Costarricense de Seguro Social)",
+        domain: "ccss.sa.cr",
+        url: "https://www.ccss.sa.cr/",
+        covers: ["Inscripción como trabajador independiente o patrono en SICERE", "Cargas sociales antes de contratar personal"],
+      },
+    ],
+    startup_compliance_steps: [
+      "Verificar dominio oficial '.hacienda.go.cr' antes de entrar a TRIBU-CR (ovitribucr.hacienda.go.cr) para evitar phishing.",
+      "Definir código CIIU / actividad económica en TRIBU-CR y activar Facturación Electrónica (Tico Factura o software autorizado + llave .p12).",
+      "Confirmar inscripción en CCSS (trabajador independiente o patrono) y póliza de Riesgos del Trabajo (INS) si contratas personal.",
+      "Tramitar Patente Municipal y Permiso Sanitario de Funcionamiento (Ministerio de Salud) si hay local físico, alimentos o salud.",
     ],
     local_payment_methods: ["SINPE_MOVIL", "TASA_CERO", "TARJETA", "TRANSFERENCIA_IBAN"],
     local_trust_and_compliance_notes: [
@@ -73,6 +116,31 @@ export const COUNTRY_MARKET_SOURCES: Record<SupportedCountryCode, CountryMarketS
       { name: "PROFECO", domain: "profeco.gob.mx", role: "Normas de publicidad veraz, precios totales y garantías" },
       { name: "Banxico", domain: "banxico.org.mx", role: "Tasas, CoDi/SPEI e inflación" },
     ],
+    tax_and_legal_portals: [
+      {
+        name: "SAT (Servicio de Administración Tributaria)",
+        domain: "sat.gob.mx",
+        url: "https://www.sat.gob.mx/",
+        covers: ["RFC, e.firma y Buzón Tributario", "Facturación Electrónica CFDI 4.0", "Regímenes RESICO / Actividad Empresarial / Personas Morales"],
+      },
+      {
+        name: "Diario Oficial de la Federación (DOF)",
+        domain: "dof.gob.mx",
+        url: "https://www.dof.gob.mx/",
+        covers: ["Resolución Miscelánea Fiscal", "NOMs sectoriales y reformas legales"],
+      },
+      {
+        name: "IMSS Escritorio Virtual",
+        domain: "imss.gob.mx",
+        url: "https://www.imss.gob.mx/",
+        covers: ["Registro patronal y altas de personal"],
+      },
+    ],
+    startup_compliance_steps: [
+      "Obtener RFC, e.firma y activar Buzón Tributario en sat.gob.mx antes de emitir el primer cobro formal.",
+      "Evaluar con contador régimen fiscal adecuado (p. ej. RESICO vs Régimen General / SAS) y configurar emisión de CFDI 4.0.",
+      "Publicar Aviso de Privacidad (LFPDPPP / INAI) y precios totales con IVA incluido conforme a PROFECO.",
+    ],
     local_payment_methods: ["MSI", "SPEI", "OXXO_PAY", "MERCADO_PAGO", "TARJETA"],
     local_trust_and_compliance_notes: [
       "PROFECO exige precios totales con impuestos incluidos y términos claros en promociones/MSI.",
@@ -94,6 +162,24 @@ export const COUNTRY_MARKET_SOURCES: Record<SupportedCountryCode, CountryMarketS
       { name: "INDEC", domain: "indec.gob.ar", role: "IPC, salarios y consumo" },
       { name: "CAME", domain: "redcame.org.ar", role: "Indicadores reales de ventas minoristas PYME" },
     ],
+    tax_and_legal_portals: [
+      {
+        name: "ARCA (Agencia de Recaudación y Control Aduanero, ex AFIP)",
+        domain: "arca.gob.ar",
+        url: "https://www.arca.gob.ar/",
+        covers: ["CUIT y Clave Fiscal", "Monotributo o Responsable Inscripto (IVA/Ganancias)", "Facturación Electrónica"],
+      },
+      {
+        name: "Boletín Oficial de la República Argentina",
+        domain: "boletinoficial.gob.ar",
+        url: "https://www.boletinoficial.gob.ar/",
+        covers: ["Leyes, resoluciones generales y normativa laboral/comercial"],
+      },
+    ],
+    startup_compliance_steps: [
+      "Tramitar CUIT, Clave Fiscal y alta en Monotributo o Régimen General (IVA/Ganancias) en arca.gob.ar + Ingresos Brutos provinciales.",
+      "Habilitar punto de venta para Factura Electrónica y exhibir botón de arrepentimiento en ventas online (Defensa del Consumidor).",
+    ],
     local_payment_methods: ["MERCADO_PAGO", "CUOTAS_SIN_INTERES", "MODO", "TRANSFERENCIA_ALIAS"],
     local_trust_and_compliance_notes: [
       "Alta sensibilidad a financiación en cuotas y transparencia de precio final / recargos.",
@@ -114,6 +200,24 @@ export const COUNTRY_MARKET_SOURCES: Record<SupportedCountryCode, CountryMarketS
       { name: "INEC Panamá", domain: "inec.gob.pa", role: "Estadísticas económicas y censos" },
       { name: "ACODECO", domain: "acodeco.gob.pa", role: "Protección al consumidor y verificación de publicidad" },
     ],
+    tax_and_legal_portals: [
+      {
+        name: "DGI — e-Tax 2.0 (Ministerio de Economía y Finanzas)",
+        domain: "dgi.mef.gob.pa",
+        url: "https://dgi.mef.gob.pa/",
+        covers: ["RUC / NIT", "Facturación Electrónica (SFEP)", "ITBMS y Declaración de Renta"],
+      },
+      {
+        name: "PanamáEmprende (MICI)",
+        domain: "panamaemprende.gob.pa",
+        url: "https://www.panamaemprende.gob.pa/",
+        covers: ["Aviso de Operación comercial", "Requisitos sectoriales de apertura"],
+      },
+    ],
+    startup_compliance_steps: [
+      "Generar Aviso de Operación en panamaemprende.gob.pa e inscribir RUC en DGI (e-Tax 2.0, dgi.mef.gob.pa).",
+      "Configurar Facturación Electrónica (SFEP o PAC autorizado) y verificar obligación de ITBMS según umbral anual.",
+    ],
     local_payment_methods: ["YAPPY", "ACH", "TARJETA_CLAVE", "VISA_MASTERCARD"],
     local_trust_and_compliance_notes: [
       "Precios en USD; habilitar Yappy y preparar información ROPO (ubicación exacta y stock para visita física).",
@@ -132,6 +236,24 @@ export const COUNTRY_MARKET_SOURCES: Record<SupportedCountryCode, CountryMarketS
     official_stats_and_regulators: [
       { name: "DANE", domain: "dane.gov.co", role: "IPC, empleo y estadísticas sectoriales" },
       { name: "SIC (Superintendencia de Industria y Comercio)", domain: "sic.gov.co", role: "Protección al consumidor, datos personales y publicidad" },
+    ],
+    tax_and_legal_portals: [
+      {
+        name: "DIAN (Dirección de Impuestos y Aduanas Nacionales)",
+        domain: "dian.gov.co",
+        url: "https://www.dian.gov.co/",
+        covers: ["RUT", "Facturación Electrónica UBL", "IVA, Retefuente y Renta"],
+      },
+      {
+        name: "RUES / Confecámaras",
+        domain: "rues.org.co",
+        url: "https://www.rues.org.co/",
+        covers: ["Matrícula Mercantil y Registro Único Empresarial"],
+      },
+    ],
+    startup_compliance_steps: [
+      "Inscribir RUT en dian.gov.co y Matrícula Mercantil en Cámara de Comercio / RUES.",
+      "Habilitar Facturación Electrónica DIAN y política de tratamiento de datos (Ley 1581 / SIC).",
     ],
     local_payment_methods: ["NEQUI", "PSE", "DAVIPLATA", "TARJETA", "CONTRAENTREGA"],
     local_trust_and_compliance_notes: [
@@ -153,6 +275,24 @@ export const COUNTRY_MARKET_SOURCES: Record<SupportedCountryCode, CountryMarketS
       { name: "INE Chile", domain: "ine.gob.cl", role: "Estadísticas económicas y laborales" },
       { name: "SERNAC", domain: "sernac.cl", role: "Protección al consumidor, garantías y comercio electrónico" },
     ],
+    tax_and_legal_portals: [
+      {
+        name: "SII (Servicio de Impuestos Internos)",
+        domain: "sii.cl",
+        url: "https://www.sii.cl/",
+        covers: ["Inicio de Actividades y RUT", "DTE (Boleta / Factura Electrónica)", "F29 IVA mensual y Renta"],
+      },
+      {
+        name: "Ley Chile (Biblioteca del Congreso Nacional)",
+        domain: "bcn.cl",
+        url: "https://www.bcn.cl/leychile/",
+        covers: ["Leyes tributarias, laborales y Ley del Consumidor vigentes"],
+      },
+    ],
+    startup_compliance_steps: [
+      "Realizar Inicio de Actividades y habilitación de Boleta/Factura Electrónica (DTE) en sii.cl.",
+      "Tramitar Patente Municipal y cumplir exigencias SERNAC sobre precio final y derecho a retracto.",
+    ],
     local_payment_methods: ["WEBPAY_TRANSBANK", "MACH", "CUOTAS_SIN_INTERES", "TRANSFERENCIA"],
     local_trust_and_compliance_notes: [
       "SERNAC fiscaliza fuertemente precios finales, derecho a retracto y stock real en ofertas online.",
@@ -172,6 +312,24 @@ export const COUNTRY_MARKET_SOURCES: Record<SupportedCountryCode, CountryMarketS
       { name: "INE España", domain: "ine.es", role: "Estadísticas oficiales y demografía" },
       { name: "AEPD", domain: "aepd.es", role: "Cumplimiento RGPD / cookies / consentimiento" },
     ],
+    tax_and_legal_portals: [
+      {
+        name: "AEAT (Agencia Estatal de Administración Tributaria)",
+        domain: "agenciatributaria.es",
+        url: "https://sede.agenciatributaria.gob.es/",
+        covers: ["Alta censal (Modelo 036/037)", "IVA (Modelo 303), IRPF/Sociedades", "Certificado digital y Verifactu"],
+      },
+      {
+        name: "BOE (Boletín Oficial del Estado)",
+        domain: "boe.es",
+        url: "https://www.boe.es/",
+        covers: ["Legislación mercantil, fiscal, laboral y LSSI-CE / RGPD"],
+      },
+    ],
+    startup_compliance_steps: [
+      "Presentar alta censal en AEAT (Modelo 036/037) y alta en Seguridad Social (RETA si autónomo o régimen societario).",
+      "Publicar Aviso Legal (LSSI-CE), Política de Privacidad y banner de cookies conforme a RGPD / AEPD.",
+    ],
     local_payment_methods: ["BIZUM", "TARJETA_SEPA", "KLARNA_PLAZOS"],
     local_trust_and_compliance_notes: [
       "RGPD y EU AI Act Art. 50 exigen opt-in explícito, política de privacidad clara y transparencia en contenido sintético.",
@@ -190,6 +348,24 @@ export const COUNTRY_MARKET_SOURCES: Record<SupportedCountryCode, CountryMarketS
     official_stats_and_regulators: [
       { name: "U.S. Bureau of Labor Statistics (BLS)", domain: "bls.gov", role: "Wages, employment, and CPI" },
       { name: "FTC", domain: "ftc.gov", role: "Truth in advertising, AI testimonials, and endorsements" },
+    ],
+    tax_and_legal_portals: [
+      {
+        name: "IRS (Internal Revenue Service)",
+        domain: "irs.gov",
+        url: "https://www.irs.gov/",
+        covers: ["EIN application", "Federal corporate/LLC tax filings", "1099 / W-2 payroll obligations"],
+      },
+      {
+        name: "SBA (Small Business Administration)",
+        domain: "sba.gov",
+        url: "https://www.sba.gov/",
+        covers: ["Federal & state business licenses/permits", "Startup compliance checklists"],
+      },
+    ],
+    startup_compliance_steps: [
+      "Form entity (LLC/Corp) at the state Secretary of State, obtain free EIN at irs.gov, and verify state sales tax nexus.",
+      "Verify state/local licenses via sba.gov and enforce FTC ad/endorsement rules + CAN-SPAM / TCPA consent.",
     ],
     local_payment_methods: ["CREDIT_CARD", "APPLE_PAY", "ACH", "BNPL"],
     local_trust_and_compliance_notes: [
@@ -510,5 +686,319 @@ export async function fetchCountryMarketNews(
     recommended_search_queries: recommendedQueries,
     source,
     fragment,
+  };
+}
+
+export interface LookupCountryTaxAndLawsInput {
+  workspaceId: string;
+  businessId: string | null;
+  actor: string;
+  country: SupportedCountryCode;
+  businessNiche: string;
+  topic?: string | null;
+  fetchLive?: boolean;
+  targetPortalUrl?: string | null;
+  limit?: number;
+  fetchImpl?: typeof fetch;
+}
+
+export interface OfficialPortalSnapshot {
+  portal_url: string;
+  http_status: number | null;
+  access_status: "ok" | "auth_required" | "provider_unavailable";
+  title_sanitized: string | null;
+  headings_sanitized: string[];
+  missing_reason: string | null;
+}
+
+export interface CountryTaxAndLawsResult {
+  status: "ok" | "invalid_input" | "partial" | "auth_required" | "provider_unavailable";
+  missing_reason: string;
+  country_code: SupportedCountryCode;
+  country_name: string;
+  business_niche: string;
+  tax_and_legal_portals: CountryMarketSourceCatalog["tax_and_legal_portals"];
+  startup_compliance_steps: string[];
+  niche_specific_checks: string[];
+  official_site_search_queries: string[];
+  portal_snapshot: OfficialPortalSnapshot | null;
+  official_news_items: ParsedNewsItem[];
+  source: KnowledgeSource | null;
+  legal_and_tax_disclaimer: string;
+}
+
+function buildNicheSpecificRegulatoryChecks(
+  countryName: string,
+  nicheRaw: string,
+): string[] {
+  const niche = nicheRaw.toLowerCase();
+  const checks: string[] = [];
+
+  if (/(salud|cl[ií]nica|dental|odont|m[eé]dic|est[eé]tica|farmac|health|clinic)/.test(niche)) {
+    checks.push(
+      `Nicho salud en ${countryName}: verificar habilitación/permiso sanitario del Ministerio de Salud/COFEPRIS/ANMAT/INVIMA y colegiatura profesional antes de pautar publicidad médica.`,
+    );
+  }
+  if (/(aliment|restaurante|caf[eé]|panader|comida|food|bakery)/.test(niche)) {
+    checks.push(
+      `Nicho alimentos en ${countryName}: confirmar registro sanitario, carné/certificado de manipulación de alimentos, patente comercial y etiquetado nutricional si aplica.`,
+    );
+  }
+  if (/(ecommerce|tienda|venta|retail|producto|shop|online)/.test(niche)) {
+    checks.push(
+      `Comercio / e-commerce en ${countryName}: publicar precios finales con impuestos incluidos, políticas de garantía/retracto, comprobante electrónico y aviso de privacidad/datos personales.`,
+    );
+  }
+  if (/(solar|construc|ingenier|inmobili|taller|auto|hogar)/.test(niche)) {
+    checks.push(
+      `Servicios técnicos / construcción en ${countryName}: validar permisos municipales, seguros de responsabilidad civil / riesgos del trabajo y contratos escritos con alcance claro.`,
+    );
+  }
+  if (/(saas|software|agencia|consult|marketing|educaci[oó]n|coaching|b2b)/.test(niche)) {
+    checks.push(
+      `Servicios profesionales / digitales en ${countryName}: verificar código CIIU/actividad económica correcto, retenciones por servicios profesionales/B2B y facturación local vs exportación de servicios.`,
+    );
+  }
+  if (checks.length === 0) {
+    checks.push(
+      `Validar el código de actividad económica (CIIU/giro) exacto para "${nicheRaw}" en el portal tributario oficial de ${countryName} y consultar permisos municipales locales.`,
+    );
+  }
+  return checks;
+}
+
+/**
+ * Looks up official country tax portals (e.g. TRIBU-CR Hacienda in CR, SAT in MX, ARCA in AR, DGI in PA,
+ * DIAN in CO, SII in CL, AEAT in ES, IRS in US), curated legal gazettes, niche-specific compliance checks,
+ * and optional live inspection of official portals/feeds with strict SSRF & G12 guards.
+ */
+export async function lookupCountryTaxAndLaws(
+  store: MarketingStore | null,
+  input: LookupCountryTaxAndLawsInput,
+): Promise<CountryTaxAndLawsResult> {
+  const catalog = COUNTRY_MARKET_SOURCES[input.country];
+  const disclaimer =
+    "Orientación informativa basada en portales oficiales y leyes públicas (G02/G04): no sustituye asesoría contable (CPA) ni legal profesional. Verifica siempre tasas y plazos vigentes con un profesional habilitado en el país.";
+
+  const niche = input.businessNiche.trim();
+  if (!catalog || !niche) {
+    return {
+      status: "invalid_input",
+      missing_reason: "Se requiere country soportado y businessNiche no vacío.",
+      country_code: input.country,
+      country_name: catalog?.country_name ?? input.country,
+      business_niche: input.businessNiche,
+      tax_and_legal_portals: catalog?.tax_and_legal_portals ?? [],
+      startup_compliance_steps: catalog?.startup_compliance_steps ?? [],
+      niche_specific_checks: [],
+      official_site_search_queries: [],
+      portal_snapshot: null,
+      official_news_items: [],
+      source: null,
+      legal_and_tax_disclaimer: disclaimer,
+    };
+  }
+
+  const topicSuffix = input.topic?.trim() ? input.topic.trim() : `${niche} impuestos facturacion`;
+  const officialQueries = catalog.tax_and_legal_portals.map(
+    (p) => `site:${p.domain} ${topicSuffix}`,
+  );
+  const nicheChecks = buildNicheSpecificRegulatoryChecks(catalog.country_name, niche);
+
+  const primaryPortal = catalog.tax_and_legal_portals[0];
+  let portalUrl = primaryPortal?.url ?? "";
+  if (input.targetPortalUrl && input.targetPortalUrl.trim()) {
+    try {
+      portalUrl = parsePublicHttpUrl(input.targetPortalUrl.trim()).toString();
+    } catch (err) {
+      return {
+        status: "invalid_input",
+        missing_reason: `targetPortalUrl inválida o bloqueada por SSRF: ${err instanceof Error ? err.message : "unknown"}`,
+        country_code: catalog.country_code,
+        country_name: catalog.country_name,
+        business_niche: niche,
+        tax_and_legal_portals: catalog.tax_and_legal_portals,
+        startup_compliance_steps: catalog.startup_compliance_steps,
+        niche_specific_checks: nicheChecks,
+        official_site_search_queries: officialQueries,
+        portal_snapshot: null,
+        official_news_items: [],
+        source: null,
+        legal_and_tax_disclaimer: disclaimer,
+      };
+    }
+  }
+
+  if (!input.fetchLive) {
+    return {
+      status: "ok",
+      missing_reason: "",
+      country_code: catalog.country_code,
+      country_name: catalog.country_name,
+      business_niche: niche,
+      tax_and_legal_portals: catalog.tax_and_legal_portals,
+      startup_compliance_steps: catalog.startup_compliance_steps,
+      niche_specific_checks: nicheChecks,
+      official_site_search_queries: officialQueries,
+      portal_snapshot: null,
+      official_news_items: [],
+      source: null,
+      legal_and_tax_disclaimer: disclaimer,
+    };
+  }
+
+  const fetchFn = input.fetchImpl ?? fetch;
+  let portalSnapshot: OfficialPortalSnapshot | null = null;
+  if (portalUrl) {
+    try {
+      const portalRes = await fetchFn(portalUrl, {
+        method: "GET",
+        headers: { "User-Agent": "CloseLoop/1.0" },
+        signal: AbortSignal.timeout(10000),
+      });
+      if (portalRes.status === 401 || portalRes.status === 403) {
+        portalSnapshot = {
+          portal_url: portalUrl,
+          http_status: portalRes.status,
+          access_status: "auth_required",
+          title_sanitized: null,
+          headings_sanitized: [],
+          missing_reason: `El portal oficial devolvió HTTP ${portalRes.status} (requiere sesión/autenticación o acceso directo desde navegador del usuario; sin bypass G08).`,
+        };
+      } else if (!portalRes.ok) {
+        portalSnapshot = {
+          portal_url: portalUrl,
+          http_status: portalRes.status,
+          access_status: "provider_unavailable",
+          title_sanitized: null,
+          headings_sanitized: [],
+          missing_reason: `HTTP ${portalRes.status} al consultar ${portalUrl}.`,
+        };
+      } else {
+        const html = await portalRes.text();
+        const titleMatch = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+        const headings = [...html.matchAll(/<h[1-3][^>]*>([\s\S]*?)<\/h[1-3]>/gi)]
+          .map((m) => sanitizeUntrustedText(decodeXmlText(m[1] ?? "")))
+          .filter((h) => h.length > 0 && h !== "[UNTRUSTED_EXTERNAL_DATA] [/UNTRUSTED_EXTERNAL_DATA]")
+          .slice(0, 8);
+        portalSnapshot = {
+          portal_url: portalUrl,
+          http_status: portalRes.status,
+          access_status: "ok",
+          title_sanitized: titleMatch?.[1]
+            ? sanitizeUntrustedText(decodeXmlText(titleMatch[1]))
+            : null,
+          headings_sanitized: headings,
+          missing_reason: null,
+        };
+      }
+    } catch (err) {
+      portalSnapshot = {
+        portal_url: portalUrl,
+        http_status: null,
+        access_status: "provider_unavailable",
+        title_sanitized: null,
+        headings_sanitized: [],
+        missing_reason: `Error consultando portal oficial (${portalUrl}): ${err instanceof Error ? err.message : "unknown"}`,
+      };
+    }
+  }
+
+  // Also fetch official-domain news / regulatory notices via Google News RSS scoped to official domains
+  const limit = Math.min(20, Math.max(1, input.limit ?? 8));
+  const domainFilter = catalog.tax_and_legal_portals
+    .slice(0, 3)
+    .map((p) => `site:${p.domain}`)
+    .join(" OR ");
+  const { hl, gl, ceid } = catalog.google_news_params;
+  const rssQuery = `(${domainFilter}) ${topicSuffix}`;
+  const rssUrl = `https://news.google.com/rss/search?q=${encodeURIComponent(rssQuery)}&hl=${encodeURIComponent(hl)}&gl=${encodeURIComponent(gl)}&ceid=${encodeURIComponent(ceid)}`;
+
+  let rssItems: ParsedNewsItem[] = [];
+  try {
+    const rssRes = await fetchFn(rssUrl, {
+      method: "GET",
+      signal: AbortSignal.timeout(10000),
+    });
+    if (rssRes.ok) {
+      const xml = await rssRes.text();
+      rssItems = parseRssItems(xml, limit);
+    }
+  } catch {
+    rssItems = [];
+  }
+
+  let source: KnowledgeSource | null = null;
+  if (store && (portalSnapshot?.access_status === "ok" || rssItems.length > 0)) {
+    const ts = nowUtc();
+    const rawPayload = JSON.stringify({
+      country: catalog.country_code,
+      niche,
+      portal: portalSnapshot,
+      rssItems,
+    });
+    const hash = `sha256:${crypto.createHash("sha256").update(rawPayload).digest("hex")}`;
+    const existing = store.findKnowledgeSourceByHash(
+      input.workspaceId,
+      input.businessId,
+      hash,
+    );
+    if (existing) {
+      source = existing as KnowledgeSource;
+    } else {
+      const scope: KnowledgeSource["scope"] =
+        input.businessId !== null ? "business_private" : "public_reference";
+      source = store.saveEntity<KnowledgeSource>(
+        input.workspaceId,
+        input.businessId,
+        "O07_KnowledgeSource",
+        {
+          id: `src_tax_${crypto.randomUUID().slice(0, 12)}`,
+          workspace_id: input.workspaceId,
+          schema_version: "1.0",
+          created_at: ts,
+          updated_at: ts,
+          created_by: input.actor,
+          business_id: input.businessId,
+          scope,
+          kind: `country_tax_laws:${catalog.country_code}`,
+          title: sanitizeUntrustedText(`Impuestos y Leyes ${catalog.country_name}: ${niche}`),
+          author: catalog.country_code,
+          original_uri: portalUrl || rssUrl,
+          received_at: ts,
+          published_at: null,
+          content_hash: hash,
+          language: catalog.google_news_params.hl,
+          access_status: "accessible",
+          usage_scope: scope === "business_private" ? "business_research_only" : "public_reference",
+          raw_asset_id: null,
+        },
+      );
+    }
+  }
+
+  const finalStatus: CountryTaxAndLawsResult["status"] =
+    portalSnapshot?.access_status === "ok" || rssItems.length > 0
+      ? portalSnapshot?.access_status === "auth_required"
+        ? "partial"
+        : "ok"
+      : portalSnapshot?.access_status === "auth_required"
+        ? "auth_required"
+        : "provider_unavailable";
+
+  return {
+    status: finalStatus,
+    missing_reason: portalSnapshot?.missing_reason ?? "",
+    country_code: catalog.country_code,
+    country_name: catalog.country_name,
+    business_niche: niche,
+    tax_and_legal_portals: catalog.tax_and_legal_portals,
+    startup_compliance_steps: catalog.startup_compliance_steps,
+    niche_specific_checks: nicheChecks,
+    official_site_search_queries: officialQueries,
+    portal_snapshot: portalSnapshot,
+    official_news_items: rssItems,
+    source,
+    legal_and_tax_disclaimer: disclaimer,
   };
 }

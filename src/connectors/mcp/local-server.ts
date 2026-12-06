@@ -36,6 +36,7 @@ import {
   buildRecommendedMarketQueries,
   COUNTRY_MARKET_SOURCES,
   fetchCountryMarketNews,
+  lookupCountryTaxAndLaws,
   SupportedCountryCode,
 } from "../../market/country-intelligence.js";
 import { buildZeroToOneLaunchPlan } from "../../business/zero-to-one.js";
@@ -458,6 +459,27 @@ const MCP_TOOLS = [
         monthly_profit_goal_minor: { type: ["number", "null"] },
         first_hiring_roles: { type: "array", items: { type: "string" } },
         persist_business_and_offer: { type: "boolean" },
+      },
+    },
+  },
+  {
+    name: "market_country_tax_and_laws",
+    description:
+      "Consulta portales tributarios y legales oficiales por país (CR: TRIBU-CR / OVi Hacienda / SCIJ / CCSS; MX: SAT / DOF / IMSS; AR: ARCA / Boletín Oficial; PA: DGI e-Tax / PanamáEmprende; CO: DIAN / RUES; CL: SII / Ley Chile; ES: AEAT / BOE; US: IRS / SBA), devuelve obligaciones iniciales, chequeos por nicho (salud, alimentos, ecommerce, servicios, construcción) y opcionalmente inspecciona el portal público o avisos RSS oficiales con guardia SSRF y G12.",
+    inputSchema: {
+      type: "object",
+      required: ["country_code", "business_niche"],
+      properties: {
+        business_id: { type: ["string", "null"] },
+        country_code: {
+          type: "string",
+          enum: ["CR", "MX", "AR", "PA", "CO", "CL", "ES", "US"],
+        },
+        business_niche: { type: "string" },
+        topic: { type: ["string", "null"] },
+        fetch_live: { type: "boolean" },
+        target_portal_url: { type: ["string", "null"] },
+        limit: { type: "number" },
       },
     },
   },
@@ -1103,6 +1125,26 @@ export function createMcpHandler(
                 ? args.first_hiring_roles.map(String)
                 : undefined,
               persistBusinessAndOffer: Boolean(args.persist_business_and_offer ?? false),
+            });
+            return { jsonrpc: "2.0", id, result: textResult(res, res.status === "invalid_input") };
+          }
+
+          case "market_country_tax_and_laws": {
+            const res = await lookupCountryTaxAndLaws(store, {
+              workspaceId,
+              businessId:
+                typeof args.business_id === "string" && args.business_id.trim()
+                  ? args.business_id.trim()
+                  : null,
+              actor: "mcp:agent",
+              country: String(args.country_code ?? "CR") as SupportedCountryCode,
+              businessNiche: String(args.business_niche ?? ""),
+              topic: typeof args.topic === "string" ? args.topic : null,
+              fetchLive: Boolean(args.fetch_live ?? false),
+              targetPortalUrl:
+                typeof args.target_portal_url === "string" ? args.target_portal_url : null,
+              limit: typeof args.limit === "number" ? args.limit : 8,
+              fetchImpl: options.fetchImpl,
             });
             return { jsonrpc: "2.0", id, result: textResult(res, res.status === "invalid_input") };
           }

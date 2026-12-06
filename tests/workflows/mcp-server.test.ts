@@ -49,7 +49,8 @@ describe("Local Agent-Friendly MCP Server (stdio JSON-RPC handler)", () => {
     assert.ok(tools.some((t) => t.name === "talent_rank_candidates"));
     assert.ok(tools.some((t) => t.name === "market_country_news_intel"));
     assert.ok(tools.some((t) => t.name === "business_zero_to_one_plan"));
-    assert.equal(tools.length, 19);
+    assert.ok(tools.some((t) => t.name === "market_country_tax_and_laws"));
+    assert.equal(tools.length, 20);
 
     // Onboard business via MCP tool
     const onboardRes = await handle({
@@ -444,6 +445,33 @@ describe("Local Agent-Friendly MCP Server (stdio JSON-RPC handler)", () => {
     assert.equal(parsedLaunch.unit_economics.break_even_scenarios.units_for_monthly_profit_goal, 15);
     assert.equal(parsedLaunch.unit_economics.good_better_best_pricing_draft.status, "computed");
     assert.equal(parsedLaunch.unit_economics.good_better_best_pricing_draft.best_anchor_minor, 75000);
+
+    // Country tax and law portals lookup via MCP (TRIBU-CR for Costa Rica)
+    const taxRes = await handle({
+      jsonrpc: "2.0",
+      id: 19,
+      method: "tools/call",
+      params: {
+        name: "market_country_tax_and_laws",
+        arguments: {
+          business_id: "biz_mcp_1",
+          country_code: "CR",
+          business_niche: "Clinica dental privada",
+          fetch_live: false,
+        },
+      },
+    });
+    assert.equal((taxRes?.result as { isError?: boolean }).isError ?? false, false);
+    const parsedTax = JSON.parse(
+      (taxRes?.result as { content: Array<{ text: string }> }).content[0]?.text ?? ""
+    ) as {
+      status: string;
+      tax_and_legal_portals: Array<{ domain: string }>;
+      niche_specific_checks: string[];
+    };
+    assert.equal(parsedTax.status, "ok");
+    assert.ok(parsedTax.tax_and_legal_portals.some((p) => p.domain === "ovitribucr.hacienda.go.cr"));
+    assert.ok(parsedTax.niche_specific_checks.some((c) => c.includes("Ministerio de Salud")));
 
     store.close();
   });

@@ -58,6 +58,11 @@ export interface ZeroToOneLaunchPlanResult {
   business_name: string;
   country_context: CountryMarketSourceCatalog;
   unit_economics: UnitEconomicsSnapshot;
+  tax_and_legal_roadmap: {
+    official_portals: CountryMarketSourceCatalog["tax_and_legal_portals"];
+    startup_compliance_steps: string[];
+    cpa_and_legal_note: string;
+  };
   market_validation_checklist: string[];
   local_conversion_and_trust_stack: string[];
   early_hiring_roadmap: Array<{
@@ -115,6 +120,11 @@ export function buildZeroToOneLaunchPlan(
         },
         missing_reasons: ["Entrada inválida: se requiere businessName, niche y countryCode soportado."],
         viability_flag: "insufficient_financial_data",
+      },
+      tax_and_legal_roadmap: {
+        official_portals: [],
+        startup_compliance_steps: [],
+        cpa_and_legal_note: "Entrada inválida.",
       },
       market_validation_checklist: [],
       local_conversion_and_trust_stack: [],
@@ -315,6 +325,12 @@ export function buildZeroToOneLaunchPlan(
       missing_reasons: missingReasons,
       viability_flag: viabilityFlag,
     },
+    tax_and_legal_roadmap: {
+      official_portals: countryCatalog.tax_and_legal_portals,
+      startup_compliance_steps: countryCatalog.startup_compliance_steps,
+      cpa_and_legal_note:
+        "Usar `market_country_tax_and_laws` para revisar portales oficiales (ej. TRIBU-CR en CR, SAT en MX, ARCA en AR) y validar tasas/permisos con un CPA o abogado del país.",
+    },
     market_validation_checklist: [
       `Contrastar señales macro y sectoriales en ${countryCatalog.official_stats_and_regulators.map((s) => s.name).join(" y ")}.`,
       `Monitorear noticias recientes en ${countryCatalog.recommended_business_media.map((o) => o.name).join(", ")} para detectar cambios regulatorios o de consumo.`,
@@ -329,6 +345,7 @@ export function buildZeroToOneLaunchPlan(
     early_hiring_roadmap: earlyHiringRoadmap,
     week_1_to_4_sequence: week1To4,
     recommended_next_mcp_tools: [
+      "market_country_tax_and_laws",
       "market_country_news_intel",
       "niche_value_innovation",
       "brand_identity_audit",

@@ -24,3 +24,7 @@ description: Busca talento y ofertas en LinkedIn y bolsas de trabajo autorizadas
 
 ### 3. Montar un Negocio desde 0 (`business_zero_to_one_plan`)
 - Integra idea, país, oferta (`O03`), punto de equilibrio mensual (solo si existen costos fijos/variables verificados, nunca inventados), medios de pago locales, plan de primeras contrataciones y hoja de ruta Semana 1–4 conectada con `brand_identity_audit`, `seo_geo_audit`, `funnel_design_client` y `niche_value_innovation`.
+
+### 4. Consultar Impuestos, Portales Tributarios y Leyes del Nicho (`market_country_tax_and_laws`)
+- Consulta los portales oficiales del país (en Costa Rica: **TRIBU-CR / OVi Hacienda `ovitribucr.hacienda.go.cr`**, **Hacienda CR**, **SCIJ `pgrweb.go.cr/scij/`**, **CCSS** y **MEIC**; en México: **SAT / DOF / IMSS**; en Argentina: **ARCA / Boletín Oficial**; en Panamá: **DGI e-Tax / PanamáEmprende**; en Colombia: **DIAN / RUES**; en Chile: **SII / Ley Chile**; en España: **AEAT / BOE**; en EE. UU.: **IRS / SBA**).
+- Revisa requisitos regulatorios según el nicho (`salud`, `alimentos`, `ecommerce`, `construcción/solar`, `servicios digitales/B2B`) e inspecciona páginas/avisos públicos oficiales cuando `fetch_live` es `true`, advirtiendo siempre verificar tarifas y plazos finales con CPA/abogado (`G02`/`G04`).
