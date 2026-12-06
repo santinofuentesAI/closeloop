@@ -50,7 +50,8 @@ describe("Local Agent-Friendly MCP Server (stdio JSON-RPC handler)", () => {
     assert.ok(tools.some((t) => t.name === "market_country_news_intel"));
     assert.ok(tools.some((t) => t.name === "business_zero_to_one_plan"));
     assert.ok(tools.some((t) => t.name === "market_country_tax_and_laws"));
-    assert.equal(tools.length, 20);
+    assert.ok(tools.some((t) => t.name === "business_diagnose_stage_and_subagents"));
+    assert.equal(tools.length, 21);
 
     // Onboard business via MCP tool
     const onboardRes = await handle({
@@ -472,6 +473,30 @@ describe("Local Agent-Friendly MCP Server (stdio JSON-RPC handler)", () => {
     assert.equal(parsedTax.status, "ok");
     assert.ok(parsedTax.tax_and_legal_portals.some((p) => p.domain === "ovitribucr.hacienda.go.cr"));
     assert.ok(parsedTax.niche_specific_checks.some((c) => c.includes("Ministerio de Salud")));
+
+    // Business lifecycle stage diagnosis + ready-to-use subagents via MCP
+    const stageRes = await handle({
+      jsonrpc: "2.0",
+      id: 20,
+      method: "tools/call",
+      params: {
+        name: "business_diagnose_stage_and_subagents",
+        arguments: {
+          business_id: "biz_mcp_1",
+        },
+      },
+    });
+    assert.equal((stageRes?.result as { isError?: boolean }).isError ?? false, false);
+    const parsedStage = JSON.parse(
+      (stageRes?.result as { content: Array<{ text: string }> }).content[0]?.text ?? ""
+    ) as {
+      current_stage: { stage_id: string; confidence: string };
+      stage_roadmap: Array<{ stage_id: string }>;
+      ready_to_use_subagents: Array<{ subagent_id: string }>;
+    };
+    assert.equal(parsedStage.current_stage.confidence, "verified_from_sqlite");
+    assert.equal(parsedStage.stage_roadmap.length, 6);
+    assert.equal(parsedStage.ready_to_use_subagents.length, 7);
 
     store.close();
   });

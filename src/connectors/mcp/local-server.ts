@@ -40,6 +40,7 @@ import {
   SupportedCountryCode,
 } from "../../market/country-intelligence.js";
 import { buildZeroToOneLaunchPlan } from "../../business/zero-to-one.js";
+import { diagnoseBusinessStageAndRouting } from "../../business/stage-diagnosis.js";
 
 export interface JsonRpcRequest {
   jsonrpc: "2.0";
@@ -480,6 +481,28 @@ const MCP_TOOLS = [
         fetch_live: { type: "boolean" },
         target_portal_url: { type: ["string", "null"] },
         limit: { type: "number" },
+      },
+    },
+  },
+  {
+    name: "business_diagnose_stage_and_subagents",
+    description:
+      "Diagnostica automáticamente en qué fase está el negocio (Etapa 0..5) leyendo SQLite real (o señales auto-reportadas), recomienda exactamente qué herramientas MCP usar ahora y entrega 7 subagentes especialistas listos con prompt ya rellenado.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        business_id: { type: ["string", "null"] },
+        business_name: { type: "string" },
+        niche: { type: "string" },
+        country_code: {
+          type: "string",
+          enum: ["CR", "MX", "AR", "PA", "CO", "CL", "ES", "US"],
+        },
+        has_legal_tax_setup: { type: ["boolean", "null"] },
+        has_brand_and_web: { type: ["boolean", "null"] },
+        has_active_traffic_or_leads: { type: ["boolean", "null"] },
+        has_verified_sales: { type: ["boolean", "null"] },
+        team_capacity_saturated: { type: ["boolean", "null"] },
       },
     },
   },
@@ -1147,6 +1170,44 @@ export function createMcpHandler(
               fetchImpl: options.fetchImpl,
             });
             return { jsonrpc: "2.0", id, result: textResult(res, res.status === "invalid_input") };
+          }
+
+          case "business_diagnose_stage_and_subagents": {
+            const res = diagnoseBusinessStageAndRouting(store, {
+              workspaceId,
+              businessId:
+                typeof args.business_id === "string" && args.business_id.trim()
+                  ? args.business_id.trim()
+                  : null,
+              businessName:
+                typeof args.business_name === "string" ? args.business_name : undefined,
+              niche: typeof args.niche === "string" ? args.niche : undefined,
+              countryCode:
+                typeof args.country_code === "string"
+                  ? (args.country_code as SupportedCountryCode)
+                  : undefined,
+              hasLegalTaxSetup:
+                typeof args.has_legal_tax_setup === "boolean"
+                  ? args.has_legal_tax_setup
+                  : undefined,
+              hasBrandAndWeb:
+                typeof args.has_brand_and_web === "boolean"
+                  ? args.has_brand_and_web
+                  : undefined,
+              hasActiveTrafficOrLeads:
+                typeof args.has_active_traffic_or_leads === "boolean"
+                  ? args.has_active_traffic_or_leads
+                  : undefined,
+              hasVerifiedSales:
+                typeof args.has_verified_sales === "boolean"
+                  ? args.has_verified_sales
+                  : undefined,
+              teamCapacitySaturated:
+                typeof args.team_capacity_saturated === "boolean"
+                  ? args.team_capacity_saturated
+                  : undefined,
+            });
+            return { jsonrpc: "2.0", id, result: textResult(res) };
           }
 
           default:
