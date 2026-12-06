@@ -192,6 +192,34 @@ describe("Local Agent-Friendly MCP Server (stdio JSON-RPC handler)", () => {
     assert.equal(parsedBrand.status, "ok");
     assert.equal(parsedBrand.score, 100);
 
+    // Anti-AI-Slop audit check via brand_identity_audit with html_content
+    const slopBrandRes = await handle({
+      jsonrpc: "2.0",
+      id: 18,
+      method: "tools/call",
+      params: {
+        name: "brand_identity_audit",
+        arguments: {
+          business_id: "biz_mcp_1",
+          brand_name: "Tienda CR",
+          niche: "local_home_auto",
+          palette_hexes: ["#FFFFFF", "#0F172A", "#F97316"],
+          fonts: ["Plus Jakarta Sans"],
+          has_vector_svg: true,
+          works_in_monochrome: true,
+          legible_at_32px: true,
+          has_icon_mark_avatar: true,
+          html_content:
+            `<span class="uppercase tracking-widest">NEXT GEN</span><h1>Potencia tu negocio al siguiente nivel ✨🚀</h1>`,
+        },
+      },
+    });
+    const parsedSlopBrand = JSON.parse(
+      (slopBrandRes?.result as { content: Array<{ text: string }> }).content[0]?.text ?? ""
+    ) as { slop_audit: { evaluated: boolean; detected_signals: Array<{ code: string }> } };
+    assert.equal(parsedSlopBrand.slop_audit.evaluated, true);
+    assert.ok(parsedSlopBrand.slop_audit.detected_signals.length >= 2);
+
     // Diagnose closing pipeline and build growth strategy via MCP
     const closingRes = await handle({
       jsonrpc: "2.0",

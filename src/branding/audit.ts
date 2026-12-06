@@ -267,12 +267,29 @@ export interface AuditBrandIdentityInput {
   fonts?: string[];
   logo?: LogoAuditInput;
   websiteUrl?: string | null;
+  htmlContent?: string | null;
   fetchImpl?: typeof fetch;
+}
+
+export interface SlopSignalFinding {
+  severity: "critical" | "high" | "medium";
+  code: string;
+  tell: string;
+  evidence_excerpt: string;
+  fix: string;
+}
+
+export interface AntiSlopWebAuditResult {
+  evaluated: boolean;
+  anti_slop_score: number | null;
+  verdict: "clean_studio_grade" | "minor_ai_tells" | "heavy_ai_slop" | "not_evaluated";
+  detected_signals: SlopSignalFinding[];
+  missing_reason: string;
 }
 
 export interface BrandRecommendation {
   severity: "critical" | "high" | "medium" | "info";
-  pillar: "logo_engineering" | "color_wcag" | "distinctiveness_dba" | "niche_fit" | "web_brand_hygiene";
+  pillar: "logo_engineering" | "color_wcag" | "distinctiveness_dba" | "niche_fit" | "web_brand_hygiene" | "anti_ai_slop";
   code: string;
   message: string;
 }
@@ -302,6 +319,7 @@ export interface BrandIdentityAuditResult {
     detected_fonts: string[];
     detected_css_hexes: string[];
   } | null;
+  slop_audit?: AntiSlopWebAuditResult;
   recommendations: BrandRecommendation[];
   ready_to_use_palette_tokens?: {
     brand_bg_hex: string;
@@ -481,6 +499,167 @@ function extractWebBrandSignals(html: string, auditedUrl: string): NonNullable<B
 }
 
 /**
+ * Audits HTML/CSS markup and copy for common "AI slop" visual, structural, and verbal tells
+ * (floating ALL-CAPS eyebrows, purple glow orbs, gradient headline spans, 3-col identical cards,
+ * emoji UI bullets, placeholder residue, and hype clichés).
+ */
+export function auditAntiAiSlopWeb(htmlContent?: string | null): AntiSlopWebAuditResult {
+  if (!htmlContent || !htmlContent.trim()) {
+    return {
+      evaluated: false,
+      anti_slop_score: null,
+      verdict: "not_evaluated",
+      detected_signals: [],
+      missing_reason: "No se proporcionó html_content ni HTML público de website_url para auditar señales AI-slop (G04).",
+    };
+  }
+
+  const raw = htmlContent;
+  const plainText = raw
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, " ")
+    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, " ")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  const signals: SlopSignalFinding[] = [];
+  let slopScore = 100;
+
+  const pushSignal = (penalty: number, finding: SlopSignalFinding) => {
+    slopScore -= penalty;
+    signals.push(finding);
+  };
+
+  // 1. ALL-CAPS floating eyebrow tags above headings
+  const eyebrowMatch = raw.match(
+    /(?:uppercase[^"']{0,60}tracking-(?:wide|wider|widest)|text-xs[^"']{0,40}uppercase)[^>]*>[^<]{2,60}<\/(?:span|div|p)>\s*<h[1-3]\b/i,
+  );
+  if (eyebrowMatch) {
+    pushSignal(12, {
+      severity: "high",
+      code: "SLOP_ALL_CAPS_EYEBROW",
+      tell: "Etiqueta flotante en MAYÚSCULAS (eyebrow pill) encima del título principal.",
+      evidence_excerpt: sanitizeUntrustedText(eyebrowMatch[0].slice(0, 120)),
+      fix: "Elimina la etiqueta superior en mayúsculas y deja que el <h1> hable por sí mismo con tipografía y escala claras.",
+    });
+  }
+
+  // 2. Purple / indigo glowing radial gradient orbs
+  const purpleGlowMatch = raw.match(
+    /radial-gradient\([^)]*(?:purple|violet|indigo|fuchsia|#7c3aed|#8b5cf6|#a855f7|#6366f1)[^)]*\)|blur-(?:2xl|3xl)[^"']{0,40}(?:bg-purple|bg-indigo|bg-violet)/i,
+  );
+  if (purpleGlowMatch) {
+    pushSignal(15, {
+      severity: "high",
+      code: "SLOP_PURPLE_RADIAL_GLOW",
+      tell: "Mancha/orbe radial púrpura-índigo con blur genérico de plantilla IA.",
+      evidence_excerpt: sanitizeUntrustedText(purpleGlowMatch[0].slice(0, 120)),
+      fix: "Sustituye los halos púrpura por superficies planas coherentes con tu paleta 60-30-10 o fotografía/interfaz real del producto.",
+    });
+  }
+
+  // 3. Gradient-clipped headline words
+  const gradTextMatch = raw.match(
+    /<h[1-3]\b[^>]*>[\s\S]{0,160}bg-clip-text[\s\S]{0,80}text-transparent[\s\S]{0,80}<\/h[1-3]>/i,
+  );
+  if (gradTextMatch) {
+    pushSignal(10, {
+      severity: "medium",
+      code: "SLOP_GRADIENT_HEADLINE_TEXT",
+      tell: "Titular con palabra degradada (bg-clip-text text-transparent) típica de plantillas generadas.",
+      evidence_excerpt: sanitizeUntrustedText(gradTextMatch[0].slice(0, 120)),
+      fix: "Usa peso tipográfico, contraste limpio o escala editorial en un solo color accesible WCAG AA.",
+    });
+  }
+
+  // 4. Repeated 3-column card kit or card-in-card nesting
+  const has3ColCards =
+    /grid-cols-3/i.test(raw) && ((raw.match(/rounded-(?:lg|xl|2xl)[^"']*shadow/gi)?.length ?? 0) >= 3 || (raw.match(/class=["'][^"']*\bcard\b/gi)?.length ?? 0) >= 3);
+  const hasNestedCard = /<div[^>]*class=["'][^"']*\bcard\b[^"']*["'][^>]*>[\s\S]{0,400}<div[^>]*class=["'][^"']*\bcard\b/i.test(raw);
+  if (has3ColCards || hasNestedCard) {
+    pushSignal(15, {
+      severity: "high",
+      code: "SLOP_COOKIE_CUTTER_CARDS",
+      tell: hasNestedCard
+        ? "Contenedores anidados (card-in-card) innecesarios."
+        : "Grilla simétrica repetitiva de 3 tarjetas SaaS idénticas con sombra genérica.",
+      evidence_excerpt: hasNestedCard ? "card-in-card nesting" : "grid-cols-3 + >=3 shadowed cards",
+      fix: "Alterna ritmos de sección (layout asimétrico, texto editorial, tabla comparativa real o demo/foto a tamaño completo).",
+    });
+  }
+
+  // 5. Emojis used as UI icons / bullets
+  const emojiMatches = plainText.match(/[\u{1F680}\u{2728}\u{1F525}\u{1F4A1}\u{26A1}\u{1F3AF}\u{1F48E}]/gu);
+  if (emojiMatches && emojiMatches.length >= 2) {
+    pushSignal(12, {
+      severity: "high",
+      code: "SLOP_EMOJI_UI_ICONS",
+      tell: `Uso de emojis (${[...new Set(emojiMatches)].slice(0, 4).join(" ")}) en lugar de iconografía SVG consistente.`,
+      evidence_excerpt: sanitizeUntrustedText(emojiMatches.slice(0, 5).join(" ")),
+      fix: "Reemplaza los emojis decorativos por iconos SVG uniformes (stroke coherente) o elimínalos si no aportan significado.",
+    });
+  }
+
+  // 6. AI slop verbal buzzwords & cliché contrasts (EN / ES)
+  const slopCopyMatch = plainText.match(
+    /\b(?:unlock the power|supercharge your|game-changer|next-generation|best-in-class|in today's fast-paced world|tapestry|delve|potencia tu negocio|al siguiente nivel|en el mundo actual|de vanguardia)\b|(?:\b(?:it's not just|no es solo)\b[^.]{3,50},\s*(?:it's|es)\b)/i,
+  );
+  if (slopCopyMatch) {
+    pushSignal(14, {
+      severity: "high",
+      code: "SLOP_AI_COPY_CLICHES",
+      tell: "Copywriting genérico típico de LLM (clichés vacíos o contraste 'No es X, es Y').",
+      evidence_excerpt: sanitizeUntrustedText(slopCopyMatch[0].slice(0, 100)),
+      fix: "Sustituye adjetivos vacíos por hechos verificables concretos del negocio (precio, plazo, cobertura o mecanismo real).",
+    });
+  }
+
+  // 7. Template / placeholder residue
+  const residueMatch = plainText.match(
+    /lorem ipsum|\[company name\]|\[tu empresa\]|\{\{[a-z0-9_]+\}\}/i,
+  );
+  if (residueMatch) {
+    pushSignal(20, {
+      severity: "critical",
+      code: "SLOP_TEMPLATE_RESIDUE",
+      tell: "Residuo de plantilla sin rellenar (Lorem ipsum, placeholders o llaves {{token}}).",
+      evidence_excerpt: sanitizeUntrustedText(residueMatch[0]),
+      fix: "Reemplaza todo texto de relleno por información real del cliente o déjalo fuera antes de publicar.",
+    });
+  }
+
+  // 8. Unsourced cliché vanity stats
+  const vanityStatMatch = plainText.match(
+    /(?:^|\s)(?:99\.99%|10[,.]000\+\s*(?:teams|users|clientes|equipos)?|10x\s*(?:faster|m[aá]s r[aá]pido)|50[,.]000\+\s*(?:users|clientes|usuarios)?)(?=\s|[.,!?;]|$)/i,
+  );
+  if (vanityStatMatch && !/<cite\b|data-source=/i.test(raw)) {
+    pushSignal(12, {
+      severity: "high",
+      code: "SLOP_UNVERIFIED_VANITY_STAT",
+      tell: "Cifra de vanidad cliché sin fuente verificable (viola estética anti-slop y honestidad G02/G03).",
+      evidence_excerpt: sanitizeUntrustedText(vanityStatMatch[0]),
+      fix: "Usa exclusivamente métricas reales verificadas con fuente explícita o elimina las cifras inventadas.",
+    });
+  }
+
+  const finalSlopScore = Math.max(0, Math.min(100, slopScore));
+  const verdict: AntiSlopWebAuditResult["verdict"] =
+    finalSlopScore >= 85
+      ? "clean_studio_grade"
+      : finalSlopScore >= 60
+        ? "minor_ai_tells"
+        : "heavy_ai_slop";
+
+  return {
+    evaluated: true,
+    anti_slop_score: finalSlopScore,
+    verdict,
+    detected_signals: signals,
+    missing_reason: "",
+  };
+}
+
+/**
  * Audits brand visual identity (palette WCAG 2.1 contrast, logo SVG/scalability/monochrome,
  * niche benchmark fit, and optional live web hygiene) with strict G01/G04/G12 safeguards.
  */
@@ -533,9 +712,11 @@ export async function auditBrandIdentity(
   // 2. Logo audit
   const logoAudit = auditLogoSpec(input.logo);
 
-  // 3. Optional web brand hygiene inspection
+  // 3. Optional web brand hygiene inspection & Anti-AI-Slop HTML check
   let webBrandSignals: BrandIdentityAuditResult["web_brand_signals"] = null;
   let webFetchFailedReason: string | null = null;
+  let inspectedHtml: string | null =
+    input.htmlContent && input.htmlContent.trim() ? input.htmlContent : null;
   if (input.websiteUrl) {
     let targetUrl: URL;
     try {
@@ -572,6 +753,7 @@ export async function auditBrandIdentity(
       });
       if (res.ok) {
         const html = await res.text();
+        if (!inspectedHtml) inspectedHtml = html;
         webBrandSignals = extractWebBrandSignals(html, targetUrl.toString());
       } else {
         webFetchFailedReason = `HTTP ${res.status} al inspeccionar ${targetUrl.toString()}`;
@@ -731,6 +913,20 @@ export async function auditBrandIdentity(
     }
   }
 
+  const slopAudit = auditAntiAiSlopWeb(inspectedHtml);
+  if (slopAudit.evaluated && slopAudit.detected_signals.length > 0) {
+    const slopPenalty = Math.min(25, slopAudit.detected_signals.length * 6);
+    score -= slopPenalty;
+    for (const sig of slopAudit.detected_signals) {
+      recommendations.push({
+        severity: sig.severity,
+        pillar: "anti_ai_slop",
+        code: sig.code,
+        message: `${sig.tell} Corrección: ${sig.fix}`,
+      });
+    }
+  }
+
   recommendations.push({
     severity: "info",
     pillar: "distinctiveness_dba",
@@ -752,6 +948,7 @@ export async function auditBrandIdentity(
       valid_hexes: validHexes,
       logo_audit: logoAudit,
       web_brand_signals: webBrandSignals,
+      slop_audit_score: slopAudit.anti_slop_score,
     });
     const hash = `sha256:${crypto.createHash("sha256").update(snapshot).digest("hex")}`;
     const scope: KnowledgeSource["scope"] =
@@ -844,6 +1041,7 @@ export async function auditBrandIdentity(
     },
     logo_audit: logoAudit,
     web_brand_signals: webBrandSignals,
+    slop_audit: slopAudit,
     recommendations,
     ready_to_use_palette_tokens: {
       brand_bg_hex: "#FFFFFF",

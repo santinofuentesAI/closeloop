@@ -2,6 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { MarketingStore } from "../../src/workflows/store.js";
 import {
+  auditAntiAiSlopWeb,
   auditBrandIdentity,
   auditLogoSpec,
   calculateContrastRatio,
@@ -106,5 +107,44 @@ describe("Brand Identity, Logo Engineering, WCAG Contrast & Niche Benchmarks (Lo
     assert.equal(store.listEntities("ws_1", "biz_other", "O07_KnowledgeSource").length, 0);
 
     store.close();
+  });
+
+  it("detects AI slop patterns in HTML/CSS while grading clean studio pages high", () => {
+    const slopHtml = `
+      <div class="bg-slate-950" style="background: radial-gradient(circle, purple, #020617)">
+        <span class="text-xs uppercase tracking-widest">NEXT-GEN PLATFORM</span>
+        <h1>Potencia tu negocio con <span class="bg-clip-text text-transparent bg-gradient-to-r">IA</span></h1>
+        <p>Unlock the power of next-generation automation. No es solo software, es tu futuro. 99.99% uptime 🚀 ✨</p>
+        <div class="grid grid-cols-3">
+          <div class="rounded-xl shadow p-4">A</div>
+          <div class="rounded-xl shadow p-4">B</div>
+          <div class="rounded-xl shadow p-4">C</div>
+        </div>
+      </div>
+    `;
+    const bad = auditAntiAiSlopWeb(slopHtml);
+    assert.equal(bad.evaluated, true);
+    assert.equal(bad.verdict, "heavy_ai_slop");
+    assert.ok((bad.anti_slop_score ?? 100) < 60);
+    const badCodes = new Set(bad.detected_signals.map((s) => s.code));
+    assert.ok(badCodes.has("SLOP_ALL_CAPS_EYEBROW"));
+    assert.ok(badCodes.has("SLOP_PURPLE_RADIAL_GLOW"));
+    assert.ok(badCodes.has("SLOP_GRADIENT_HEADLINE_TEXT"));
+    assert.ok(badCodes.has("SLOP_COOKIE_CUTTER_CARDS"));
+    assert.ok(badCodes.has("SLOP_EMOJI_UI_ICONS"));
+    assert.ok(badCodes.has("SLOP_AI_COPY_CLICHES"));
+    assert.ok(badCodes.has("SLOP_UNVERIFIED_VANITY_STAT"));
+
+    const studioHtml = `
+      <main>
+        <h1>Odontología restaurativa sin dolor en Escazú</h1>
+        <p>Diagnóstico digital en 30 minutos con presupuesto cerrado por escrito antes de iniciar cualquier procedimiento.</p>
+      </main>
+    `;
+    const clean = auditAntiAiSlopWeb(studioHtml);
+    assert.equal(clean.evaluated, true);
+    assert.equal(clean.verdict, "clean_studio_grade");
+    assert.equal(clean.anti_slop_score, 100);
+    assert.equal(clean.detected_signals.length, 0);
   });
 });

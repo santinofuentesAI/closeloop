@@ -12,7 +12,7 @@
 
 [![Node.js 22+](https://img.shields.io/badge/Node.js-22%2B-059669?style=for-the-badge&logo=nodedotjs&logoColor=white)](https://nodejs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-Strict-10B981?style=for-the-badge&logo=typescript&logoColor=white)](./tsconfig.json)
-[![Tests](https://img.shields.io/badge/Tests-54%2F54%20Passing-10B981?style=for-the-badge)](#)
+[![Tests](https://img.shields.io/badge/Tests-55%2F55%20Passing-10B981?style=for-the-badge)](#)
 [![MCP Server](https://img.shields.io/badge/MCP%20Tools-19%20Ready-F59E0B?style=for-the-badge&logoColor=black)](#-conectar-closeloop-a-tu-asistente-de-ia-claude--cursor--antigravity)
 [![Zero Hype](https://img.shields.io/badge/Regla-Cero%20Humo%20G01--G16-022C22?style=for-the-badge)](./AGENTS.md)
 
@@ -98,7 +98,7 @@ npm run build
 npm test
 ```
 
-Si al final ves **`pass 54`** y **`fail 0`**, **¡listo! CloseLoop ya está instalado y verificado en tu equipo.**
+Si al final ves **`pass 55`** y **`fail 0`**, **¡listo! CloseLoop ya está instalado y verificado en tu equipo.**
 
 ### Paso 4 (Opcional) — Agrega tus llaves si quieres conectar servicios externos
 Por defecto no hace falta ninguna llave. Si más adelante quieres conectar herramientas externas, copia el archivo de ejemplo:
@@ -171,7 +171,7 @@ Agrega esto a la configuración MCP de tu cliente (cambiando `/RUTA/COMPLETA/A/c
 | **P2 — Meta Lectura y Políticas** | Compuerta `O05`/`O06`, Meta Graph `v26.0` solo-lectura (`/insights`, `/me/adaccounts`) + guía MCP oficial | **Código base + pruebas mockeadas listos** *(pendiente token real)* | `src/policies/check.ts`, `src/connectors/meta/read.ts`, `docs/connections/` |
 | **P3 — Investigación Social** | Conectores Apify (`IG`, `TT`, `FB`, `Meta Ad Library`) + oEmbed (`YT`/`TT`) con sanitización `G12` | **Código base + pruebas mockeadas listos** *(pendiente `APIFY_TOKEN`)* | `src/connectors/apify/research.ts`, `src/connectors/social/public-oembed.ts` |
 | **P4 — Producción Audio/Video** | ElevenLabs TTS/SFX (bloqueando `eleven_text_to_sound_v2`) + HyperFrames `9:16` con zonas seguras, contraste WCAG y política anti-watermark | **Base implementada y probada** *(pendiente `ELEVENLABS_API_KEY` y render MP4 live)* | `src/connectors/elevenlabs/audio.ts`, `src/media/hyperframes-spec.ts` |
-| **P5 — CRM, Embudos, Talento, Noticias País y Economía** | CRM nativo SQLite, HubSpot v3 opcional, motor `ET01`–`ET06`, auditores SEO/GEO y Branding/Logos, Closing SPIN, Embudos, ODI/ERRC, Búsqueda de Talento/LinkedIn, Noticias País RSS y servidor MCP `closeloop-mcp` | **Implementado y verificado** *(54/54 tests en 15 suites)* | `src/crm/`, `src/metrics/`, `src/seo/`, `src/branding/`, `src/sales/`, `src/strategy/`, `src/talent/`, `src/market/`, `src/connectors/mcp/` |
+| **P5 — CRM, Embudos, Talento, Noticias País y Economía** | CRM nativo SQLite, HubSpot v3 opcional, motor `ET01`–`ET06`, auditores SEO/GEO, Branding/Logos & **Anti-AI-Slop Web**, Closing SPIN, Embudos, ODI/ERRC, Búsqueda de Talento/LinkedIn, Noticias País RSS y servidor MCP `closeloop-mcp` | **Implementado y verificado** *(55/55 tests en 15 suites)* | `src/crm/`, `src/metrics/`, `src/seo/`, `src/branding/`, `src/sales/`, `src/strategy/`, `src/talent/`, `src/market/`, `src/connectors/mcp/` |
 | **P6–P8 — Escritura Meta y Piloto** | Escrituras acotadas en `PAUSED`, CAPI live (`ctwa_clid`/`lead_id`), piloto comercial real | **Planificado** | [plan-maestro-v1.md](./docs/plans/plan-maestro-v1.md) |
 
 </details>
@@ -194,7 +194,7 @@ Agrega esto a la configuración MCP de tu cliente (cambiando `/RUTA/COMPLETA/A/c
 | `meta_read_insights` | Lee insights de Meta Ads en modo **solo lectura** (`P2`) y calcula **`diagnostics_summary`** (`spend`, `clicks`, `CTR/CPC` combinados + recordatorio `G11`). |
 | `metrics_evaluate_economics` | Calcula CPQL, CAC, ROAS atribuido, contribución y retorno (`ET01`–`ET06`) con **`verdict_and_next_steps`** (salud económica y permisos de decisión por madurez). |
 | `seo_geo_audit` | Audita SEO técnico, AEO, GEO (`OAI-SearchBot`/Bing/Perplexity/AIO) y GBP; genera **`priority_action_plan`** ordenado por severidad con snippets listos de `robots.txt`/JSON-LD/UTM. |
-| `brand_identity_audit` | Audita contraste WCAG 2.1, SVG/monocromo/32px, DBAs y 8 nichos (`Lote 07`); entrega **tokens CSS accesibles listos para copiar** y checklist de avatar/monocromo. |
+| `brand_identity_audit` | Audita contraste WCAG 2.1, SVG/monocromo/32px, DBAs, 8 nichos (`Lote 07`) y **detector Anti-AI-Slop Web (`slop_audit` sobre HTML o URL)**; entrega **tokens CSS accesibles listos para copiar** y checklist de avatar/monocromo. |
 | `sales_diagnose_closing` | Mide Speed-to-Lead (`p50`/`p90`), tasas por etapa y cotizaciones estancadas; incluye **plantillas de rescate sin presión** para leads recibidos/cotizados. |
 | `growth_build_strategy` | Calcula CAC máximo de equilibrio, *Good-Better-Best*, closing SPIN, entregabilidad email y **plan de prioridades a 90 días** (`execution_priorities_90_days`). |
 | `funnel_design_client` | Diseña embudo de 5 etapas por arquetipo y entrega **`copy_and_tracking_spec`** (plantilla UTM, convención `source_ids` y SLA objetivo). |
@@ -204,7 +204,7 @@ Agrega esto a la configuración MCP de tu cliente (cambiando `/RUTA/COMPLETA/A/c
 </details>
 
 <details>
-<summary><strong>3. Las 12 Skills Internas para Agentes (<code>skills/</code>)</strong></summary>
+<summary><strong>3. Las 13 Skills Internas para Agentes (<code>skills/</code>)</strong></summary>
 
 | Skill | Especialidad |
 |---|---|
@@ -218,6 +218,7 @@ Agrega esto a la configuración MCP de tu cliente (cambiando `/RUTA/COMPLETA/A/c
 | [experiment-economics](./skills/experiment-economics/SKILL.md) | Fórmulas `ET01`–`ET06`, separación de atención vs negocio (`G11`) y causalidad (`G15`). |
 | [seo-aeo-geo-gbp](./skills/seo-aeo-geo-gbp/SKILL.md) | SEO técnico, AEO, GEO (`OAI-SearchBot`/Bing/IndexNow, KDD 2024), GBP y *Social Search*. |
 | [brand-identity-and-visual](./skills/brand-identity-and-visual/SKILL.md) | Logos (Rand/Haviv, monocromo, 16–40px, SVG), WCAG 2.1, DBAs y 8 nichos. |
+| [anti-ai-slop-web](./skills/anti-ai-slop-web/SKILL.md) | Diseño web/landings **anti-AI-slop** (ban list visual/copy, 2-pass art direction y gate `brand_identity_audit`). |
 | [closing-and-retention](./skills/closing-and-retention/SKILL.md) | Closing SPIN, Speed-to-Lead, cadencias 6–8 toques, *Good-Better-Best*, reseñas GBP y SPF/DKIM/DMARC. |
 | [talent-market-and-launch](./skills/talent-market-and-launch/SKILL.md) | Selección de talento (`Schmidt & Hunter` / LinkedIn + APIs públicas), noticias por país y lanzamiento `0 -> 1`. |
 
@@ -246,7 +247,7 @@ closeloop/
   package.json / tsconfig.json      # TypeScript ESM + test runner node:test
   .env.example / .gitignore         # Variables y exclusión estricta de private/, .env, *.sqlite
   docs/                             # Planes maestros, arquitectura MCP y lotes P0-01..P0-10
-  skills/                           # 12 skills versionadas para agentes
+  skills/                           # 13 skills versionadas para agentes
   src/
     contracts/                      # Contratos O01..O32 y primitivos comunes
     business/                       # Onboarding adaptable + planificador 0-a-1 (zero-to-one.ts)
@@ -257,13 +258,13 @@ closeloop/
     media/                          # Constructor HyperFrames con zona segura 9:16 y WCAG
     metrics/                        # Motor económico ET01..ET06
     seo/                            # Auditor técnico SEO/AEO/GEO/GBP (audit.ts)
-    branding/                       # Auditor de branding, logos SVG, WCAG 2.1 y nichos (audit.ts)
+    branding/                       # Auditor de branding, logos SVG, WCAG 2.1, Anti-AI-Slop y nichos
     sales/                          # Diagnóstico de closing, estrategia y embudos de clientes
     strategy/                       # Innovación en nichos ODI + Blue Ocean ERRC
     talent/                         # Búsqueda en bolsas/LinkedIn + ranking estructurado (recruiting.ts)
     market/                         # Noticias económicas y fuentes oficiales por país (country-intelligence.ts)
     utils/                          # Helpers compartidos (seguridad URL/SSRF)
-  tests/                            # 15 suites TDD (54 pruebas automatizadas)
+  tests/                            # 15 suites TDD (55 pruebas automatizadas)
 ```
 
 </details>
@@ -274,6 +275,6 @@ closeloop/
 
 ```bash
 npm run typecheck   # Verifica tipos estrictos TypeScript
-npm test            # Compila y ejecuta las 54 pruebas automatizadas
+npm test            # Compila y ejecuta las 55 pruebas automatizadas
 npm run mcp:start   # Inicia el servidor MCP local por stdio
 ```

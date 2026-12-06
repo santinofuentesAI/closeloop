@@ -20,6 +20,7 @@ Este repositorio (**CloseLoop**) implementa un sistema interno de captación, co
 - `skills/experiment-economics/SKILL.md`
 - `skills/seo-aeo-geo-gbp/SKILL.md`
 - `skills/brand-identity-and-visual/SKILL.md`
+- `skills/anti-ai-slop-web/SKILL.md`
 - `skills/closing-and-retention/SKILL.md`
 - `skills/talent-market-and-launch/SKILL.md`
 

@@ -236,6 +236,7 @@ const MCP_TOOLS = [
         legible_at_32px: { type: ["boolean", "null"] },
         has_icon_mark_avatar: { type: ["boolean", "null"] },
         website_url: { type: ["string", "null"] },
+        html_content: { type: ["string", "null"] },
       },
     },
   },
@@ -845,6 +846,7 @@ export function createMcpHandler(
                     : undefined,
               },
               websiteUrl: typeof args.website_url === "string" ? args.website_url : null,
+              htmlContent: typeof args.html_content === "string" ? args.html_content : null,
               fetchImpl: options.fetchImpl,
             });
             return { jsonrpc: "2.0", id, result: textResult(res, res.status === "invalid_input") };
