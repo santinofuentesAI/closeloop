@@ -14,6 +14,7 @@ import {
   ProhibitedClaimError,
   WatermarkPolicyError,
   LowContrastError,
+  WeakHookError,
 } from "../../src/media/hyperframes-spec.js";
 import { CreativeBrief, Lead, Sale } from "../../src/contracts/index.js";
 
@@ -186,6 +187,8 @@ describe("Optional HubSpot Adapter, ElevenLabs Audio & HyperFrames Safe-Zone Spe
         shareTrigger: "enviaselo_a_quien_cotiza_sin_precio",
         spokenKeyword: "implantes dentales San Jose",
         watermarkFreeVerified: true,
+        zeroSecondMotionVerified: true,
+        zeroSecondVisualAction: "Corte en movimiento abriendo caja + subtítulo ancla 0.3s",
       },
     });
     assert.equal(project.render_settings.engine, "hyperframes");
@@ -225,6 +228,47 @@ describe("Optional HubSpot Adapter, ElevenLabs Audio & HyperFrames Safe-Zone Spe
           captionColors: { textHex: "#E2E8F0", backgroundHex: "#FFFFFF" },
         }),
       LowContrastError
+    );
+
+    const viralityMeta = (project.render_settings as Record<string, Record<string, unknown>>)
+      .virality_plan;
+    assert.ok(viralityMeta);
+    assert.equal(viralityMeta.hook_window_seconds, 1.0);
+    assert.equal(viralityMeta.zero_second_motion_required, true);
+    assert.equal(
+      viralityMeta.zero_second_visual_action,
+      "Corte en movimiento abriendo caja + subtítulo ancla 0.3s"
+    );
+    assert.equal(viralityMeta.pattern_interrupt_cadence_seconds, 2.5);
+
+    assert.throws(
+      () =>
+        buildHyperFramesProject({
+          brief,
+          actor: "agent:media",
+          script: "Hola chicos, bienvenidos a otro video sobre implantes.",
+          captionPlacement: { x: 60, y: 1100, width: 870, height: 180 },
+          assetIds: ["asset_audio_1"],
+        }),
+      WeakHookError
+    );
+
+    assert.throws(
+      () =>
+        buildHyperFramesProject({
+          brief,
+          actor: "agent:media",
+          script: "Conoce el precio real antes de agendar.",
+          captionPlacement: { x: 60, y: 1100, width: 870, height: 180 },
+          assetIds: ["asset_audio_1"],
+          viralityPlan: {
+            targetPlatform: "tiktok",
+            arousalDriver: "practical_value",
+            shareTrigger: "enviaselo_a_tu_socio",
+            zeroSecondMotionVerified: false,
+          },
+        }),
+      WeakHookError
     );
   });
 });

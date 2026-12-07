@@ -30,6 +30,16 @@ export class LowContrastError extends Error {
   }
 }
 
+export class WeakHookError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "WeakHookError";
+  }
+}
+
+const GENERIC_SLOW_INTRO_REGEX =
+  /^\s*(?:hola\s+(?:chicos|todos|amigos|gente|a\s+todos)|bienvenidos\s+a|hello\s+guys|welcome\s+back)\b/i;
+
 /**
  * Universal 9:16 (1080x1920) safe-zone box derived in Lote 02 (MC-31)
  * for Instagram Reels, TikTok, and YouTube Shorts overlays.
@@ -61,6 +71,9 @@ export interface ViralityPlanInput {
   shareTrigger: string;
   spokenKeyword?: string;
   watermarkFreeVerified?: boolean;
+  zeroSecondMotionVerified?: boolean;
+  zeroSecondVisualAction?: string;
+  patternInterruptSeconds?: number;
 }
 
 export interface BuildHyperFramesInput {
@@ -106,12 +119,29 @@ export function buildHyperFramesProject(
     );
   }
 
+  if (GENERIC_SLOW_INTRO_REGEX.test(input.script)) {
+    throw new WeakHookError(
+      "La retención se decide desde el segundo 0–1 (MC-112): elimina saludos lentos ('Hola chicos / bienvenidos') y arranca directo en medio de la acción o afirmación visual."
+    );
+  }
+
   if (
     input.viralityPlan &&
     input.viralityPlan.watermarkFreeVerified === false
   ) {
     throw new WatermarkPolicyError(
       "Reels y YouTube Shorts penalizan videos reciclados con marca de agua (MC-86 / MC-112): exporta limpio desde HyperFrames sin watermark."
+    );
+  }
+
+  if (
+    input.viralityPlan &&
+    (input.viralityPlan.zeroSecondMotionVerified === false ||
+      (input.viralityPlan.zeroSecondVisualAction !== undefined &&
+        !input.viralityPlan.zeroSecondVisualAction.trim()))
+  ) {
+    throw new WeakHookError(
+      "La retención se pierde en los primeros 1.0–1.5s si el frame 0 es estático (MC-112): define un movimiento o acción visual visible desde el segundo 0 (`zeroSecondVisualAction`) y marca `zeroSecondMotionVerified: true`."
     );
   }
 
@@ -173,6 +203,12 @@ export function buildHyperFramesProject(
               arousal_driver: input.viralityPlan.arousalDriver,
               share_trigger: input.viralityPlan.shareTrigger,
               watermark_free_verified: input.viralityPlan.watermarkFreeVerified ?? true,
+              zero_second_motion_required: true,
+              zero_second_visual_action:
+                input.viralityPlan.zeroSecondVisualAction?.trim() ||
+                "action_from_frame_0_recommended",
+              pattern_interrupt_cadence_seconds:
+                input.viralityPlan.patternInterruptSeconds ?? 2.5,
               ...platformHookWindowMap[input.viralityPlan.targetPlatform],
             },
           }

@@ -26,8 +26,9 @@ description: Extrae gramática estructural de edición y diseña piezas virales 
 3. **Resets de ritmo:** abrir un nuevo *open loop* antes de cerrar el anterior para evitar caídas en el medio del video.
 
 ## Qué extraer de videos virales de referencia + Social Search (`MC-76`)
-1. **Gancho (0–3s):** interrupción visual, texto de alto contraste (`MC-58`) y encuadre.
-2. **Ritmo y montaje:** cortes cada 1.5–3s, zooms suaves, B-roll demostrativo (`MC-32`).
-3. **Subtítulos en zona segura `9:16` (`MC-31`):** dentro de `X[60..930]`, `Y[220..1580]` sobre `1080×1920`.
-4. **Social Search ("Search Everywhere"):** asegurar que la **keyword principal** esté (a) pronunciada en voz (ASR), (b) escrita en pantalla dentro de la zona segura (OCR) y (c) incluida en título/caption para capturar el tráfico de *Search Later* (`MC-63`).
-5. **Mapeo a HyperFrames (`O20`):** parametrizar la estructura en `buildHyperFramesProject()` (`src/media/hyperframes-spec.ts`) con `viralityPlan` y revisar el MP4 exportado antes de aprobar (`G14`).
+1. **Regla de Movimiento en Segundo `0–1` (`MC-112`, enforzado por `WeakHookError`):** nunca arrancar con plano estático, pausa ni saludo lento (*"Hola chicos / bienvenidos"*). Desde el fotograma `0` debe ocurrir una acción visible (`zeroSecondVisualAction` + `zeroSecondMotionVerified: true`): corte en medio de una acción (*mid-action*), mano entrando a cuadro, cámara caminando/push-in rápido, transición o texto ancla antes de `0.5s`, seguido de *pattern interrupts* cada `1.5–2.5s` (`patternInterruptSeconds`).
+2. **Gancho (0–3s):** interrupción visual, texto de alto contraste (`MC-58`) y encuadre.
+3. **Ritmo y montaje:** cortes cada 1.5–3s, zooms suaves, B-roll demostrativo (`MC-32`).
+4. **Subtítulos en zona segura `9:16` (`MC-31`):** dentro de `X[60..930]`, `Y[220..1580]` sobre `1080×1920`.
+5. **Social Search ("Search Everywhere"):** asegurar que la **keyword principal** esté (a) pronunciada en voz (ASR), (b) escrita en pantalla dentro de la zona segura (OCR) y (c) incluida en título/caption para capturar el tráfico de *Search Later* (`MC-63`).
+6. **Mapeo a HyperFrames (`O20`):** parametrizar la estructura en `buildHyperFramesProject()` (`src/media/hyperframes-spec.ts`) con `viralityPlan` y revisar el MP4 exportado antes de aprobar (`G14`).
