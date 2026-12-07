@@ -1,8 +1,23 @@
-const PRIVATE_OR_LOCAL_IP_RE =
-  /^(127\.|10\.|0\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|::1$|fc|fd|fe80:)/i;
+const PRIVATE_IPV4_RE =
+  /^(127\.|10\.|0\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.)/;
+
+const PRIVATE_IPV6_RE =
+  /^(::1?$|0{0,4}:0{0,4}:0{0,4}:0{0,4}:0{0,4}:0{0,4}:0{0,4}:0{0,3}[01]$|(fc|fd)[0-9a-f]{2}:|fe[89ab][0-9a-f]:)/i;
+
+function isPrivateIpv4NumberPair(highHex: string, lowHex: string): boolean {
+  const high = Number.parseInt(highHex, 16);
+  const low = Number.parseInt(lowHex, 16);
+  if (Number.isNaN(high) || Number.isNaN(low)) return true;
+  const a = (high >> 8) & 0xff;
+  const b = high & 0xff;
+  const c = (low >> 8) & 0xff;
+  const d = low & 0xff;
+  return PRIVATE_IPV4_RE.test(`${a}.${b}.${c}.${d}`);
+}
 
 /**
- * Checks whether a parsed URL targets localhost, local domains, or private/link-local IP ranges (SSRF guard).
+ * Checks whether a parsed URL targets localhost, local domains, or private/link-local IPv4/IPv6 ranges (SSRF guard).
+ * Carefully anchors IPv6 prefixes with ":" so public domains like fda.gov or fdic.gov are never falsely blocked.
  */
 export function isBlockedPrivateTarget(url: URL): boolean {
   const host = url.hostname.toLowerCase().replace(/^\[|\]$/g, "");
@@ -14,7 +29,20 @@ export function isBlockedPrivateTarget(url: URL): boolean {
   ) {
     return true;
   }
-  return PRIVATE_OR_LOCAL_IP_RE.test(host);
+  if (PRIVATE_IPV4_RE.test(host) || PRIVATE_IPV6_RE.test(host)) {
+    return true;
+  }
+  // Block IPv4-mapped IPv6 addresses targeting private IPv4 (e.g., ::ffff:127.0.0.1 or ::ffff:7f00:1)
+  if (host.startsWith("::ffff:")) {
+    const rest = host.slice("::ffff:".length);
+    if (PRIVATE_IPV4_RE.test(rest)) return true;
+    const hexPair = rest.match(/^([0-9a-f]{1,4}):([0-9a-f]{1,4})$/i);
+    if (hexPair?.[1] && hexPair?.[2]) {
+      return isPrivateIpv4NumberPair(hexPair[1], hexPair[2]);
+    }
+    return true;
+  }
+  return false;
 }
 
 /**
@@ -29,4 +57,38 @@ export function parsePublicHttpUrl(rawUrl: string): URL {
     throw new Error("Host local o IP privada bloqueada por seguridad (SSRF)");
   }
   return parsed;
+}
+
+const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
+
+/**
+ * Fetches a public HTTP(S) URL using manual redirect handling so every redirect hop
+ * is re-validated by parsePublicHttpUrl against SSRF pivots to localhost or private IPs.
+ */
+export async function safeFetchPublicUrl(
+  rawUrl: string,
+  init: RequestInit = {},
+  fetchFn: typeof fetch = fetch,
+  maxRedirects = 3
+): Promise<Response> {
+  let currentUrl = parsePublicHttpUrl(rawUrl).toString();
+  for (let hop = 0; hop <= maxRedirects; hop += 1) {
+    const res = await fetchFn(currentUrl, {
+      ...init,
+      redirect: "manual",
+    });
+    if (!REDIRECT_STATUSES.has(res.status)) {
+      return res;
+    }
+    const location = res.headers.get("location");
+    if (!location) {
+      return res;
+    }
+    if (hop >= maxRedirects) {
+      throw new Error(`Demasiadas redirecciones HTTP (>${maxRedirects}) para ${currentUrl}`);
+    }
+    const resolved = new URL(location, currentUrl).toString();
+    currentUrl = parsePublicHttpUrl(resolved).toString();
+  }
+  throw new Error(`Demasiadas redirecciones HTTP para ${rawUrl}`);
 }

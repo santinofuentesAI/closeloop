@@ -1,10 +1,6 @@
 <div align="center">
 
-<img src="./assets/hero.jpg" alt="CloseLoop Hero Banner" width="100%" />
-
-<br /><br />
-
-<img src="./assets/logo.svg" alt="CloseLoop Logo" width="76" height="76" />
+<img src="./assets/logo.svg" alt="CloseLoop Logo" width="88" height="88" />
 
 # CloseLoop
 
@@ -12,8 +8,8 @@
 
 [![Node.js 22+](https://img.shields.io/badge/Node.js-22%2B-059669?style=for-the-badge&logo=nodedotjs&logoColor=white)](https://nodejs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-Strict-10B981?style=for-the-badge&logo=typescript&logoColor=white)](./tsconfig.json)
-[![Tests](https://img.shields.io/badge/Tests-59%2F59%20Passing-10B981?style=for-the-badge)](#)
-[![MCP Tools](https://img.shields.io/badge/Herramientas%20IA-21%20Listas-F59E0B?style=for-the-badge&logoColor=black)](#-conectar-closeloop-a-tu-asistente-de-ia-claude--cursor--antigravity)
+[![Tests](https://img.shields.io/badge/Tests-64%2F64%20Passing-10B981?style=for-the-badge)](#)
+[![Herramientas IA](https://img.shields.io/badge/Herramientas%20IA-22%20Listas-F59E0B?style=for-the-badge&logoColor=black)](#-conectar-closeloop-a-tu-asistente-de-ia-claude--cursor--antigravity)
 [![Subagentes](https://img.shields.io/badge/Especialistas-7%20Listos-065F46?style=for-the-badge)](#-tus-7-especialistas-listos-para-ayudarte)
 [![Regla G01-G16](https://img.shields.io/badge/Regla-Cero%20Humo-022C22?style=for-the-badge)](./AGENTS.md)
 
@@ -177,21 +173,21 @@ Todas las herramientas declaran `annotations` (`title`, `readOnlyHint`, `destruc
 | Herramienta MCP | Función y valor clave | Modo (`ToolAnnotations`) |
 |---|---|---|
 | `business_diagnose_stage_and_subagents` | Diagnostica etapa (`Etapa 0..5`) leyendo SQLite real o respuestas iniciales, prioriza herramientas y devuelve 7 subagentes con prompt rellenado. | Solo lectura · Local |
-| `market_country_tax_and_laws` | Consulta portales tributarios y leyes (**TRIBU-CR / SCIJ / CCSS en CR**, SAT MX, ARCA AR, DGI PA, DIAN CO, SII CL, AEAT ES, IRS US), chequeos por nicho e inspección SSRF-safe + `G12`. | Solo lectura · Web oficial |
+| `market_country_tax_and_laws` | Consulta portales tributarios y leyes (**TRIBU-CR / SCIJ / CCSS en CR**, SAT MX, ARCA AR, DGI PA, DIAN CO, SII CL, AEAT ES, IRS US), chequeos por nicho e inspección SSRF-safe + `G12`. | Web oficial · Persistencia `KT05` |
 | `business_zero_to_one_plan` | Calcula equilibrio, **matriz de sensibilidad** (`-15%` precio, `+20%` costo, meta mensual), *Good-Better-Best*, hoja fiscal y plan Semana 1–4. | Escritura opcional · No destructiva |
 | `business_onboard` | Da de alta negocio, marca, presencia digital y oferta preservando faltantes (`G04`); devuelve `countryMarketHint` y ruta sugerida. | Escritura idempotente · Local |
-| `market_country_news_intel` | Catálogo de prensa económica en 8 países, Google News RSS (`G12`), temas clave (`signal_themes`) y consultas sugeridas. | Solo lectura · Web |
+| `market_country_news_intel` | Catálogo de prensa económica en 8 países, Google News RSS (`G12`), temas clave (`signal_themes`) y consultas sugeridas. | Web/RSS · Persistencia `KT05` |
 | `talent_search_jobs_and_profiles` | Busca vacantes/perfiles en Remotive, Arbeitnow, Greenhouse, Lever y LinkedIn/Indeed vía `APIFY_TOKEN` (`auth_required` si falta); deduplica y resume skills/sueldos explícitos. | Solo lectura · Web/API |
 | `talent_rank_candidates` | Rankea candidatos `0–100` sin inventar experiencia (`null`), genera entrevista estructurada + *work sample* y comparativa Tier A. | Solo lectura · Local |
 | `crm_get_summary` | Resumen seguro aislado por `business_id` sin PII cruda; incluye conteo sin responder, desglose por fuente y próximos pasos. | Solo lectura · Local |
 | `crm_intake_lead` | Registra leads de forma idempotente (`AT08`) con atribución auto-reportada y calcula **`sla_deadline_note`** según el SLA real. | Escritura idempotente · Local |
 | `crm_transition_lead` | Actualiza estado con evidencia e idempotencia, acepta `qualification_notes` y recuerda `crm_record_sale` al marcar `'won'`. | Escritura idempotente · Local |
-| `crm_record_sale` | Registra venta verificada (`O26`) rechazando inferencias verbales (`AT18`) y devuelve `sale_unit_economics` neto al instante. | Escritura idempotente · Local |
-| `social_research_public` | Consulta perfiles/anuncios (Apify) o metadatos YouTube/TikTok (`oEmbed`) con detección de hooks y cerco `G12`/`KT01`. | Solo lectura · Web/API |
+| `crm_record_sale` | Registra venta verificada (`O26`) de forma idempotente (`external_sale_key`) rechazando inferencias verbales (`AT18`) y devuelve `sale_unit_economics` neto. | Escritura idempotente · Local |
+| `social_research_public` | Consulta perfiles/anuncios (Apify) o metadatos YouTube/TikTok (`oEmbed`) con detección de hooks y cerco `G12`/`KT01`. | Web/API · Persistencia `KT05` |
 | `meta_read_insights` | Lee insights de Meta Ads en modo **solo lectura** (`P2`) con CTR/CPC combinados y recordatorio `G11`. | Solo lectura · Meta API |
 | `metrics_evaluate_economics` | Calcula CPQL, CAC, ROAS atribuido, contribución y retorno (`ET01`–`ET06`) con veredicto por madurez de cohorte. | Solo lectura · Local |
-| `seo_geo_audit` | Audita SEO técnico, AEO, GEO (`OAI-SearchBot`/Bing/Perplexity/AIO) y GBP; genera `priority_action_plan` con snippets listos. | Solo lectura · Web |
-| `brand_identity_audit` | Audita WCAG 2.1, SVG/monocromo/32px, DBAs, 8 nichos y **detector Anti-AI-Slop Web (`slop_audit` sobre HTML o URL)** + tokens CSS. | Solo lectura · Web/HTML |
+| `seo_geo_audit` | Audita SEO técnico, AEO, GEO (`OAI-SearchBot`/Bing/Perplexity/AIO) y GBP; genera `priority_action_plan` con snippets listos. | Web · Persistencia `KT05` |
+| `brand_identity_audit` | Audita WCAG 2.1, SVG/monocromo/32px, DBAs, 8 nichos y **detector Anti-AI-Slop Web (`slop_audit` sobre HTML o URL)** + tokens CSS. | Web/HTML · Persistencia `KT05` |
 | `brand_research_visual_associations` | Busca **imágenes reales en internet (Openverse CC + Wikimedia fotos/SVGs)**, **asociaciones cognitivas del día a día / memoria colectiva** (Datamuse + Atlas Semiótico), **direcciones de logo no genéricas** y **colores WCAG** evitando clisés y saturación competidora. | Búsqueda web · Persistencia `KT05` |
 | `sales_diagnose_closing` | Mide Speed-to-Lead (`p50`/`p90`), tasas por etapa, cotizaciones estancadas y **plantillas de rescate sin presión**. | Solo lectura · Local |
 | `growth_build_strategy` | Calcula CAC máximo de equilibrio, *Good-Better-Best*, closing SPIN, entregabilidad email y **plan a 90 días**. | Solo lectura · Local |
@@ -242,7 +238,7 @@ Todas las herramientas declaran `annotations` (`title`, `readOnlyHint`, `destruc
 
 ```text
 closeloop/
-  assets/                           # Hero banner + Logo SVG (color y monocromo)
+  assets/                           # Logo SVG oficial (color, monocromo y variantes)
   AGENTS.md                         # Reglas inquebrantables G01..G16
   README.md                         # Guía amigable para principiantes + referencia técnica
   package.json / tsconfig.json      # TypeScript ESM + test runner node:test
@@ -266,8 +262,8 @@ closeloop/
     strategy/                       # Innovación en nichos ODI + Blue Ocean ERRC
     talent/                         # Búsqueda en bolsas/LinkedIn + ranking estructurado (recruiting.ts)
     market/                         # Noticias económicas, impuestos (TRIBU-CR/SAT/etc.) y leyes por país
-    utils/                          # Helpers compartidos (seguridad URL/SSRF)
-  tests/                            # 16 suites TDD (62 pruebas automatizadas + E2E stdio)
+    utils/                          # Helpers compartidos (SSRF guard, safeFetchPublicUrl anti-redirect)
+  tests/                            # 17 suites TDD (64 pruebas automatizadas + E2E stdio)
 ```
 
 </details>

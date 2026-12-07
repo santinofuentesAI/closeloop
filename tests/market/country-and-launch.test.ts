@@ -133,6 +133,26 @@ test("Zero-to-one business planner: calculates exact break-even units when costs
 
     const savedBiz = store.getEntity("ws_1", "biz_solar_cr", "O01_Business", "biz_solar_cr");
     assert.ok(savedBiz !== null);
+
+    // Antithesis check: when CAC exceeds unit contribution, profit goal units must be null (unviable, never fall back to pre-CAC margin)
+    const unviableCac = buildZeroToOneLaunchPlan(store, {
+      workspaceId: "ws_1",
+      actor: "test:founder",
+      businessName: "Negocio CAC Alto",
+      niche: "Ecommerce",
+      countryCode: "CR",
+      currency: "USD",
+      targetAudience: "B2C",
+      painStatement: "Envío lento",
+      promiseStatement: "Entrega hoy",
+      pricePerUnitMinor: 5000,
+      variableCostPerUnitMinor: 3000, // contrib = 2000
+      monthlyFixedCostMinor: 10000,
+      estimatedCacMinor: 2500, // post-CAC = -500 (unviable)
+      monthlyProfitGoalMinor: 20000,
+    });
+    assert.equal(unviableCac.unit_economics.viability_flag, "unviable_negative_margin");
+    assert.equal(unviableCac.unit_economics.break_even_scenarios.units_for_monthly_profit_goal, null);
   } finally {
     store.close();
   }

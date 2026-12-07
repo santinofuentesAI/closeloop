@@ -129,6 +129,25 @@ describe("Local Agent-Friendly MCP Server (stdio JSON-RPC handler)", () => {
     assert.ok(parsedSummary.recommended_next_actions.length >= 1);
     assert.ok(parsedSummary.missing_business_fields.includes("offer.price_basis"));
 
+    // Invalid crm_record_sale integer argument returns explicit MCP error instead of silent NaN
+    const badSaleRes = await handle({
+      jsonrpc: "2.0",
+      id: 501,
+      method: "tools/call",
+      params: {
+        name: "crm_record_sale",
+        arguments: {
+          business_id: "biz_mcp_1",
+          external_sale_key: "inv_bad",
+          new_customer_status: "new",
+          confirmation_basis: "crm_human_confirmed_invoice",
+          currency: "CRC",
+          net_revenue_minor: "not_a_number",
+        },
+      },
+    });
+    assert.equal((badSaleRes?.result as { isError?: boolean }).isError, true);
+
     // Missing APIFY_TOKEN -> explicit auth_required, no hallucinated profile data
     const prevToken = process.env.APIFY_TOKEN;
     delete process.env.APIFY_TOKEN;

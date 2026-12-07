@@ -96,6 +96,37 @@ describe("Business Onboarding & Agent-Friendly Native CRM (P1 / P5 foundation)",
     });
     assert.equal(sale.external_sale_key, "fac_0012");
 
+    // Retrying with identical externalSaleKey must be idempotent (never double-count revenue)
+    const duplicateSale = crm.recordVerifiedSale({
+      workspaceId: "ws_1",
+      businessId: "biz_cr_1",
+      actor: "user:ana",
+      leadIds: [first.lead.id],
+      externalSaleKey: " fac_0012 ",
+      newCustomerStatus: "new",
+      confirmationBasis: "crm_human_confirmed_invoice",
+      netRevenue: { amount_minor: 2500000, currency: "CRC", scale: 2 },
+      variableCost: null,
+      refunds: { amount_minor: 0, currency: "CRC", scale: 2 },
+      attributionRecords: [{ method: "ctwa_clid", credit: 1 }],
+    });
+    assert.equal(duplicateSale.id, sale.id);
+
+    // Case/whitespace-insensitive contact deduplication in intakeLead
+    const dupCaseLead = crm.intakeLead({
+      workspaceId: "ws_1",
+      businessId: "biz_cr_1",
+      actor: "agent:intake",
+      providerLeadId: null,
+      contactReference: " PRIVATE://contacts/CR_999 ",
+      sourceIds: ["meta_ctwa"],
+      campaignIds: ["cmp_1"],
+      consentBasis: "user_initiated_whatsapp",
+      idempotencyKey: "msg_retry_case",
+    });
+    assert.equal(dupCaseLead.deduplicated, true);
+    assert.equal(dupCaseLead.lead.id, first.lead.id);
+
     // Agent summary omits raw contact_reference details and reports missing_fields honestly
     const summary = crm.getAgentSummary("ws_1", "biz_cr_1");
     assert.equal(summary.total_leads, 1);

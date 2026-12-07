@@ -83,11 +83,27 @@ export class AgentCrm {
       input.businessId,
       "O24_Lead"
     );
+    const normalizedContact = input.contactReference.trim().toLowerCase();
+
+    const existingEvents = this.store.listEntities<LeadEvent>(
+      input.workspaceId,
+      input.businessId,
+      "O25_LeadEvent"
+    );
+    const matchingEvent = existingEvents.find(
+      (e) => e.event_type === "lead_received" && e.idempotency_key === input.idempotencyKey
+    );
+    if (matchingEvent) {
+      const eventLead = existingLeads.find((l) => l.id === matchingEvent.lead_id);
+      if (eventLead) {
+        return { lead: eventLead, deduplicated: true };
+      }
+    }
 
     const existing = existingLeads.find(
       (l) =>
         (input.providerLeadId !== null && l.provider_lead_id === input.providerLeadId) ||
-        l.contact_reference === input.contactReference
+        l.contact_reference.trim().toLowerCase() === normalizedContact
     );
 
     if (existing) {
@@ -214,6 +230,19 @@ export class AgentCrm {
   }
 
   recordVerifiedSale(input: RecordSaleInput): Sale {
+    const normalizedKey = input.externalSaleKey.trim();
+    const existingSales = this.store.listEntities<Sale>(
+      input.workspaceId,
+      input.businessId,
+      "O26_Sale"
+    );
+    const existing = existingSales.find(
+      (s) => s.external_sale_key.trim() === normalizedKey
+    );
+    if (existing) {
+      return existing;
+    }
+
     const ts = nowUtc();
     const saleId = `sale_${crypto.randomUUID().slice(0, 12)}`;
     return this.store.saveEntity<Sale>(
@@ -229,7 +258,7 @@ export class AgentCrm {
         created_by: input.actor,
         business_id: input.businessId,
         lead_ids: input.leadIds,
-        external_sale_key: input.externalSaleKey,
+        external_sale_key: normalizedKey,
         new_customer_status: input.newCustomerStatus,
         confirmed_at: ts,
         confirmation_basis: input.confirmationBasis,

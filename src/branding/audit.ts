@@ -6,7 +6,7 @@ import {
 } from "../contracts/index.js";
 import { MarketingStore } from "../workflows/store.js";
 import { sanitizeUntrustedText } from "../connectors/apify/research.js";
-import { parsePublicHttpUrl } from "../utils/url-safety.js";
+import { parsePublicHttpUrl, safeFetchPublicUrl } from "../utils/url-safety.js";
 
 export type BrandNiche =
   | "healthcare_clinics"
@@ -750,10 +750,14 @@ export async function auditBrandIdentity(
 
     const fetchFn = input.fetchImpl ?? fetch;
     try {
-      const res = await fetchFn(targetUrl.toString(), {
-        method: "GET",
-        signal: AbortSignal.timeout(10000),
-      });
+      const res = await safeFetchPublicUrl(
+        targetUrl.toString(),
+        {
+          method: "GET",
+          signal: AbortSignal.timeout(10000),
+        },
+        fetchFn
+      );
       if (res.ok) {
         const html = await res.text();
         if (!inspectedHtml) inspectedHtml = html;

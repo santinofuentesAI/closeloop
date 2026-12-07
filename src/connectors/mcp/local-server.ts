@@ -574,7 +574,7 @@ const TOOL_ANNOTATIONS: Record<string, McpToolAnnotation> = {
   },
   social_research_public: {
     title: "Investigar Redes y Anuncios Públicos",
-    readOnlyHint: true,
+    readOnlyHint: false,
     destructiveHint: false,
     idempotentHint: true,
     openWorldHint: true,
@@ -595,14 +595,14 @@ const TOOL_ANNOTATIONS: Record<string, McpToolAnnotation> = {
   },
   seo_geo_audit: {
     title: "Auditar SEO, Maps y Buscadores IA",
-    readOnlyHint: true,
+    readOnlyHint: false,
     destructiveHint: false,
     idempotentHint: true,
     openWorldHint: true,
   },
   brand_identity_audit: {
     title: "Auditar Marca WCAG y Web Anti-AI-Slop",
-    readOnlyHint: true,
+    readOnlyHint: false,
     destructiveHint: false,
     idempotentHint: true,
     openWorldHint: true,
@@ -665,7 +665,7 @@ const TOOL_ANNOTATIONS: Record<string, McpToolAnnotation> = {
   },
   market_country_news_intel: {
     title: "Consultar Noticias Económicas por País",
-    readOnlyHint: true,
+    readOnlyHint: false,
     destructiveHint: false,
     idempotentHint: true,
     openWorldHint: true,
@@ -679,7 +679,7 @@ const TOOL_ANNOTATIONS: Record<string, McpToolAnnotation> = {
   },
   market_country_tax_and_laws: {
     title: "Consultar Impuestos y Leyes por País",
-    readOnlyHint: true,
+    readOnlyHint: false,
     destructiveHint: false,
     idempotentHint: true,
     openWorldHint: true,
@@ -703,6 +703,22 @@ function textResult(payload: unknown, isError = false) {
     content: [{ type: "text", text: JSON.stringify(payload, null, 2) }],
     isError,
   };
+}
+
+function requireStringArg(args: Record<string, unknown>, key: string): string {
+  const val = args[key];
+  if (typeof val !== "string" || !val.trim()) {
+    throw new Error(`Argumento string requerido faltante o vacío: '${key}'`);
+  }
+  return val.trim();
+}
+
+function requireFiniteIntArg(args: Record<string, unknown>, key: string): number {
+  const val = args[key];
+  if (typeof val !== "number" || !Number.isFinite(val) || !Number.isInteger(val)) {
+    throw new Error(`Argumento entero requerido inválido o faltante: '${key}'`);
+  }
+  return val;
 }
 
 export function createMcpHandler(
@@ -801,12 +817,16 @@ export function createMcpHandler(
           }
 
           case "crm_get_summary": {
-            const summary = crm.getAgentSummary(workspaceId, String(args.business_id));
+            const bizId = requireStringArg(args, "business_id");
+            const summary = crm.getAgentSummary(workspaceId, bizId);
             return { jsonrpc: "2.0", id, result: textResult(summary) };
           }
 
           case "crm_intake_lead": {
-            const bizId = String(args.business_id);
+            const bizId = requireStringArg(args, "business_id");
+            const contactRef = requireStringArg(args, "contact_reference");
+            const consentBasis = requireStringArg(args, "consent_basis");
+            const idempotencyKey = requireStringArg(args, "idempotency_key");
             const res = crm.intakeLead({
               workspaceId,
               businessId: bizId,
@@ -815,17 +835,17 @@ export function createMcpHandler(
                 typeof args.provider_lead_id === "string"
                   ? args.provider_lead_id
                   : null,
-              contactReference: String(args.contact_reference),
+              contactReference: contactRef,
               sourceIds: (args.source_ids as string[]) ?? [],
               campaignIds: Array.isArray(args.campaign_ids)
                 ? (args.campaign_ids as string[])
                 : [],
-              consentBasis: String(args.consent_basis),
+              consentBasis,
               selfReportedAttribution:
                 typeof args.self_reported_attribution === "string"
                   ? args.self_reported_attribution
                   : null,
-              idempotencyKey: String(args.idempotency_key),
+              idempotencyKey,
             });
             const biz = store.getEntity<Business>(workspaceId, bizId, "O01_Business", bizId);
             const slaMins =
@@ -845,15 +865,19 @@ export function createMcpHandler(
           }
 
           case "crm_transition_lead": {
-            const newStatus = String(args.new_status) as Lead["qualification_status"];
+            const bizId = requireStringArg(args, "business_id");
+            const leadId = requireStringArg(args, "lead_id");
+            const newStatus = requireStringArg(args, "new_status") as Lead["qualification_status"];
+            const evidenceRef = requireStringArg(args, "evidence_reference");
+            const idempotencyKey = requireStringArg(args, "idempotency_key");
             const updated = crm.transitionLeadStatus({
               workspaceId,
-              businessId: String(args.business_id),
-              leadId: String(args.lead_id),
+              businessId: bizId,
+              leadId,
               newStatus,
               actor: "mcp:agent",
-              evidenceReference: String(args.evidence_reference),
-              idempotencyKey: String(args.idempotency_key),
+              evidenceReference: evidenceRef,
+              idempotencyKey,
               qualificationNotes:
                 typeof args.qualification_notes === "object" && args.qualification_notes !== null
                   ? (args.qualification_notes as Record<string, unknown>)
@@ -875,19 +899,37 @@ export function createMcpHandler(
           }
 
           case "crm_record_sale": {
-            const currency = String(args.currency);
-            const netRevMinor = Number(args.net_revenue_minor);
+            const bizId = requireStringArg(args, "business_id");
+            const currency = requireStringArg(args, "currency");
+            const externalSaleKey = requireStringArg(args, "external_sale_key");
+            const newCustomerStatus = requireStringArg(
+              args,
+              "new_customer_status"
+            ) as Sale["new_customer_status"];
+            const confirmationBasis = requireStringArg(
+              args,
+              "confirmation_basis"
+            ) as Sale["confirmation_basis"];
+            const netRevMinor = requireFiniteIntArg(args, "net_revenue_minor");
             const varCostMinor =
-              typeof args.variable_cost_minor === "number" ? args.variable_cost_minor : null;
-            const refundsMinor = typeof args.refunds_minor === "number" ? args.refunds_minor : 0;
+              args.variable_cost_minor === undefined || args.variable_cost_minor === null
+                ? null
+                : requireFiniteIntArg(args, "variable_cost_minor");
+            const refundsMinor =
+              args.refunds_minor === undefined || args.refunds_minor === null
+                ? 0
+                : requireFiniteIntArg(args, "refunds_minor");
+            const existingBefore = store
+              .listEntities<Sale>(workspaceId, bizId, "O26_Sale")
+              .some((s) => s.external_sale_key.trim() === externalSaleKey);
             const sale = crm.recordVerifiedSale({
               workspaceId,
-              businessId: String(args.business_id),
+              businessId: bizId,
               actor: "mcp:agent",
               leadIds: (args.lead_ids as string[]) ?? [],
-              externalSaleKey: String(args.external_sale_key),
-              newCustomerStatus: String(args.new_customer_status) as Sale["new_customer_status"],
-              confirmationBasis: String(args.confirmation_basis) as Sale["confirmation_basis"],
+              externalSaleKey,
+              newCustomerStatus,
+              confirmationBasis,
               netRevenue: {
                 amount_minor: netRevMinor,
                 currency,
@@ -904,18 +946,19 @@ export function createMcpHandler(
               },
               attributionRecords: [],
             });
-            const netAfterRefunds = netRevMinor - refundsMinor;
+            const netAfterRefunds = sale.net_revenue.amount_minor - sale.refunds.amount_minor;
             return {
               jsonrpc: "2.0",
               id,
               result: textResult({
                 ...sale,
+                deduplicated: existingBefore,
                 sale_unit_economics: {
                   net_after_refunds_minor: netAfterRefunds,
                   contribution_before_acquisition_minor:
-                    varCostMinor !== null ? netAfterRefunds - varCostMinor : null,
+                    sale.variable_cost !== null ? netAfterRefunds - sale.variable_cost.amount_minor : null,
                   missing_reason:
-                    varCostMinor === null
+                    sale.variable_cost === null
                       ? "variable_cost_minor no provisto: no se calcula margen de esta venta sin inventar costo (G04)."
                       : null,
                 },

@@ -6,7 +6,7 @@ import {
 } from "../contracts/index.js";
 import { MarketingStore } from "../workflows/store.js";
 import { sanitizeUntrustedText } from "../connectors/apify/research.js";
-import { isBlockedPrivateTarget, parsePublicHttpUrl } from "../utils/url-safety.js";
+import { isBlockedPrivateTarget, parsePublicHttpUrl, safeFetchPublicUrl } from "../utils/url-safety.js";
 
 export type BotAccessDecision = "allowed" | "disallowed" | "unknown";
 
@@ -779,10 +779,14 @@ export async function auditWebPresence(
   const pathWithQuery = `${targetUrl.pathname || "/"}${targetUrl.search}`;
 
   const fetchWithTimeout = (url: string) =>
-    fetchFn(url, {
-      method: "GET",
-      signal: AbortSignal.timeout(10000),
-    });
+    safeFetchPublicUrl(
+      url,
+      {
+        method: "GET",
+        signal: AbortSignal.timeout(10000),
+      },
+      fetchFn
+    );
 
   // 1. Fetch main page
   let pageRes: Response;

@@ -6,7 +6,7 @@ import {
 } from "../contracts/index.js";
 import { MarketingStore } from "../workflows/store.js";
 import { sanitizeUntrustedText } from "../connectors/apify/research.js";
-import { parsePublicHttpUrl } from "../utils/url-safety.js";
+import { parsePublicHttpUrl, safeFetchPublicUrl } from "../utils/url-safety.js";
 import {
   BrandNiche,
   NICHE_BRAND_BENCHMARKS,
@@ -688,13 +688,17 @@ async function fetchJsonSafe<T>(
   url: string
 ): Promise<{ ok: true; data: T } | { ok: false; statusCode: number | null; reason: string }> {
   try {
-    const res = await fetchFn(url, {
-      headers: {
-        "User-Agent": RESEARCH_USER_AGENT,
-        Accept: "application/json",
+    const res = await safeFetchPublicUrl(
+      url,
+      {
+        headers: {
+          "User-Agent": RESEARCH_USER_AGENT,
+          Accept: "application/json",
+        },
+        signal: AbortSignal.timeout(DEFAULT_FETCH_TIMEOUT_MS),
       },
-      signal: AbortSignal.timeout(DEFAULT_FETCH_TIMEOUT_MS),
-    });
+      fetchFn
+    );
     if (res.status === 429) {
       return { ok: false, statusCode: 429, reason: "http_429_rate_limited" };
     }
@@ -961,10 +965,14 @@ async function inspectCompetitorVisual(
     };
   }
   try {
-    const res = await fetchFn(checked.url.toString(), {
-      headers: { "User-Agent": RESEARCH_USER_AGENT },
-      signal: AbortSignal.timeout(DEFAULT_FETCH_TIMEOUT_MS),
-    });
+    const res = await safeFetchPublicUrl(
+      checked.url.toString(),
+      {
+        headers: { "User-Agent": RESEARCH_USER_AGENT },
+        signal: AbortSignal.timeout(DEFAULT_FETCH_TIMEOUT_MS),
+      },
+      fetchFn
+    );
     if (res.status === 401 || res.status === 403) {
       return {
         url: checked.url.toString(),

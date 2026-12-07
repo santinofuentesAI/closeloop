@@ -6,7 +6,7 @@ import {
 } from "../contracts/index.js";
 import { MarketingStore } from "../workflows/store.js";
 import { sanitizeUntrustedText } from "../connectors/apify/research.js";
-import { parsePublicHttpUrl } from "../utils/url-safety.js";
+import { parsePublicHttpUrl, safeFetchPublicUrl } from "../utils/url-safety.js";
 
 export type SupportedCountryCode = "CR" | "MX" | "AR" | "PA" | "CO" | "CL" | "ES" | "US";
 
@@ -548,10 +548,14 @@ export async function fetchCountryMarketNews(
   let res: Response;
   let xml = "";
   try {
-    res = await fetchFn(feedUrl, {
-      method: "GET",
-      signal: AbortSignal.timeout(10000),
-    });
+    res = await safeFetchPublicUrl(
+      feedUrl,
+      {
+        method: "GET",
+        signal: AbortSignal.timeout(10000),
+      },
+      fetchFn
+    );
     xml = await res.text();
   } catch (err) {
     return {
@@ -851,11 +855,15 @@ export async function lookupCountryTaxAndLaws(
   let portalSnapshot: OfficialPortalSnapshot | null = null;
   if (portalUrl) {
     try {
-      const portalRes = await fetchFn(portalUrl, {
-        method: "GET",
-        headers: { "User-Agent": "CloseLoop/1.0" },
-        signal: AbortSignal.timeout(10000),
-      });
+      const portalRes = await safeFetchPublicUrl(
+        portalUrl,
+        {
+          method: "GET",
+          headers: { "User-Agent": "CloseLoop/1.0" },
+          signal: AbortSignal.timeout(10000),
+        },
+        fetchFn
+      );
       if (portalRes.status === 401 || portalRes.status === 403) {
         portalSnapshot = {
           portal_url: portalUrl,
@@ -916,10 +924,14 @@ export async function lookupCountryTaxAndLaws(
 
   let rssItems: ParsedNewsItem[] = [];
   try {
-    const rssRes = await fetchFn(rssUrl, {
-      method: "GET",
-      signal: AbortSignal.timeout(10000),
-    });
+    const rssRes = await safeFetchPublicUrl(
+      rssUrl,
+      {
+        method: "GET",
+        signal: AbortSignal.timeout(10000),
+      },
+      fetchFn
+    );
     if (rssRes.ok) {
       const xml = await rssRes.text();
       rssItems = parseRssItems(xml, limit);

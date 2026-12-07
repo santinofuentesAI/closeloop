@@ -172,6 +172,9 @@ export function buildZeroToOneLaunchPlan(
     }
     if (unitContrib <= 0) {
       viabilityFlag = "unviable_negative_margin";
+      missingReasons.push(
+        "unitContrib <= 0: el costo variable iguala o supera el precio; imposible alcanzar equilibrio ni meta de utilidad."
+      );
     } else {
       if (fixedCost !== null && fixedCost >= 0) {
         breakEvenUnits = Math.ceil(fixedCost / unitContrib);
@@ -180,8 +183,15 @@ export function buildZeroToOneLaunchPlan(
         const stressContribVar = price - Math.round(varCost * 1.2);
         stressVarPlus20Units = stressContribVar > 0 ? Math.ceil(fixedCost / stressContribVar) : null;
         if (profitGoal !== null && profitGoal >= 0) {
-          const effContrib = contribAfterAcq !== null && contribAfterAcq > 0 ? contribAfterAcq : unitContrib;
-          unitsForProfitGoal = Math.ceil((fixedCost + profitGoal) / effContrib);
+          if (contribAfterAcq !== null && contribAfterAcq <= 0) {
+            unitsForProfitGoal = null;
+            missingReasons.push(
+              "contribAfterAcq <= 0: cada venta pierde dinero después de CAC; no se calcula meta de utilidad hasta corregir margen o CAC."
+            );
+          } else {
+            const effContrib = contribAfterAcq !== null ? contribAfterAcq : unitContrib;
+            unitsForProfitGoal = Math.ceil((fixedCost + profitGoal) / effContrib);
+          }
         }
       }
       viabilityFlag =
