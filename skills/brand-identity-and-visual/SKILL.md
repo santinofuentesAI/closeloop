@@ -23,7 +23,17 @@ description: Audita y diseña identidad de marca profesional desde cero: logos (
 - **Convención vs Diferenciación (`CF-29`):** respeta la limpieza/confianza esperada en tu nicho, pero define **1–2 activos distintivos propios** (geometría del símbolo + par de color o tipografía) para ganar *Uniqueness* sin perder credibilidad.
 - **Consistencia en anuncios (`MC-94`):** en `HyperFrames`, integra paleta verificada (`O02`), tipografía consistente y encuadre reconocible en toda la pieza en lugar de pegar un logo estático enorme en una esquina.
 
-## Nichos Soportados en `NICHE_BRAND_BENCHMARKS`
+## Investigación de Imágenes, Memoria Colectiva y Símbolos No Genéricos (`brand_research_visual_associations`)
+1. **Primera búsqueda obligatoria antes de bocetar:** ejecuta `brand_research_visual_associations` con `brand_name`, `niche`, `concept_keywords` y `competitor_urls` (opcional) para cruzar:
+   - **Asociaciones cognitivas reales (Datamuse)** y **objetos/rituales cotidianos en la memoria colectiva** (`daily_objects_and_artifacts`, `sensory_and_emotional_cues`).
+   - **Imágenes reales en internet (Openverse Creative Commons)** + **emblemas/diagramas SVG libres (Wikimedia Commons)** para moodboards basados en materiales, luz y geometría real, no prompts genéricos.
+   - **Saturación visual de competidores:** detectar hexes repetidos para elegir 1 activo cromático propio sin copiar a la categoría (`CF-29`).
+2. **Escala Semiótica Anti-Cliché (Peirce + Metáfora Visual `MC-116`):**
+   - **Descartar Clichés de 1er Orden (`saturated_cliches_to_avoid`):** nunca usar el primer dibujo literal del rubro (muela para clínica, grano de café para cafetería, cerebro/cohete morado para software, mancuerna para gym, balanza para abogados).
+   - **Construir Metáforas e Índices de 2do Orden (`non_generic_logo_directions`):** combinar 1 objeto físico o rastro cotidiano (aro de crema en pocillo, tapón biselado de frasco, interruptor físico, piedra angular con corte de pluma, split de cronómetro) con la promesa central de la marca.
+3. **Colores desde Memoria Material (`color_memory_anchors`):** justificar cada tono desde un material real del día a día (porcelana, barro cocido, tinta de expediente, latón, asfalto) y validar automáticamente **WCAG 2.1 (`>= 4.5:1`)** antes de pasar a `brand_identity_audit`.
+
+## Nichos Soportados en `NICHE_BRAND_BENCHMARKS` y `COLLECTIVE_MEMORY_ATLAS`
 - `healthcare_clinics` (Salud / Clínicas)
 - `finance_legal_b2b` (Finanzas / Legal / B2B)
 - `food_gastronomy` (Gastronomía / Restaurantes)

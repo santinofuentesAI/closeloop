@@ -192,6 +192,7 @@ Todas las herramientas declaran `annotations` (`title`, `readOnlyHint`, `destruc
 | `metrics_evaluate_economics` | Calcula CPQL, CAC, ROAS atribuido, contribución y retorno (`ET01`–`ET06`) con veredicto por madurez de cohorte. | Solo lectura · Local |
 | `seo_geo_audit` | Audita SEO técnico, AEO, GEO (`OAI-SearchBot`/Bing/Perplexity/AIO) y GBP; genera `priority_action_plan` con snippets listos. | Solo lectura · Web |
 | `brand_identity_audit` | Audita WCAG 2.1, SVG/monocromo/32px, DBAs, 8 nichos y **detector Anti-AI-Slop Web (`slop_audit` sobre HTML o URL)** + tokens CSS. | Solo lectura · Web/HTML |
+| `brand_research_visual_associations` | Busca **imágenes reales en internet (Openverse CC + Wikimedia fotos/SVGs)**, **asociaciones cognitivas del día a día / memoria colectiva** (Datamuse + Atlas Semiótico), **direcciones de logo no genéricas** y **colores WCAG** evitando clisés y saturación competidora. | Búsqueda web · Persistencia `KT05` |
 | `sales_diagnose_closing` | Mide Speed-to-Lead (`p50`/`p90`), tasas por etapa, cotizaciones estancadas y **plantillas de rescate sin presión**. | Solo lectura · Local |
 | `growth_build_strategy` | Calcula CAC máximo de equilibrio, *Good-Better-Best*, closing SPIN, entregabilidad email y **plan a 90 días**. | Solo lectura · Local |
 | `funnel_design_client` | Diseña embudo de 5 etapas por arquetipo y entrega `copy_and_tracking_spec` (UTMs, `source_ids` y SLA). | Solo lectura · Local |
@@ -256,17 +257,17 @@ closeloop/
     workflows/                      # Store SQLite recuperable + aislamiento (store.ts)
     policies/                       # Compuerta O05/O06/presupuesto (check.ts)
     crm/                            # CRM nativo amigable para IA (agent-crm.ts)
-    connectors/                     # Apify, Meta Read, oEmbed, HubSpot, ElevenLabs, MCP local (21 tools)
+    connectors/                     # Apify, Meta Read, oEmbed, HubSpot, ElevenLabs, MCP local (22 tools)
     media/                          # Constructor HyperFrames con zona segura 9:16, WCAG y ventanas de hook
     metrics/                        # Motor económico ET01..ET06
     seo/                            # Auditor técnico SEO/AEO/GEO/GBP (audit.ts)
-    branding/                       # Auditor de branding, logos SVG, WCAG 2.1, Anti-AI-Slop y nichos
+    branding/                       # Auditor WCAG/SVG/Anti-AI-Slop + Investigación visual/memoria colectiva
     sales/                          # Diagnóstico de closing, estrategia y embudos de clientes
     strategy/                       # Innovación en nichos ODI + Blue Ocean ERRC
     talent/                         # Búsqueda en bolsas/LinkedIn + ranking estructurado (recruiting.ts)
     market/                         # Noticias económicas, impuestos (TRIBU-CR/SAT/etc.) y leyes por país
     utils/                          # Helpers compartidos (seguridad URL/SSRF)
-  tests/                            # 15 suites TDD (59 pruebas automatizadas + E2E stdio)
+  tests/                            # 16 suites TDD (62 pruebas automatizadas + E2E stdio)
 ```
 
 </details>

@@ -11,6 +11,7 @@ import { fetchMetaAccountInsights } from "../meta/read.js";
 import { calculateExperimentEconomics } from "../../metrics/economics.js";
 import { auditWebPresence } from "../../seo/audit.js";
 import { auditBrandIdentity, BrandNiche } from "../../branding/audit.js";
+import { researchBrandVisualAssociations } from "../../branding/visual-research.js";
 import {
   buildGrowthStrategyBlueprint,
   DemandProfile,
@@ -239,6 +240,25 @@ const RAW_MCP_TOOLS = [
         has_icon_mark_avatar: { type: ["boolean", "null"] },
         website_url: { type: ["string", "null"] },
         html_content: { type: ["string", "null"] },
+      },
+    },
+  },
+  {
+    name: "brand_research_visual_associations",
+    description:
+      "Busca imágenes reales en internet (Openverse CC + Wikimedia Commons fotos/SVGs), asociaciones cognitivas del día a día (Datamuse + mapa de memoria colectiva), metáforas no genéricas para logos, colores con contraste WCAG y saturación visual de competidores (Lote 07/11).",
+    inputSchema: {
+      type: "object",
+      required: ["brand_name", "niche", "concept_keywords"],
+      properties: {
+        business_id: { type: ["string", "null"] },
+        brand_name: { type: "string" },
+        niche: { type: "string" },
+        concept_keywords: { type: "array", items: { type: "string" } },
+        brand_personality: { type: ["string", "null"] },
+        country_or_culture: { type: ["string", "null"] },
+        competitor_urls: { type: "array", items: { type: "string" } },
+        max_images_per_query: { type: "number" },
       },
     },
   },
@@ -583,6 +603,13 @@ const TOOL_ANNOTATIONS: Record<string, McpToolAnnotation> = {
   brand_identity_audit: {
     title: "Auditar Marca WCAG y Web Anti-AI-Slop",
     readOnlyHint: true,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: true,
+  },
+  brand_research_visual_associations: {
+    title: "Investigar Imágenes, Memoria Colectiva y Símbolos de Marca",
+    readOnlyHint: false,
     destructiveHint: false,
     idempotentHint: true,
     openWorldHint: true,
@@ -1055,6 +1082,32 @@ export function createMcpHandler(
               },
               websiteUrl: typeof args.website_url === "string" ? args.website_url : null,
               htmlContent: typeof args.html_content === "string" ? args.html_content : null,
+              fetchImpl: options.fetchImpl,
+            });
+            return { jsonrpc: "2.0", id, result: textResult(res, res.status === "invalid_input") };
+          }
+
+          case "brand_research_visual_associations": {
+            const res = await researchBrandVisualAssociations(store, {
+              workspaceId,
+              businessId: typeof args.business_id === "string" ? args.business_id : null,
+              actor: "mcp:agent",
+              brandName: String(args.brand_name ?? ""),
+              niche: String(args.niche ?? ""),
+              conceptKeywords: Array.isArray(args.concept_keywords)
+                ? args.concept_keywords.map((v) => String(v))
+                : [],
+              brandPersonality:
+                typeof args.brand_personality === "string" ? args.brand_personality : null,
+              countryOrCulture:
+                typeof args.country_or_culture === "string" ? args.country_or_culture : null,
+              competitorUrls: Array.isArray(args.competitor_urls)
+                ? args.competitor_urls.map((v) => String(v))
+                : undefined,
+              maxImagesPerQuery:
+                typeof args.max_images_per_query === "number"
+                  ? args.max_images_per_query
+                  : undefined,
               fetchImpl: options.fetchImpl,
             });
             return { jsonrpc: "2.0", id, result: textResult(res, res.status === "invalid_input") };

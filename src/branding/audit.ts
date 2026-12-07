@@ -459,7 +459,10 @@ export function auditLogoSpec(logo?: LogoAuditInput): LogoAuditSummary {
   };
 }
 
-function extractWebBrandSignals(html: string, auditedUrl: string): NonNullable<BrandIdentityAuditResult["web_brand_signals"]> {
+export function extractWebBrandSignals(
+  html: string,
+  auditedUrl: string
+): NonNullable<BrandIdentityAuditResult["web_brand_signals"]> {
   const faviconPresent = /<link[^>]+rel=["'][^"']*\b(icon|shortcut icon|apple-touch-icon)\b[^"']*["']/i.test(html);
   const ogImagePresent = /<meta[^>]+property=["']og:image["'][^>]+content=["'][^"']+["']/i.test(html);
   const themeColorMatch =

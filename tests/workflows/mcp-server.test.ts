@@ -54,7 +54,8 @@ describe("Local Agent-Friendly MCP Server (stdio JSON-RPC handler)", () => {
     assert.ok(tools.some((t) => t.name === "business_zero_to_one_plan"));
     assert.ok(tools.some((t) => t.name === "market_country_tax_and_laws"));
     assert.ok(tools.some((t) => t.name === "business_diagnose_stage_and_subagents"));
-    assert.equal(tools.length, 21);
+    assert.ok(tools.some((t) => t.name === "brand_research_visual_associations"));
+    assert.equal(tools.length, 22);
 
     // Onboard business via MCP tool
     const onboardRes = await handle({
@@ -224,6 +225,38 @@ describe("Local Agent-Friendly MCP Server (stdio JSON-RPC handler)", () => {
     ) as { slop_audit: { evaluated: boolean; detected_signals: Array<{ code: string }> } };
     assert.equal(parsedSlopBrand.slop_audit.evaluated, true);
     assert.ok(parsedSlopBrand.slop_audit.detected_signals.length >= 2);
+
+    // Research visual references & collective memory associations via MCP
+    const visualResearchRes = await handle({
+      jsonrpc: "2.0",
+      id: 19,
+      method: "tools/call",
+      params: {
+        name: "brand_research_visual_associations",
+        arguments: {
+          business_id: "biz_mcp_1",
+          brand_name: "Tienda CR",
+          niche: "local_home_auto",
+          concept_keywords: ["taller", "herramienta"],
+          competitor_urls: ["https://tiendacr.example/"],
+        },
+      },
+    });
+    assert.equal((visualResearchRes?.result as { isError?: boolean }).isError ?? false, false);
+    const parsedVisual = JSON.parse(
+      (visualResearchRes?.result as { content: Array<{ text: string }> }).content[0]?.text ?? ""
+    ) as {
+      resolved_niche: string;
+      collective_memory_map: {
+        saturated_cliches_to_avoid: string[];
+        non_generic_logo_directions: unknown[];
+      };
+      curated_search_portals: unknown[];
+    };
+    assert.equal(parsedVisual.resolved_niche, "local_home_auto");
+    assert.ok(parsedVisual.collective_memory_map.saturated_cliches_to_avoid.length >= 2);
+    assert.ok(parsedVisual.collective_memory_map.non_generic_logo_directions.length >= 1);
+    assert.ok(parsedVisual.curated_search_portals.length >= 4);
 
     // Diagnose closing pipeline and build growth strategy via MCP
     const closingRes = await handle({
@@ -504,7 +537,7 @@ describe("Local Agent-Friendly MCP Server (stdio JSON-RPC handler)", () => {
     store.close();
   });
 
-  it("exposes valid non-contradictory ToolAnnotations on all 21 tools and runs end-to-end over real stdio JSON-RPC", async () => {
+  it("exposes valid non-contradictory ToolAnnotations on all 22 tools and runs end-to-end over real stdio JSON-RPC", async () => {
     const serverEntry = path.resolve(
       path.dirname(fileURLToPath(import.meta.url)),
       "../../src/connectors/mcp/local-server.js"
@@ -576,7 +609,7 @@ describe("Local Agent-Friendly MCP Server (stdio JSON-RPC handler)", () => {
       }>;
     }).tools;
 
-    assert.equal(listPayload.length, 21);
+    assert.equal(listPayload.length, 22);
     for (const tool of listPayload) {
       assert.ok(tool.annotations, `Tool ${tool.name} missing MCP ToolAnnotations`);
       assert.ok(tool.annotations.title.length > 3);

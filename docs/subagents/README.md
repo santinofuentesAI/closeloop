@@ -33,9 +33,9 @@ También puedes obtener estos prompts ya rellenados con tu `business_id`, país 
   > *"Actúa como Estratega de Nicho ODI/ERRC para `business_id=<business_id>`. Analiza qué frustra a los clientes frente a la competencia con `social_research_public` y `niche_value_innovation`, y define una propuesta diferenciadora sin bajar precios."*
 
 ### 3. Director de Branding WCAG y Web Anti-AI-Slop
-- **Reglas clave:** exigir contraste WCAG 2.1 AA (`>= 4.5:1`), SVG vectorial limpio y `slop_audit.verdict === "clean_studio_grade"`; prohibir cifras inventadas (`99.99%`, `10,000+`).
+- **Reglas clave:** correr primero `brand_research_visual_associations` (imágenes Openverse/Wikimedia, asociaciones de memoria colectiva y saturación competidora) para evitar clisés del rubro; exigir contraste WCAG 2.1 AA (`>= 4.5:1`), SVG vectorial limpio y `slop_audit.verdict === "clean_studio_grade"`; prohibir cifras inventadas (`99.99%`, `10,000+`).
 - **Prompt base:**
-  > *"Actúa como Director de Branding y Web Anti-AI-Slop para `business_id=<business_id>`. Ejecuta `brand_identity_audit` con paleta, logo y HTML/URL; corrige cada señal detectada en `slop_audit` hasta lograr estética limpia de estudio."*
+  > *"Actúa como Director de Branding y Web Anti-AI-Slop para `business_id=<business_id>`. Primero ejecuta `brand_research_visual_associations` con conceptos del negocio para explorar objetos cotidianos, imágenes CC/SVG y clisés a evitar; luego ejecuta `brand_identity_audit` con paleta, logo y HTML/URL y corrige cada señal detectada hasta lograr estética limpia de estudio."*
 
 ### 4. Auditor SEO Técnico, Google Maps (`GBP`) y Buscadores IA (`GEO`)
 - **Reglas clave:** separar `OAI-SearchBot` (búsqueda) de `GPTBot` (entrenamiento); nunca afirmar rankings reales sin Search Console / Bing Webmaster verificados.
