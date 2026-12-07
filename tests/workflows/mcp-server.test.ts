@@ -1,5 +1,8 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { MarketingStore } from "../../src/workflows/store.js";
 import { createMcpHandler } from "../../src/connectors/mcp/local-server.js";
 
@@ -499,5 +502,97 @@ describe("Local Agent-Friendly MCP Server (stdio JSON-RPC handler)", () => {
     assert.equal(parsedStage.ready_to_use_subagents.length, 7);
 
     store.close();
+  });
+
+  it("exposes valid non-contradictory ToolAnnotations on all 21 tools and runs end-to-end over real stdio JSON-RPC", async () => {
+    const serverEntry = path.resolve(
+      path.dirname(fileURLToPath(import.meta.url)),
+      "../../src/connectors/mcp/local-server.js"
+    );
+
+    const child = spawn(process.execPath, [serverEntry], {
+      env: { ...process.env, SQLITE_DB_PATH: ":memory:", WORKSPACE_ID: "ws_stdio_e2e" },
+      stdio: ["pipe", "pipe", "pipe"],
+    });
+
+    const lines: string[] = [];
+    let stderrOut = "";
+    child.stderr.on("data", (chunk) => {
+      stderrOut += String(chunk);
+    });
+
+    const responses = await new Promise<Array<Record<string, unknown>>>((resolve, reject) => {
+      const timeout = setTimeout(() => {
+        child.kill();
+        reject(new Error(`Timeout waiting for MCP stdio responses. stderr: ${stderrOut}`));
+      }, 5000);
+
+      let buffer = "";
+      child.stdout.on("data", (chunk) => {
+        buffer += String(chunk);
+        const split = buffer.split("\n");
+        buffer = split.pop() ?? "";
+        for (const l of split) {
+          if (l.trim()) lines.push(l.trim());
+        }
+        if (lines.length >= 3) {
+          clearTimeout(timeout);
+          child.stdin.end();
+          resolve(lines.map((l) => JSON.parse(l) as Record<string, unknown>));
+        }
+      });
+
+      child.on("error", (err) => {
+        clearTimeout(timeout);
+        reject(err);
+      });
+
+      child.stdin.write(JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize" }) + "\n");
+      child.stdin.write(JSON.stringify({ jsonrpc: "2.0", id: 2, method: "tools/list" }) + "\n");
+      child.stdin.write(
+        JSON.stringify({
+          jsonrpc: "2.0",
+          id: 3,
+          method: "tools/call",
+          params: {
+            name: "business_diagnose_stage_and_subagents",
+            arguments: { country_code: "CR", niche: "Cafeteria" },
+          },
+        }) + "\n"
+      );
+    });
+
+    assert.equal(responses.length, 3);
+    const listPayload = (responses[1]?.result as {
+      tools: Array<{
+        name: string;
+        annotations?: {
+          title: string;
+          readOnlyHint: boolean;
+          destructiveHint: boolean;
+          idempotentHint: boolean;
+          openWorldHint: boolean;
+        };
+      }>;
+    }).tools;
+
+    assert.equal(listPayload.length, 21);
+    for (const tool of listPayload) {
+      assert.ok(tool.annotations, `Tool ${tool.name} missing MCP ToolAnnotations`);
+      assert.ok(tool.annotations.title.length > 3);
+      assert.equal(typeof tool.annotations.readOnlyHint, "boolean");
+      assert.equal(typeof tool.annotations.destructiveHint, "boolean");
+      assert.equal(typeof tool.annotations.idempotentHint, "boolean");
+      assert.equal(typeof tool.annotations.openWorldHint, "boolean");
+      assert.ok(
+        !(tool.annotations.readOnlyHint && tool.annotations.destructiveHint),
+        `Contradictory annotations on ${tool.name}`
+      );
+    }
+
+    const stageText =
+      (responses[2]?.result as { content: Array<{ text: string }> }).content[0]?.text ?? "";
+    const parsedStage = JSON.parse(stageText) as { current_stage: { stage_id: string } };
+    assert.equal(parsedStage.current_stage.stage_id, "stage_0_idea_and_validation");
   });
 });

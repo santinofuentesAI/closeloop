@@ -108,14 +108,19 @@ export function buildHyperFramesProject(
 
   if (
     input.viralityPlan &&
-    (input.viralityPlan.targetPlatform === "youtube_shorts" ||
-      input.viralityPlan.targetPlatform === "cross_platform") &&
     input.viralityPlan.watermarkFreeVerified === false
   ) {
     throw new WatermarkPolicyError(
-      "YouTube Shorts penaliza videos reciclados con marca de agua (MC-86): exporta limpio desde HyperFrames sin watermark."
+      "Reels y YouTube Shorts penalizan videos reciclados con marca de agua (MC-86 / MC-112): exporta limpio desde HyperFrames sin watermark."
     );
   }
+
+  const platformHookWindowMap: Record<ViralityPlanInput["targetPlatform"], { hook_window_seconds: number; primary_driver: string; text_anchor_max_seconds: number }> = {
+    instagram_reels: { hook_window_seconds: 1.0, primary_driver: "dm_sends_per_reach", text_anchor_max_seconds: 0.5 },
+    tiktok: { hook_window_seconds: 1.5, primary_driver: "completion_rate_and_comments", text_anchor_max_seconds: 0.5 },
+    youtube_shorts: { hook_window_seconds: 2.0, primary_driver: "hook_retention_and_watch_page", text_anchor_max_seconds: 0.5 },
+    cross_platform: { hook_window_seconds: 1.0, primary_driver: "strictest_subsecond_retention", text_anchor_max_seconds: 0.5 },
+  };
 
   let captionContrastRatio: number | null = null;
   if (input.captionColors) {
@@ -168,6 +173,7 @@ export function buildHyperFramesProject(
               arousal_driver: input.viralityPlan.arousalDriver,
               share_trigger: input.viralityPlan.shareTrigger,
               watermark_free_verified: input.viralityPlan.watermarkFreeVerified ?? true,
+              ...platformHookWindowMap[input.viralityPlan.targetPlatform],
             },
           }
         : {}),

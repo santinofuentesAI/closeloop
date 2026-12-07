@@ -15,10 +15,15 @@ description: Extrae gramática estructural de edición y diseña piezas virales 
 1. **Disparador emocional *High-Arousal* (Berger & Milkman 2012 + STEPPS):**
    - Evitar tono plano, corporativo o tristeza pasiva (suprimen el compartir).
    - Elegir explícitamente 1 motor principal: **Asombro/Revelación (*Awe*)**, **Humor/Ironía autoconsciente**, **Valor Práctico accionable** (*"guárdalo/compártelo"*), **Moneda Social** (hace quedar inteligente al que lo manda) o **Indignación constructiva** ante un mito/abuso real del sector.
-2. **Optimización por Plataforma:**
-   - **Instagram Reels (`Sends per Reach`, Adam Mosseri):** incluir un *DM-trigger* explícito o implícito (situación exacta de *"mándaselo a alguien que necesita ver esto / le pasa esto"*).
-   - **TikTok (`Completion Rate` ~70%+ / Loop):** ritmo cerrado sin pausas muertas, *open loop* en los primeros 2s que solo se cierra al final, y cierre que conecta con el segundo 0 en piezas <15s.
-   - **YouTube Shorts (`Viewed vs Swiped Away` + APV):** interrupción visual/auditiva en el segundo `0.0–1.5` y **prohibido reciclar archivos con marca de agua de TikTok** (`watermarkFreeVerified: true`).
+2. **Optimización por Plataforma (`MC-112` / `CF-38`):**
+   - **Instagram Reels (`<= 1.0s`, `Sends per Reach`, Adam Mosseri):** parada de scroll en `1.0s`, texto ancla `<= 0.5s`, duración óptima `15–30s` e incluir un *DM-trigger* explícito o implícito (situación exacta de *"mándaselo a alguien que necesita ver esto / le pasa esto"*).
+   - **TikTok (`<= 1.5s`, `Completion Rate` + comentarios):** ritmo cerrado sin pausas muertas (`21–34s+`), *open loop* temprano que solo se cierra al final, y cierre en loop en piezas cortas.
+   - **YouTube Shorts (`<= 2.0s`, `Viewed vs Swiped Away` + prueba semilla):** movimiento desde el fotograma `0` e **estrictamente prohibido reciclar archivos con marca de agua de TikTok** (`watermarkFreeVerified: true` en Reels y Shorts).
+
+## YouTube Largo: Packaging + Retención (`MC-113`, Paddy Galloway / Colin & Samir)
+1. **Empaquetado antes de grabar:** redactar 10 títulos + definir concepto visual de miniatura con **punto focal único, alto contraste y Curiosity Gap** sin repetir exactamente el texto del título.
+2. **Primeros 45 segundos:** ir directo a la promesa de la miniatura sin saludos tipo *"Hola chicos bienvenidos"* y dejar claro **qué está en juego (*stakes*)** desde el inicio.
+3. **Resets de ritmo:** abrir un nuevo *open loop* antes de cerrar el anterior para evitar caídas en el medio del video.
 
 ## Qué extraer de videos virales de referencia + Social Search (`MC-76`)
 1. **Gancho (0–3s):** interrupción visual, texto de alto contraste (`MC-58`) y encuadre.

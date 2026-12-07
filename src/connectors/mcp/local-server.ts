@@ -56,7 +56,7 @@ export interface JsonRpcResponse {
   error?: { code: number; message: string; data?: unknown };
 }
 
-const MCP_TOOLS = [
+const RAW_MCP_TOOLS = [
   {
     name: "business_onboard",
     description: "Registra un negocio, marca y oferta inicial preservando campos faltantes sin inventar cifras (G04).",
@@ -507,6 +507,169 @@ const MCP_TOOLS = [
     },
   },
 ];
+
+export interface McpToolAnnotation {
+  title: string;
+  readOnlyHint: boolean;
+  destructiveHint: boolean;
+  idempotentHint: boolean;
+  openWorldHint: boolean;
+}
+
+const TOOL_ANNOTATIONS: Record<string, McpToolAnnotation> = {
+  business_onboard: {
+    title: "Registrar Negocio y Oferta",
+    readOnlyHint: false,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: false,
+  },
+  crm_get_summary: {
+    title: "Resumen Seguro del CRM",
+    readOnlyHint: true,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: false,
+  },
+  crm_intake_lead: {
+    title: "Registrar Lead Idempotente",
+    readOnlyHint: false,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: false,
+  },
+  crm_transition_lead: {
+    title: "Actualizar Estado de Lead",
+    readOnlyHint: false,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: false,
+  },
+  crm_record_sale: {
+    title: "Registrar Venta Verificada",
+    readOnlyHint: false,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: false,
+  },
+  social_research_public: {
+    title: "Investigar Redes y Anuncios Públicos",
+    readOnlyHint: true,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: true,
+  },
+  meta_read_insights: {
+    title: "Leer Métricas de Meta Ads (Solo Lectura)",
+    readOnlyHint: true,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: true,
+  },
+  metrics_evaluate_economics: {
+    title: "Evaluar CPQL, CAC y Contribución",
+    readOnlyHint: true,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: false,
+  },
+  seo_geo_audit: {
+    title: "Auditar SEO, Maps y Buscadores IA",
+    readOnlyHint: true,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: true,
+  },
+  brand_identity_audit: {
+    title: "Auditar Marca WCAG y Web Anti-AI-Slop",
+    readOnlyHint: true,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: true,
+  },
+  sales_diagnose_closing: {
+    title: "Diagnosticar Closing y Speed-to-Lead",
+    readOnlyHint: true,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: false,
+  },
+  growth_build_strategy: {
+    title: "Construir Estrategia de Crecimiento 90d",
+    readOnlyHint: true,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: false,
+  },
+  funnel_design_client: {
+    title: "Diseñar Embudo de Ventas 5 Etapas",
+    readOnlyHint: true,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: false,
+  },
+  funnel_audit_and_board: {
+    title: "Auditar Fugas de Embudo y Tablero Kanban",
+    readOnlyHint: true,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: false,
+  },
+  niche_value_innovation: {
+    title: "Evaluar Nicho ODI y Blue Ocean ERRC",
+    readOnlyHint: false,
+    destructiveHint: false,
+    idempotentHint: false,
+    openWorldHint: false,
+  },
+  talent_search_jobs_and_profiles: {
+    title: "Buscar Talento en Bolsas y LinkedIn",
+    readOnlyHint: true,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: true,
+  },
+  talent_rank_candidates: {
+    title: "Evaluar y Rankear Candidatos",
+    readOnlyHint: true,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: false,
+  },
+  market_country_news_intel: {
+    title: "Consultar Noticias Económicas por País",
+    readOnlyHint: true,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: true,
+  },
+  business_zero_to_one_plan: {
+    title: "Planificar Negocio desde 0 (Equilibrio)",
+    readOnlyHint: false,
+    destructiveHint: false,
+    idempotentHint: false,
+    openWorldHint: false,
+  },
+  market_country_tax_and_laws: {
+    title: "Consultar Impuestos y Leyes por País",
+    readOnlyHint: true,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: true,
+  },
+  business_diagnose_stage_and_subagents: {
+    title: "Diagnosticar Etapa de Negocio y Subagentes",
+    readOnlyHint: true,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: false,
+  },
+};
+
+const MCP_TOOLS = RAW_MCP_TOOLS.map((tool) => ({
+  ...tool,
+  annotations: TOOL_ANNOTATIONS[tool.name],
+}));
 
 function textResult(payload: unknown, isError = false) {
   return {

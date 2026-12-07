@@ -6,7 +6,8 @@ description: Operación técnica de Meta Ads (P2 lectura y P6 escrituras acotada
 # Operación Técnica de Meta Ads (`P2` / `P6` / `O05` / `O06` / `O22`–`O23`)
 
 ## Arquitectura Actual 2025–2026 (`MC-06`–`MC-10`, `KT10`)
-- **Andromeda + GEM:** el creativo segmenta. Variaciones meramente cosméticas (mismo guion con leve cambio de color/texto) colapsan en recuperación; probar **3–6 conceptos distintos** (Conciencia × Sofisticación × Formato) en estructuras consolidadas.
+- **Andromeda + GEM (`MC-114` / `CF-39`):** el creativo segmenta. Cambios cosméticos (mismo guion variando solo color de fondo o fuente) colapsan bajo el mismo **Entity ID**; diseñar **3–6 conceptos distintos** (Persona × Ángulo/Objeción × Formato UGC/Estático/Historia) usando frases literales de reseñas reales de clientes.
+- **Message Match Post-Clic (`MC-114`):** el titular `<h1>` de la landing o mensaje inicial debe responder textualmente al hook del anuncio ganador para alimentar señales limpias de conversión a GEM.
 - **Flujo retirado (`KT10`):** no proponer Dynamic Creative (`3:2:2`) clásico a nivel de ad-set ni el botón independiente *Flexible Format*; usar anuncios individuales consolidados o **Advantage+ creative / Flexible media**.
 - **Presupuestos PYME (`MC-09`, `CF-01`):** no fragmentar el gasto semanal impidiendo alcanzar señal útil; evaluar por economía real (`CPQL` y contribución), no por el aviso amarillo *Learning Limited* aislado.
 
