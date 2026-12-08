@@ -8,8 +8,8 @@
 
 [![Node.js 22+](https://img.shields.io/badge/Node.js-22%2B-059669?style=for-the-badge&logo=nodedotjs&logoColor=white)](https://nodejs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-Strict-10B981?style=for-the-badge&logo=typescript&logoColor=white)](./tsconfig.json)
-[![Tests](https://img.shields.io/badge/Tests-64%2F64%20Passing-10B981?style=for-the-badge)](#)
-[![Herramientas IA](https://img.shields.io/badge/Herramientas%20IA-22%20Listas-F59E0B?style=for-the-badge&logoColor=black)](#-conectar-closeloop-a-tu-asistente-de-ia-claude--cursor--antigravity)
+[![Tests](https://img.shields.io/badge/Tests-66%2F66%20Passing-10B981?style=for-the-badge)](#)
+[![Herramientas IA](https://img.shields.io/badge/Herramientas%20IA-23%20Listas-F59E0B?style=for-the-badge&logoColor=black)](#-conectar-closeloop-a-tu-asistente-de-ia-claude--cursor--antigravity)
 [![Subagentes](https://img.shields.io/badge/Especialistas-7%20Listos-065F46?style=for-the-badge)](#-tus-7-especialistas-listos-para-ayudarte)
 [![Regla G01-G16](https://img.shields.io/badge/Regla-Cero%20Humo-022C22?style=for-the-badge)](./AGENTS.md)
 
@@ -115,7 +115,18 @@ npm run build
 npm test
 ```
 
-Si al final ves **`pass 59`** y **`fail 0`**, **¡listo! CloseLoop ya funciona al 100% en tu computadora.**
+Si al final ves **`pass 66`** y **`fail 0`**, **¡listo! CloseLoop ya funciona al 100% en tu computadora.**
+
+### Paso 3B — Probarlo en vivo dentro de cualquier proyecto (`kickoff` + `doctor`)
+Si quieres meter CloseLoop en una carpeta de negocio o web y que **te empiece a entrevistar y busque tu marca en la web automáticamente**:
+
+```bash
+# 1) Verifica en vivo todo el sistema (contratos, 23 MCP tools, Openverse, Wikimedia, Datamuse, Remotive y RSS):
+npm run doctor -- --live
+
+# 2) Arranca la entrevista inicial + búsqueda web sobre tu proyecto:
+npm run kickoff -- --project /RUTA/A/TU/PROYECTO --business-id biz_mi_negocio --name "Tu Marca" --url "https://tusitio.com" --country CR
+```
 
 ### Paso 4 (Opcional) — Llaves externas solo si las necesitas
 Si más adelante quieres conectar APIs externas de redes, anuncios o voces, copia `.env.example` como `.env` (`cp .env.example .env`) y agrega **solo** lo que uses:
@@ -155,23 +166,24 @@ Después de correr `npm run build`, agrega esta configuración en tu cliente MCP
 
 | Fase | Alcance | Estado real hoy | Evidencia en el repo |
 |---|---|---|---|
-| **P0 — Conocimiento** | Corpus público auditado en 11 lotes (Hormozi, Meta Andromeda/GEM 2026, YouTube Packaging/Shorts/Reels/TikTok, 18+ papers de psicología, 8 países, Reddit, SEO/AEO/GEO/GBP, Branding/Logos, Closing/Retención, ODI/ERRC, Talento, Impuestos/Leyes & estándar oficial MCP) | **Completado en corpus público** (115 afirmaciones `MC-01`–`MC-115`, 39 conflictos `CF-01`–`CF-39`) | `docs/knowledge-review/` + `tests/knowledge/kt-baseline.test.ts` |
-| **P1 — Contratos, Diagnóstico y SQLite** | 32 esquemas `O01`–`O32` (`zod`), almacenamiento `node:sqlite`, aislamiento por negocio (`G01`), onboarding, lanzamiento `0->1` y diagnóstico `Etapa 0..5` + 7 subagentes | **Implementado y verificado** | `src/contracts/`, `src/workflows/store.ts`, `src/business/` |
+| **P0 — Conocimiento** | Corpus público auditado en 11 lotes (Hormozi, Meta Andromeda/GEM 2026, YouTube Packaging/Shorts/Reels/TikTok, 18+ papers de psicología, 8 países, Reddit, SEO/AEO/GEO/GBP, Branding/Logos/Semiótica, Closing/Retención, ODI/ERRC, Talento, Impuestos/Leyes & estándar oficial MCP) | **Completado en corpus público** (116 afirmaciones `MC-01`–`MC-116`, 40 conflictos `CF-01`–`CF-40`) | `docs/knowledge-review/` + `tests/knowledge/kt-baseline.test.ts` |
+| **P1 — Contratos, Diagnóstico y SQLite** | 32 esquemas `O01`–`O32` (`zod`), almacenamiento `node:sqlite`, aislamiento por negocio (`G01`), onboarding, lanzamiento `0->1`, entrevista **Kickoff + Web Discovery** y diagnóstico `Etapa 0..5` + 7 subagentes | **Implementado y verificado** | `src/contracts/`, `src/workflows/store.ts`, `src/business/` |
 | **P2 — Meta Lectura y Políticas** | Compuerta `O05`/`O06`, Meta Graph `v26.0` solo-lectura (`/insights`, `/me/adaccounts`) + guía MCP oficial | **Código base + pruebas mockeadas listos** *(pendiente token real)* | `src/policies/check.ts`, `src/connectors/meta/read.ts`, `docs/connections/` |
 | **P3 — Investigación Social** | Conectores Apify (`IG`, `TT`, `FB`, `Meta Ad Library`) + oEmbed (`YT`/`TT`) con sanitización `G12` | **Código base + pruebas mockeadas listos** *(pendiente `APIFY_TOKEN`)* | `src/connectors/apify/research.ts`, `src/connectors/social/public-oembed.ts` |
-| **P4 — Producción Audio/Video** | ElevenLabs TTS/SFX (bloqueando `eleven_text_to_sound_v2`) + HyperFrames `9:16` con zonas seguras, contraste WCAG, anti-watermark (Reels/Shorts) y ventanas de hook por plataforma (`1.0s`/`1.5s`/`2.0s`) | **Base implementada y probada** *(pendiente `ELEVENLABS_API_KEY` y render MP4 live)* | `src/connectors/elevenlabs/audio.ts`, `src/media/hyperframes-spec.ts` |
-| **P5 — CRM, Embudos, Talento, País/Leyes, Anti-Slop y MCP Oficial** | CRM SQLite, HubSpot v3 opcional, motor `ET01`–`ET06`, SEO/GEO, Branding & **Anti-AI-Slop Web**, Closing SPIN, Embudos, ODI/ERRC, Talento/LinkedIn, Portales Tributarios/Leyes (TRIBU-CR, SAT, ARCA, DGI, DIAN, SII, AEAT, IRS), Noticias RSS, Subagentes y servidor MCP stdio (`21` tools con `ToolAnnotations` oficiales) | **Implementado y verificado** *(59/59 tests en 15 suites + E2E stdio)* | `src/crm/`, `src/metrics/`, `src/seo/`, `src/branding/`, `src/sales/`, `src/strategy/`, `src/talent/`, `src/market/`, `src/connectors/mcp/`, `docs/subagents/` |
+| **P4 — Producción Audio/Video** | ElevenLabs TTS/SFX (bloqueando `eleven_text_to_sound_v2`) + HyperFrames `9:16` con zonas seguras, contraste WCAG, anti-watermark (Reels/Shorts), frame-0 motion (`WeakHookError`) y ventanas de hook (`1.0s`/`1.5s`/`2.0s`) | **Base implementada y probada** *(pendiente `ELEVENLABS_API_KEY` y render MP4 live)* | `src/connectors/elevenlabs/audio.ts`, `src/media/hyperframes-spec.ts` |
+| **P5 — CRM, Embudos, Talento, País/Leyes, Anti-Slop y MCP Oficial** | CRM SQLite, HubSpot v3 opcional, motor `ET01`–`ET06`, SEO/GEO, Branding/Semiótica & **Anti-AI-Slop Web**, Closing SPIN, Embudos, ODI/ERRC, Talento/LinkedIn, Portales Tributarios/Leyes (TRIBU-CR, SAT, ARCA, DGI, DIAN, SII, AEAT, IRS), Noticias RSS, CLI (`mcp`/`kickoff`/`doctor`), Subagentes y servidor MCP stdio (`23` tools con `ToolAnnotations` oficiales) | **Implementado y verificado** *(66/66 tests en 18 suites + E2E stdio)* | `src/cli.ts`, `src/crm/`, `src/metrics/`, `src/seo/`, `src/branding/`, `src/sales/`, `src/strategy/`, `src/talent/`, `src/market/`, `src/connectors/mcp/`, `docs/subagents/` |
 | **P6–P8 — Escritura Meta y Piloto** | Escrituras acotadas en `PAUSED`, CAPI live (`ctwa_clid`/`lead_id`), piloto comercial real | **Planificado** | [plan-maestro-v1.md](./docs/plans/plan-maestro-v1.md) |
 
 </details>
 
 <details>
-<summary><strong>2. Las 21 Herramientas MCP de <code>closeloop-mcp</code> (con <code>ToolAnnotations</code> oficiales)</strong></summary>
+<summary><strong>2. Las 23 Herramientas MCP de <code>closeloop-mcp</code> (con <code>ToolAnnotations</code> oficiales)</strong></summary>
 
 Todas las herramientas declaran `annotations` (`title`, `readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`) conforme a la especificación oficial MCP.
 
 | Herramienta MCP | Función y valor clave | Modo (`ToolAnnotations`) |
 |---|---|---|
+| `business_kickoff_interview` | **Puerta de entrada al meterlo en un proyecto:** inspecciona manifiesto local, busca/audita web y menciones en internet (SEO/GEO/Anti-Slop/WhatsApp/redes/DuckDuckGo), previsualiza impuestos del país, entrega preguntas exactas pendientes y matriz real del sistema. | Web + Persistencia idempotente |
 | `business_diagnose_stage_and_subagents` | Diagnostica etapa (`Etapa 0..5`) leyendo SQLite real o respuestas iniciales, prioriza herramientas y devuelve 7 subagentes con prompt rellenado. | Solo lectura · Local |
 | `market_country_tax_and_laws` | Consulta portales tributarios y leyes (**TRIBU-CR / SCIJ / CCSS en CR**, SAT MX, ARCA AR, DGI PA, DIAN CO, SII CL, AEAT ES, IRS US), chequeos por nicho e inspección SSRF-safe + `G12`. | Web oficial · Persistencia `KT05` |
 | `business_zero_to_one_plan` | Calcula equilibrio, **matriz de sensibilidad** (`-15%` precio, `+20%` costo, meta mensual), *Good-Better-Best*, hoja fiscal y plan Semana 1–4. | Escritura opcional · No destructiva |
@@ -248,12 +260,13 @@ closeloop/
     subagents/                      # 7 playbooks de subagentes especialistas listos
   skills/                           # 13 skills versionadas para agentes
   src/
+    cli.ts                          # CLI portátil (mcp, kickoff, doctor --live)
     contracts/                      # Contratos O01..O32 y primitivos comunes
-    business/                       # Onboarding, planificador 0-a-1 y diagnóstico Etapa 0..5 + subagentes
+    business/                       # Kickoff + Búsqueda Web, Onboarding, 0-a-1 y Diagnóstico Etapa 0..5
     workflows/                      # Store SQLite recuperable + aislamiento (store.ts)
     policies/                       # Compuerta O05/O06/presupuesto (check.ts)
     crm/                            # CRM nativo amigable para IA (agent-crm.ts)
-    connectors/                     # Apify, Meta Read, oEmbed, HubSpot, ElevenLabs, MCP local (22 tools)
+    connectors/                     # Apify, Meta Read, oEmbed, HubSpot, ElevenLabs, MCP local (23 tools)
     media/                          # Constructor HyperFrames con zona segura 9:16, WCAG y ventanas de hook
     metrics/                        # Motor económico ET01..ET06
     seo/                            # Auditor técnico SEO/AEO/GEO/GBP (audit.ts)
@@ -263,7 +276,7 @@ closeloop/
     talent/                         # Búsqueda en bolsas/LinkedIn + ranking estructurado (recruiting.ts)
     market/                         # Noticias económicas, impuestos (TRIBU-CR/SAT/etc.) y leyes por país
     utils/                          # Helpers compartidos (SSRF guard, safeFetchPublicUrl anti-redirect)
-  tests/                            # 17 suites TDD (64 pruebas automatizadas + E2E stdio)
+  tests/                            # 18 suites TDD (66 pruebas automatizadas + E2E stdio)
 ```
 
 </details>
@@ -273,7 +286,9 @@ closeloop/
 ### Comandos rápidos de verificación
 
 ```bash
-npm run typecheck   # Verifica tipos estrictos TypeScript
-npm test            # Compila y ejecuta las 59 pruebas automatizadas (incluyendo E2E stdio)
-npm run mcp:start   # Inicia el servidor MCP local por stdio
+npm run typecheck           # Verifica tipos estrictos TypeScript
+npm test                    # Compila y ejecuta las 66 pruebas automatizadas (incluyendo E2E stdio)
+npm run doctor -- --live    # Prueba en vivo SQLite, 23 tools MCP, Openverse, Wikimedia, Datamuse, Remotive y RSS
+npm run kickoff             # Ejecuta entrevista inicial + descubrimiento web sobre el proyecto actual
+npm run mcp:start           # Inicia el servidor MCP local por stdio
 ```

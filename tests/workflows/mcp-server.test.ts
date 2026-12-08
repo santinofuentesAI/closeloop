@@ -55,7 +55,8 @@ describe("Local Agent-Friendly MCP Server (stdio JSON-RPC handler)", () => {
     assert.ok(tools.some((t) => t.name === "market_country_tax_and_laws"));
     assert.ok(tools.some((t) => t.name === "business_diagnose_stage_and_subagents"));
     assert.ok(tools.some((t) => t.name === "brand_research_visual_associations"));
-    assert.equal(tools.length, 22);
+    assert.ok(tools.some((t) => t.name === "business_kickoff_interview"));
+    assert.equal(tools.length, 23);
 
     // Onboard business via MCP tool
     const onboardRes = await handle({
@@ -276,6 +277,35 @@ describe("Local Agent-Friendly MCP Server (stdio JSON-RPC handler)", () => {
     assert.ok(parsedVisual.collective_memory_map.saturated_cliches_to_avoid.length >= 2);
     assert.ok(parsedVisual.collective_memory_map.non_generic_logo_directions.length >= 1);
     assert.ok(parsedVisual.curated_search_portals.length >= 4);
+
+    // Kickoff interview via MCP inspects live mocked web + generates pending questions
+    const kickoffRes = await handle({
+      jsonrpc: "2.0",
+      id: 20,
+      method: "tools/call",
+      params: {
+        name: "business_kickoff_interview",
+        arguments: {
+          business_id: "biz_mcp_kickoff",
+          business_name: "Tienda CR",
+          website_url: "https://tiendacr.example/",
+          country_code: "CR",
+          niche: "ecommerce",
+        },
+      },
+    });
+    assert.equal((kickoffRes?.result as { isError?: boolean }).isError ?? false, false);
+    const parsedKickoff = JSON.parse(
+      (kickoffRes?.result as { content: Array<{ text: string }> }).content[0]?.text ?? ""
+    ) as {
+      status: string;
+      web_discovery: { website_access_status: string };
+      interview_questions: Array<{ field_key: string }>;
+    };
+    assert.equal(parsedKickoff.web_discovery.website_access_status, "accessible");
+    assert.ok(
+      parsedKickoff.interview_questions.some((q) => q.field_key === "price_and_variable_cost")
+    );
 
     // Diagnose closing pipeline and build growth strategy via MCP
     const closingRes = await handle({
@@ -556,7 +586,7 @@ describe("Local Agent-Friendly MCP Server (stdio JSON-RPC handler)", () => {
     store.close();
   });
 
-  it("exposes valid non-contradictory ToolAnnotations on all 22 tools and runs end-to-end over real stdio JSON-RPC", async () => {
+  it("exposes valid non-contradictory ToolAnnotations on all 23 tools and runs end-to-end over real stdio JSON-RPC", async () => {
     const serverEntry = path.resolve(
       path.dirname(fileURLToPath(import.meta.url)),
       "../../src/connectors/mcp/local-server.js"
@@ -628,7 +658,7 @@ describe("Local Agent-Friendly MCP Server (stdio JSON-RPC handler)", () => {
       }>;
     }).tools;
 
-    assert.equal(listPayload.length, 22);
+    assert.equal(listPayload.length, 23);
     for (const tool of listPayload) {
       assert.ok(tool.annotations, `Tool ${tool.name} missing MCP ToolAnnotations`);
       assert.ok(tool.annotations.title.length > 3);

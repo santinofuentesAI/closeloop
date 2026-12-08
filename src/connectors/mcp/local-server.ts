@@ -42,6 +42,7 @@ import {
 } from "../../market/country-intelligence.js";
 import { buildZeroToOneLaunchPlan } from "../../business/zero-to-one.js";
 import { diagnoseBusinessStageAndRouting } from "../../business/stage-diagnosis.js";
+import { runBusinessKickoffInterview } from "../../business/kickoff.js";
 
 export interface JsonRpcRequest {
   jsonrpc: "2.0";
@@ -526,6 +527,42 @@ const RAW_MCP_TOOLS = [
       },
     },
   },
+  {
+    name: "business_kickoff_interview",
+    description:
+      "Punto de entrada inteligente al instalar CloseLoop en un proyecto: inspecciona manifiesto local opcional, busca e inspecciona al negocio en la web en vivo (SEO/GEO/Anti-AI-Slop/links WhatsApp y redes/DuckDuckGo), consulta leyes/impuestos del país, detecta qué falta sin inventar datos (G02/G04) y devuelve las preguntas exactas de entrevista + matriz de verificación del sistema.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        business_id: { type: ["string", "null"] },
+        project_path: { type: ["string", "null"] },
+        business_name: { type: ["string", "null"] },
+        niche: { type: ["string", "null"] },
+        country_code: {
+          type: ["string", "null"],
+          enum: ["CR", "MX", "AR", "PA", "CO", "CL", "ES", "US", null],
+        },
+        reporting_currency: { type: ["string", "null"] },
+        website_url: { type: ["string", "null"] },
+        google_business_profile_url: { type: ["string", "null"] },
+        social_handles: { type: "object" },
+        competitor_urls: { type: "array", items: { type: "string" } },
+        weekly_leads_capacity: { type: ["number", "null"] },
+        response_sla_minutes: { type: ["number", "null"] },
+        payment_methods: { type: "array", items: { type: "string" } },
+        typical_sales_cycle_days: { type: ["number", "null"] },
+        brand_tone: { type: ["string", "null"] },
+        palette_hexes: { type: "array", items: { type: "string" } },
+        offer_audience: { type: ["string", "null"] },
+        offer_problem: { type: ["string", "null"] },
+        offer_deliverable: { type: ["string", "null"] },
+        price_amount_minor: { type: ["number", "null"] },
+        variable_cost_amount_minor: { type: ["number", "null"] },
+        discover_online: { type: "boolean" },
+        persist_profile: { type: "boolean" },
+      },
+    },
+  },
 ];
 
 export interface McpToolAnnotation {
@@ -691,6 +728,13 @@ const TOOL_ANNOTATIONS: Record<string, McpToolAnnotation> = {
     idempotentHint: true,
     openWorldHint: false,
   },
+  business_kickoff_interview: {
+    title: "Entrevista Inicial, Búsqueda Web y Verificación Integral",
+    readOnlyHint: false,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: true,
+  },
 };
 
 const MCP_TOOLS = RAW_MCP_TOOLS.map((tool) => ({
@@ -767,14 +811,14 @@ export function createMcpHandler(
           case "business_onboard": {
             const res = onboardBusiness(store, {
               workspaceId,
-              businessId: String(args.business_id),
+              businessId: requireStringArg(args, "business_id"),
               actor: "mcp:agent",
-              name: String(args.name),
-              sector: String(args.sector),
-              country: String(args.country),
-              timezone: String(args.timezone),
-              reportingCurrency: String(args.reporting_currency),
-              commercialOwner: String(args.commercial_owner),
+              name: requireStringArg(args, "name"),
+              sector: requireStringArg(args, "sector"),
+              country: requireStringArg(args, "country"),
+              timezone: requireStringArg(args, "timezone"),
+              reportingCurrency: requireStringArg(args, "reporting_currency"),
+              commercialOwner: requireStringArg(args, "commercial_owner"),
               weeklyLeadsCapacity:
                 typeof args.weekly_leads_capacity === "number"
                   ? args.weekly_leads_capacity
@@ -797,12 +841,12 @@ export function createMcpHandler(
                 typeof args.google_business_profile_url === "string"
                   ? args.google_business_profile_url
                   : null,
-              brandTone: String(args.brand_tone),
+              brandTone: requireStringArg(args, "brand_tone"),
               palette: Array.isArray(args.palette) ? (args.palette as string[]) : [],
               offer: {
-                audience: String(args.offer_audience),
-                problem: String(args.offer_problem),
-                deliverable: String(args.offer_deliverable),
+                audience: requireStringArg(args, "offer_audience"),
+                problem: requireStringArg(args, "offer_problem"),
+                deliverable: requireStringArg(args, "offer_deliverable"),
                 priceAmountMinor:
                   typeof args.price_amount_minor === "number"
                     ? args.price_amount_minor
@@ -967,9 +1011,9 @@ export function createMcpHandler(
           }
 
           case "social_research_public": {
-            const platform = String(args.platform);
+            const platform = requireStringArg(args, "platform");
             const bizId = typeof args.business_id === "string" ? args.business_id : null;
-            const target = String(args.target);
+            const target = requireStringArg(args, "target");
             if (platform === "youtube_oembed" || platform === "tiktok_oembed") {
               const res = await fetchPublicVideoOembed(store, {
                 workspaceId,
@@ -977,6 +1021,7 @@ export function createMcpHandler(
                 actor: "mcp:agent",
                 platform: platform === "youtube_oembed" ? "youtube" : "tiktok",
                 videoUrl: target,
+                fetchImpl: options.fetchImpl,
               });
               return {
                 jsonrpc: "2.0",
@@ -998,6 +1043,7 @@ export function createMcpHandler(
               platform: platform as SocialPlatform,
               targetHandleOrUrl: target,
               maxItems: typeof args.max_items === "number" ? args.max_items : 10,
+              fetchImpl: options.fetchImpl,
             });
             return {
               jsonrpc: "2.0",
@@ -1052,12 +1098,13 @@ export function createMcpHandler(
           }
 
           case "metrics_evaluate_economics": {
-            const bizId = String(args.business_id);
+            const bizId = requireStringArg(args, "business_id");
+            const currency = requireStringArg(args, "currency");
             const leads = store.listEntities<Lead>(workspaceId, bizId, "O24_Lead");
             const sales = store.listEntities<Sale>(workspaceId, bizId, "O26_Sale");
             const costs = store.listEntities<CostEntry>(workspaceId, bizId, "O27_CostEntry");
             const report = calculateExperimentEconomics({
-              currency: String(args.currency),
+              currency,
               scale: typeof args.scale === "number" ? args.scale : 2,
               cohortMature: Boolean(args.cohort_mature ?? false),
               windowLabel:
@@ -1070,11 +1117,12 @@ export function createMcpHandler(
           }
 
           case "seo_geo_audit": {
+            const url = requireStringArg(args, "url");
             const res = await auditWebPresence(store, {
               workspaceId,
               businessId: typeof args.business_id === "string" ? args.business_id : null,
               actor: "mcp:agent",
-              url: String(args.url),
+              url,
               googleBusinessProfileUrl:
                 typeof args.google_business_profile_url === "string"
                   ? args.google_business_profile_url
@@ -1283,6 +1331,7 @@ export function createMcpHandler(
               excludeKeywords: Array.isArray(args.exclude_keywords)
                 ? args.exclude_keywords.map(String)
                 : undefined,
+              fetchImpl: options.fetchImpl,
             });
             return { jsonrpc: "2.0", id, result: textResult(res) };
           }
@@ -1360,6 +1409,7 @@ export function createMcpHandler(
               topicQuery,
               customRssUrl: customRss,
               limit: typeof args.limit === "number" ? args.limit : 10,
+              fetchImpl: options.fetchImpl,
             });
             return { jsonrpc: "2.0", id, result: textResult(res, res.status === "invalid_input") };
           }
@@ -1469,6 +1519,97 @@ export function createMcpHandler(
             return { jsonrpc: "2.0", id, result: textResult(res) };
           }
 
+          case "business_kickoff_interview": {
+            const rawSocials =
+              typeof args.social_handles === "object" && args.social_handles !== null
+                ? (args.social_handles as Record<string, unknown>)
+                : {};
+            const res = await runBusinessKickoffInterview(store, {
+              workspaceId,
+              businessId:
+                typeof args.business_id === "string" && args.business_id.trim()
+                  ? args.business_id.trim()
+                  : null,
+              actor: "mcp:agent",
+              projectPath:
+                typeof args.project_path === "string" ? args.project_path : null,
+              businessName:
+                typeof args.business_name === "string" ? args.business_name : null,
+              niche: typeof args.niche === "string" ? args.niche : null,
+              countryCode:
+                typeof args.country_code === "string" &&
+                args.country_code in COUNTRY_MARKET_SOURCES
+                  ? (args.country_code as SupportedCountryCode)
+                  : null,
+              reportingCurrency:
+                typeof args.reporting_currency === "string"
+                  ? args.reporting_currency
+                  : null,
+              websiteUrl:
+                typeof args.website_url === "string" ? args.website_url : null,
+              googleBusinessProfileUrl:
+                typeof args.google_business_profile_url === "string"
+                  ? args.google_business_profile_url
+                  : null,
+              socialHandles: {
+                instagram:
+                  typeof rawSocials.instagram === "string" ? rawSocials.instagram : null,
+                tiktok: typeof rawSocials.tiktok === "string" ? rawSocials.tiktok : null,
+                facebook:
+                  typeof rawSocials.facebook === "string" ? rawSocials.facebook : null,
+                linkedin:
+                  typeof rawSocials.linkedin === "string" ? rawSocials.linkedin : null,
+              },
+              competitorUrls: Array.isArray(args.competitor_urls)
+                ? args.competitor_urls.map(String)
+                : undefined,
+              weeklyLeadsCapacity:
+                typeof args.weekly_leads_capacity === "number"
+                  ? args.weekly_leads_capacity
+                  : null,
+              responseSlaMinutes:
+                typeof args.response_sla_minutes === "number"
+                  ? args.response_sla_minutes
+                  : null,
+              paymentMethods: Array.isArray(args.payment_methods)
+                ? args.payment_methods.map(String)
+                : undefined,
+              typicalSalesCycleDays:
+                typeof args.typical_sales_cycle_days === "number"
+                  ? args.typical_sales_cycle_days
+                  : null,
+              brandTone:
+                typeof args.brand_tone === "string" ? args.brand_tone : null,
+              paletteHexes: Array.isArray(args.palette_hexes)
+                ? args.palette_hexes.map(String)
+                : undefined,
+              offer: {
+                audience:
+                  typeof args.offer_audience === "string" ? args.offer_audience : null,
+                problem:
+                  typeof args.offer_problem === "string" ? args.offer_problem : null,
+                deliverable:
+                  typeof args.offer_deliverable === "string"
+                    ? args.offer_deliverable
+                    : null,
+                priceAmountMinor:
+                  typeof args.price_amount_minor === "number"
+                    ? args.price_amount_minor
+                    : null,
+                variableCostAmountMinor:
+                  typeof args.variable_cost_amount_minor === "number"
+                    ? args.variable_cost_amount_minor
+                    : null,
+              },
+              discoverOnline:
+                typeof args.discover_online === "boolean" ? args.discover_online : true,
+              persistProfile:
+                typeof args.persist_profile === "boolean" ? args.persist_profile : true,
+              fetchImpl: options.fetchImpl,
+            });
+            return { jsonrpc: "2.0", id, result: textResult(res) };
+          }
+
           default:
             return {
               jsonrpc: "2.0",
@@ -1499,17 +1640,16 @@ export function createMcpHandler(
   };
 }
 
-function isMainModule(): boolean {
-  const thisFile = path.resolve(fileURLToPath(import.meta.url));
-  const entry = process.argv[1] ? path.resolve(process.argv[1]) : "";
-  return thisFile === entry;
-}
-
-if (isMainModule()) {
-  const dbPath = process.env.SQLITE_DB_PATH ?? "./private/closeloop.sqlite";
+export function startStdioMcpServer(options: {
+  dbPath?: string;
+  workspaceId?: string;
+  fetchImpl?: typeof fetch;
+} = {}): void {
+  const dbPath = options.dbPath ?? process.env.SQLITE_DB_PATH ?? "./private/closeloop.sqlite";
   const store = new MarketingStore(dbPath);
   const handle = createMcpHandler(store, {
-    workspaceId: process.env.WORKSPACE_ID ?? "ws_default",
+    workspaceId: options.workspaceId ?? process.env.WORKSPACE_ID ?? "ws_default",
+    fetchImpl: options.fetchImpl,
   });
 
   const rl = readline.createInterface({ input: process.stdin, crlfDelay: Infinity });
@@ -1538,4 +1678,14 @@ if (isMainModule()) {
   rl.on("close", () => {
     store.close();
   });
+}
+
+function isMainModule(): boolean {
+  const thisFile = path.resolve(fileURLToPath(import.meta.url));
+  const entry = process.argv[1] ? path.resolve(process.argv[1]) : "";
+  return thisFile === entry;
+}
+
+if (isMainModule()) {
+  startStdioMcpServer();
 }

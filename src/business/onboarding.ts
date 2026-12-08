@@ -174,7 +174,7 @@ export function onboardBusiness(
     }
   );
 
-  const offerId = `offer_${input.businessId}_${crypto.randomUUID().slice(0, 8)}`;
+  const offerId = `offer_${input.businessId}_primary`;
   const offer = store.saveEntity<Offer>(
     input.workspaceId,
     input.businessId,
