@@ -1,3 +1,5 @@
+import { lookup } from "node:dns/promises";
+
 const PRIVATE_IPV4_RE =
   /^(127\.|10\.|0\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.)/;
 
@@ -21,6 +23,7 @@ function isPrivateIpv4NumberPair(highHex: string, lowHex: string): boolean {
  */
 export function isBlockedPrivateTarget(url: URL): boolean {
   const host = url.hostname.toLowerCase().replace(/^\[|\]$/g, "");
+  if (/^\d+$/.test(host)) return true;
   if (
     host === "localhost" ||
     host.endsWith(".localhost") ||
@@ -61,17 +64,70 @@ export function parsePublicHttpUrl(rawUrl: string): URL {
 
 const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
 
+export const MAX_PUBLIC_BODY_BYTES = 1_000_000;
+
+export type DnsLookup = (hostname: string) => Promise<Array<{ address: string }>>;
+
+function isIpLiteral(host: string): boolean {
+  return /^\d{1,3}(\.\d{1,3}){3}$/.test(host) || host.includes(":");
+}
+
+/**
+ * Resolves a hostname and rejects answers that point at private or local addresses.
+ * IP literals are already checked by parsePublicHttpUrl.
+ */
+export async function assertPublicDns(url: URL, lookupFn: DnsLookup = (host) => lookup(host, { all: true })): Promise<void> {
+  if (isIpLiteral(url.hostname)) return;
+  let records: Array<{ address: string }>;
+  try {
+    records = await lookupFn(url.hostname);
+  } catch (err) {
+    throw new Error(
+      `No se pudo resolver DNS de ${url.hostname}: ${err instanceof Error ? err.message : "error"}`
+    );
+  }
+  if (records.length === 0) {
+    throw new Error(`DNS sin direcciones para ${url.hostname}`);
+  }
+  for (const record of records) {
+    const literal = record.address.includes(":")
+      ? `http://[${record.address}]/`
+      : `http://${record.address}/`;
+    if (isBlockedPrivateTarget(new URL(literal))) {
+      throw new Error("DNS resolvió a una IP privada o local (SSRF)");
+    }
+  }
+}
+
+export async function readCappedBody(res: Response, maxBytes = MAX_PUBLIC_BODY_BYTES): Promise<string> {
+  const declared = Number(res.headers.get("content-length") ?? "0");
+  if (Number.isFinite(declared) && declared > maxBytes) {
+    throw new Error(`Respuesta pública mayor a ${maxBytes} bytes`);
+  }
+  const buf = Buffer.from(await res.arrayBuffer());
+  if (buf.byteLength > maxBytes) {
+    throw new Error(`Respuesta pública mayor a ${maxBytes} bytes`);
+  }
+  return buf.toString("utf8");
+}
+
 /**
  * Fetches a public HTTP(S) URL using manual redirect handling so every redirect hop
  * is re-validated by parsePublicHttpUrl against SSRF pivots to localhost or private IPs.
+ * Real fetches also resolve DNS. A caller-supplied fetch skips DNS so tests can mock the network.
  */
 export async function safeFetchPublicUrl(
   rawUrl: string,
   init: RequestInit = {},
   fetchFn: typeof fetch = fetch,
-  maxRedirects = 3
+  maxRedirects = 3,
+  lookupFn?: DnsLookup
 ): Promise<Response> {
+  const checkDns = lookupFn !== undefined || fetchFn === fetch;
   let currentUrl = parsePublicHttpUrl(rawUrl).toString();
+  if (checkDns) {
+    await assertPublicDns(new URL(currentUrl), lookupFn);
+  }
   for (let hop = 0; hop <= maxRedirects; hop += 1) {
     const res = await fetchFn(currentUrl, {
       ...init,
@@ -89,6 +145,9 @@ export async function safeFetchPublicUrl(
     }
     const resolved = new URL(location, currentUrl).toString();
     currentUrl = parsePublicHttpUrl(resolved).toString();
+    if (checkDns) {
+      await assertPublicDns(new URL(currentUrl), lookupFn);
+    }
   }
   throw new Error(`Demasiadas redirecciones HTTP para ${rawUrl}`);
 }

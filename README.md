@@ -8,8 +8,8 @@
 
 [![Node.js 22+](https://img.shields.io/badge/Node.js-22%2B-059669?style=for-the-badge&logo=nodedotjs&logoColor=white)](https://nodejs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-Strict-10B981?style=for-the-badge&logo=typescript&logoColor=white)](./tsconfig.json)
-[![Tests](https://img.shields.io/badge/Tests-66%2F66%20Passing-10B981?style=for-the-badge)](#)
-[![Herramientas IA](https://img.shields.io/badge/Herramientas%20IA-23%20Listas-F59E0B?style=for-the-badge&logoColor=black)](#-conectar-closeloop-a-tu-asistente-de-ia-claude--cursor--antigravity)
+[![Tests](https://img.shields.io/badge/Tests-78%2F78%20Passing-10B981?style=for-the-badge)](#)
+[![Herramientas IA](https://img.shields.io/badge/Herramientas%20IA-28%20Listas-F59E0B?style=for-the-badge&logoColor=black)](#-conectar-closeloop-a-tu-asistente-de-ia-claude--cursor--antigravity)
 [![Subagentes](https://img.shields.io/badge/Especialistas-7%20Listos-065F46?style=for-the-badge)](#-tus-7-especialistas-listos-para-ayudarte)
 [![Regla G01-G16](https://img.shields.io/badge/Regla-Cero%20Humo-022C22?style=for-the-badge)](./AGENTS.md)
 
@@ -115,18 +115,28 @@ npm run build
 npm test
 ```
 
-Si al final ves **`pass 66`** y **`fail 0`**, **¡listo! CloseLoop ya funciona al 100% en tu computadora.**
+Si al final ves **`pass 78`** y **`fail 0`**, **¡listo! CloseLoop ya funciona en tu computadora.**
 
 ### Paso 3B — Probarlo en vivo dentro de cualquier proyecto (`kickoff` + `doctor`)
 Si quieres meter CloseLoop en una carpeta de negocio o web y que **te empiece a entrevistar y busque tu marca en la web automáticamente**:
 
 ```bash
-# 1) Verifica en vivo todo el sistema (contratos, 23 MCP tools, Openverse, Wikimedia, Datamuse, Remotive y RSS):
+# 1) Verifica en vivo todo el sistema (contratos, herramientas MCP, Openverse, Wikimedia, Datamuse, Remotive y RSS):
 npm run doctor -- --live
 
 # 2) Arranca la entrevista inicial + búsqueda web sobre tu proyecto:
 npm run kickoff -- --project /RUTA/A/TU/PROYECTO --business-id biz_mi_negocio --name "Tu Marca" --url "https://tusitio.com" --country CR
 ```
+
+### Paso 3C — Si no programas: abre la guía
+
+```bash
+npm run guia
+```
+
+Entra a **http://127.0.0.1:4317**. La página pregunta qué vendes, a quién y cuánto cobras. Si no sabes un número, lo dejas vacío. CloseLoop no lo inventa.
+
+Abajo aparecen cinco perfiles de ensayo. **No son clientes.** La decisión solo cambia si tus números no dejan ganancia, o si anotas 5 conversaciones sobre lo que la gente **ya hizo** (no sobre si “te comprarían”). La página no publica anuncios ni gasta dinero.
 
 ### Paso 4 (Opcional) — Llaves externas solo si las necesitas
 Si más adelante quieres conectar APIs externas de redes, anuncios o voces, copia `.env.example` como `.env` (`cp .env.example .env`) y agrega **solo** lo que uses:
@@ -171,20 +181,25 @@ Después de correr `npm run build`, agrega esta configuración en tu cliente MCP
 | **P2 — Meta Lectura y Políticas** | Compuerta `O05`/`O06`, Meta Graph `v26.0` solo-lectura (`/insights`, `/me/adaccounts`) + guía MCP oficial | **Código base + pruebas mockeadas listos** *(pendiente token real)* | `src/policies/check.ts`, `src/connectors/meta/read.ts`, `docs/connections/` |
 | **P3 — Investigación Social** | Conectores Apify (`IG`, `TT`, `FB`, `Meta Ad Library`) + oEmbed (`YT`/`TT`) con sanitización `G12` | **Código base + pruebas mockeadas listos** *(pendiente `APIFY_TOKEN`)* | `src/connectors/apify/research.ts`, `src/connectors/social/public-oembed.ts` |
 | **P4 — Producción Audio/Video** | ElevenLabs TTS/SFX (bloqueando `eleven_text_to_sound_v2`) + HyperFrames `9:16` con zonas seguras, contraste WCAG, anti-watermark (Reels/Shorts), frame-0 motion (`WeakHookError`) y ventanas de hook (`1.0s`/`1.5s`/`2.0s`) | **Base implementada y probada** *(pendiente `ELEVENLABS_API_KEY` y render MP4 live)* | `src/connectors/elevenlabs/audio.ts`, `src/media/hyperframes-spec.ts` |
-| **P5 — CRM, Embudos, Talento, País/Leyes, Anti-Slop y MCP Oficial** | CRM SQLite, HubSpot v3 opcional, motor `ET01`–`ET06`, SEO/GEO, Branding/Semiótica & **Anti-AI-Slop Web**, Closing SPIN, Embudos, ODI/ERRC, Talento/LinkedIn, Portales Tributarios/Leyes (TRIBU-CR, SAT, ARCA, DGI, DIAN, SII, AEAT, IRS), Noticias RSS, CLI (`mcp`/`kickoff`/`doctor`), Subagentes y servidor MCP stdio (`23` tools con `ToolAnnotations` oficiales) | **Implementado y verificado** *(66/66 tests en 18 suites + E2E stdio)* | `src/cli.ts`, `src/crm/`, `src/metrics/`, `src/seo/`, `src/branding/`, `src/sales/`, `src/strategy/`, `src/talent/`, `src/market/`, `src/connectors/mcp/`, `docs/subagents/` |
+| **P5 — CRM, Embudos, Talento, País/Leyes, Anti-Slop y MCP Oficial** | CRM SQLite, HubSpot v3 opcional, motor `ET01`–`ET06`, SEO/GEO, Branding/Semiótica & **Anti-AI-Slop Web**, Closing SPIN, Embudos, ODI/ERRC, Talento/LinkedIn, Portales Tributarios/Leyes (TRIBU-CR, SAT, ARCA, DGI, DIAN, SII, AEAT, IRS), Noticias RSS, CLI (`mcp`/`kickoff`/`doctor`), Subagentes y servidor MCP stdio (`28` tools con `ToolAnnotations` oficiales) y guía local para pymes | **Implementado y verificado** *(78/78 tests en 18 suites + E2E stdio)* | `src/cli.ts`, `src/crm/`, `src/metrics/`, `src/seo/`, `src/branding/`, `src/sales/`, `src/strategy/`, `src/talent/`, `src/market/`, `src/connectors/mcp/`, `docs/subagents/` |
 | **P6–P8 — Escritura Meta y Piloto** | Escrituras acotadas en `PAUSED`, CAPI live (`ctwa_clid`/`lead_id`), piloto comercial real | **Planificado** | [plan-maestro-v1.md](./docs/plans/plan-maestro-v1.md) |
 
 </details>
 
 <details>
-<summary><strong>2. Las 23 Herramientas MCP de <code>closeloop-mcp</code> (con <code>ToolAnnotations</code> oficiales)</strong></summary>
+<summary><strong>2. Las 28 Herramientas MCP de <code>closeloop-mcp</code> (con <code>ToolAnnotations</code> oficiales)</strong></summary>
 
 Todas las herramientas declaran `annotations` (`title`, `readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`) conforme a la especificación oficial MCP.
 
 | Herramienta MCP | Función y valor clave | Modo (`ToolAnnotations`) |
 |---|---|---|
 | `business_kickoff_interview` | **Puerta de entrada al meterlo en un proyecto:** inspecciona manifiesto local, busca/audita web y menciones en internet (SEO/GEO/Anti-Slop/WhatsApp/redes/DuckDuckGo), previsualiza impuestos del país, entrega preguntas exactas pendientes y matriz real del sistema. | Web + Persistencia idempotente |
-| `business_diagnose_stage_and_subagents` | Diagnostica etapa (`Etapa 0..5`) leyendo SQLite real o respuestas iniciales, prioriza herramientas y devuelve 7 subagentes con prompt rellenado. | Solo lectura · Local |
+| `competitor_public_footprint` | Huella pública de un competidor: su página, si la pasas, y los portales oficiales para abrirlos tú. No lee el expediente de Hacienda de otra persona ni inventa ventas. | Web pública · No es un dossier |
+| `color_logo_svg` | Propuesta de wordmark. El nombre es el logo. Rechaza un ícono dentro de un círculo y no es el logo aprobado. | Solo lectura · Borrador |
+| `ad_layout_spec` | Borrador de anuncio en dos capas: foto sin letras, y texto, logo y precio en posiciones fijas. No genera la imagen y no publica. | Solo lectura · Borrador |
+| `product_reality_panel` | Ensayo de 5 perfiles (adaptado de MiroFish) y cuántas ventas hacen falta para no perder dinero. El ensayo es hipótesis. No publica anuncios. | Escritura local · No gasta |
+| `product_record_real_conversation` | Anota una conversación real. Solo cuenta si habla de lo que la persona ya hizo o ya pagó. | Escritura local · No gasta |
+| `business_diagnose_stage_and_subagents` | Diagnostica etapa (`Etapa 0..5`) leyendo SQLite real o respuestas iniciales, prioriza herramientas y devuelve 7 subagentes con prompt rellenado. Varios frentes pueden estar abiertos a la vez. | Solo lectura · Local |
 | `market_country_tax_and_laws` | Consulta portales tributarios y leyes (**TRIBU-CR / SCIJ / CCSS en CR**, SAT MX, ARCA AR, DGI PA, DIAN CO, SII CL, AEAT ES, IRS US), chequeos por nicho e inspección SSRF-safe + `G12`. | Web oficial · Persistencia `KT05` |
 | `business_zero_to_one_plan` | Calcula equilibrio, **matriz de sensibilidad** (`-15%` precio, `+20%` costo, meta mensual), *Good-Better-Best*, hoja fiscal y plan Semana 1–4. | Escritura opcional · No destructiva |
 | `business_onboard` | Da de alta negocio, marca, presencia digital y oferta preservando faltantes (`G04`); devuelve `countryMarketHint` y ruta sugerida. | Escritura idempotente · Local |
@@ -266,7 +281,7 @@ closeloop/
     workflows/                      # Store SQLite recuperable + aislamiento (store.ts)
     policies/                       # Compuerta O05/O06/presupuesto (check.ts)
     crm/                            # CRM nativo amigable para IA (agent-crm.ts)
-    connectors/                     # Apify, Meta Read, oEmbed, HubSpot, ElevenLabs, MCP local (23 tools)
+    connectors/                     # Apify, Meta Read, oEmbed, HubSpot, ElevenLabs, MCP local (28 tools)
     media/                          # Constructor HyperFrames con zona segura 9:16, WCAG y ventanas de hook
     metrics/                        # Motor económico ET01..ET06
     seo/                            # Auditor técnico SEO/AEO/GEO/GBP (audit.ts)
@@ -276,7 +291,7 @@ closeloop/
     talent/                         # Búsqueda en bolsas/LinkedIn + ranking estructurado (recruiting.ts)
     market/                         # Noticias económicas, impuestos (TRIBU-CR/SAT/etc.) y leyes por país
     utils/                          # Helpers compartidos (SSRF guard, safeFetchPublicUrl anti-redirect)
-  tests/                            # 18 suites TDD (66 pruebas automatizadas + E2E stdio)
+  tests/                            # 18 suites TDD (78 pruebas automatizadas + E2E stdio)
 ```
 
 </details>
@@ -287,8 +302,10 @@ closeloop/
 
 ```bash
 npm run typecheck           # Verifica tipos estrictos TypeScript
-npm test                    # Compila y ejecuta las 66 pruebas automatizadas (incluyendo E2E stdio)
-npm run doctor -- --live    # Prueba en vivo SQLite, 23 tools MCP, Openverse, Wikimedia, Datamuse, Remotive y RSS
+npm test                    # Compila y ejecuta las 78 pruebas automatizadas (incluyendo E2E stdio)
+npm run guia                # Página local para quien no programa: números, ensayo y conversaciones reales
+npm run doctor -- --live    # Prueba en vivo SQLite, tools MCP, Openverse, Wikimedia, Datamuse, Remotive y RSS
+npm run guia                # Abre http://127.0.0.1:4317 y pregunta, en español llano, si el negocio se sostiene
 npm run kickoff             # Ejecuta entrevista inicial + descubrimiento web sobre el proyecto actual
 npm run mcp:start           # Inicia el servidor MCP local por stdio
 ```

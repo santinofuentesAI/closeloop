@@ -38,6 +38,8 @@ export const CLOSELOOP_SUBAGENT_BLUEPRINTS: SubagentBlueprint[] = [
     mission:
       "Validar viabilidad financiera mínima, punto de equilibrio sin inventar costos, noticias locales y requisitos tributarios/legales oficiales por país (ej. TRIBU-CR en CR, SAT en MX, ARCA en AR).",
     allowed_mcp_tools: [
+      "product_reality_panel",
+      "product_record_real_conversation",
       "business_zero_to_one_plan",
       "market_country_tax_and_laws",
       "market_country_news_intel",
@@ -49,7 +51,7 @@ export const CLOSELOOP_SUBAGENT_BLUEPRINTS: SubagentBlueprint[] = [
       "Recordar que market_country_tax_and_laws orienta hacia portales oficiales y requiere validación CPA/abogado.",
     ],
     ready_prompt_template:
-      "Actúa como Validador 0->1 de CloseLoop para el negocio '{{business_name}}' en '{{country_code}}' (nicho: '{{niche}}'). Ejecuta business_zero_to_one_plan, market_country_tax_and_laws y market_country_news_intel sin inventar cifras faltantes y entrega un plan Go/No-Go para los próximos 14 días.",
+      "Actúa como Validador 0->1 de CloseLoop para el negocio '{{business_name}}' en '{{country_code}}' (nicho: '{{niche}}'). Ejecuta product_reality_panel y product_record_real_conversation. El ensayo de personas es hipótesis. La decisión solo cambia con números declarados o con 5 conversaciones sobre lo que la gente ya hizo. No inventes cifras.",
   },
   {
     subagent_id: "subagent_niche_strategist",
@@ -180,6 +182,14 @@ export interface DiagnoseBusinessStageInput {
   teamCapacitySaturated?: boolean | null;
 }
 
+export interface OpenFront {
+  front_id: "validation" | "presence" | "demand" | "closing" | "economics" | "team";
+  status: "open" | "clear";
+  plain_title: string;
+  why: string;
+  next_action: string;
+}
+
 export interface StageStatusEntry {
   stage_id: BusinessLifecycleStageId;
   stage_number: number;
@@ -206,6 +216,7 @@ export interface BusinessStageDiagnosisResult {
     has_offer_with_price_and_cost: boolean;
     has_brand_profile: boolean;
     has_website_and_gbp: boolean;
+    has_public_presence: boolean;
     seo_or_brand_audit_count: number;
     valid_leads_count: number;
     unanswered_leads_count: number;
@@ -222,6 +233,8 @@ export interface BusinessStageDiagnosisResult {
     mcp_tool: string;
     reason: string;
   }>;
+  /** Varios frentes pueden estar abiertos a la vez. Un lead sin respuesta no cierra la economía. */
+  open_fronts: OpenFront[];
   ready_to_use_subagents: SubagentBlueprint[];
 }
 
@@ -272,6 +285,14 @@ export function diagnoseBusinessStageAndRouting(
         typeof biz.capacity?.weekly_leads_max === "number" ? biz.capacity.weekly_leads_max : null;
     }
 
+    const presence = biz?.digital_presence as
+      | { website_url?: unknown; google_business_profile_url?: unknown }
+      | undefined;
+    const hasWebsite = typeof presence?.website_url === "string" && presence.website_url.length > 0;
+    const hasGbp =
+      typeof presence?.google_business_profile_url === "string" &&
+      presence.google_business_profile_url.length > 0;
+
     const validLeads = leads.filter(
       (l) => l.dedup_status !== "test_lead" && l.qualification_status !== "invalid" && l.qualification_status !== "duplicate",
     );
@@ -286,9 +307,8 @@ export function diagnoseBusinessStageAndRouting(
         (o) => o.price_basis !== null && o.variable_cost_basis !== null,
       ),
       has_brand_profile: brands.length > 0,
-      has_website_and_gbp: Boolean(
-        biz?.digital_presence?.website_url && biz?.digital_presence?.google_business_profile_url,
-      ),
+      has_website_and_gbp: hasWebsite && hasGbp,
+      has_public_presence: hasWebsite || hasGbp,
       seo_or_brand_audit_count: auditCount,
       valid_leads_count: validLeads.length,
       unanswered_leads_count: validLeads.filter((l) => l.qualification_status === "received").length,
@@ -320,28 +340,30 @@ export function diagnoseBusinessStageAndRouting(
       input.teamCapacitySaturated === true ||
       (weeklyCapacity !== null && observed.valid_leads_count >= weeklyCapacity);
 
+    const hasPresence = observed.has_public_presence || input.hasBrandAndWeb === true;
+    const attentionDebt = observed.unanswered_leads_count + observed.quoted_leads_count;
+
     if (!observed.has_offer_with_price_and_cost) {
       currentId = "stage_0_idea_and_validation";
-      whyHere = "El negocio existe en CRM, pero aún falta precio o costo variable verificado en su oferta (O03) para validar punto de equilibrio.";
-    } else if (!observed.has_website_and_gbp && input.hasBrandAndWeb !== true) {
+      whyHere = "Falta el precio o el costo de cada venta. Sin esos dos números no se sabe si queda ganancia.";
+    } else if (!hasPresence) {
       currentId = "stage_1_legal_brand_and_web";
-      whyHere = "Oferta económica base lista, pero falta completar presencia digital verificable (web + Google Business Profile) y auditoría Anti-AI-Slop / SEO.";
-    } else if (observed.valid_leads_count === 0) {
+      whyHere = "El precio ya está. Falta un lugar donde la gente te encuentre: tu página o tu ficha de Google. No hace falta tener las dos para seguir.";
+    } else if (observed.verified_sales_count === 0 && observed.valid_leads_count === 0) {
       currentId = "stage_2_funnel_and_first_leads";
-      whyHere = "Bases listas, pero aún hay 0 leads reales registrados en SQLite (`O24_Lead`); toca diseñar embudo y activar captación.";
-    } else if (
-      observed.verified_sales_count === 0 ||
-      observed.unanswered_leads_count > 0 ||
-      observed.quoted_leads_count > 0
-    ) {
+      whyHere = "La base está. Todavía no hay personas interesadas anotadas. El siguiente paso es conseguir la primera y guardarla.";
+    } else if (observed.verified_sales_count === 0) {
       currentId = "stage_3_closing_and_first_sales";
-      whyHere = `Hay ${observed.valid_leads_count} lead(s) en CRM (${observed.unanswered_leads_count} sin responder, ${observed.quoted_leads_count} cotizados, ${observed.verified_sales_count} ventas confirmadas); el foco inmediato es Speed-to-Lead <= 5 min y cierre SPIN.`;
+      whyHere = `Hay ${observed.valid_leads_count} persona(s) interesada(s) y ninguna venta con comprobante. ${attentionDebt} siguen sin respuesta o con cotización abierta.`;
     } else if (teamSaturated) {
       currentId = "stage_5_team_and_expansion";
-      whyHere = `Tienes ${observed.verified_sales_count} ventas verificadas y señales de saturación de capacidad o solicitud explícita de equipo; momento de contratar con rúbrica 0-100 y expandir diferenciación.`;
+      whyHere = `Hay ${observed.verified_sales_count} venta(s) con comprobante y la capacidad está llena. Se puede medir la ganancia y, en paralelo, buscar ayuda.`;
     } else {
       currentId = "stage_4_economics_and_scale";
-      whyHere = `Ya registras ${observed.verified_sales_count} venta(s) verificada(s) con comprobante; corresponde evaluar CPQL, CAC y contribución neta (ET01..ET06) antes de escalar tráfico.`;
+      whyHere =
+        attentionDebt > 0
+          ? `Hay ${observed.verified_sales_count} venta(s) con comprobante y ${attentionDebt} persona(s) sin cerrar. Medir la ganancia no espera a que la bandeja quede en cero.`
+          : `Hay ${observed.verified_sales_count} venta(s) con comprobante. Toca ver si queda ganancia antes de gastar más en publicidad.`;
     }
   } else {
     confidence =
@@ -385,6 +407,8 @@ export function diagnoseBusinessStageAndRouting(
         "Diferencial ODI + Blue Ocean ERRC definido sin competir por precio.",
       ],
       mcp_tools: [
+        "product_reality_panel",
+        "product_record_real_conversation",
         "business_zero_to_one_plan",
         "market_country_tax_and_laws",
         "market_country_news_intel",
@@ -488,10 +512,16 @@ export function diagnoseBusinessStageAndRouting(
   const currentStageMeta =
     orderedStages.find((s) => s.stage_id === currentId) ?? orderedStages[0]!;
 
+  const openFronts = deriveOpenFronts(observed, input);
+  const openStageNumbers = new Set(
+    openFronts.filter((front) => front.status === "open").map((front) => FRONT_STAGE[front.front_id]),
+  );
+
   const stageRoadmap: StageStatusEntry[] = orderedStages.map((s) => ({
     ...s,
-    status:
-      s.stage_number < currentStageMeta.stage_number
+    status: openStageNumbers.has(s.stage_number)
+      ? "current"
+      : s.stage_number < currentStageMeta.stage_number
         ? "completed"
         : s.stage_number === currentStageMeta.stage_number
           ? "current"
@@ -541,6 +571,107 @@ export function diagnoseBusinessStageAndRouting(
     missing_diagnostic_signals: missingSignals,
     stage_roadmap: stageRoadmap,
     recommended_next_actions: recommendedActions,
+    open_fronts: openFronts,
     ready_to_use_subagents: populatedSubagents,
   };
+}
+
+const FRONT_STAGE: Record<OpenFront["front_id"], number> = {
+  validation: 0,
+  presence: 1,
+  demand: 2,
+  closing: 3,
+  economics: 4,
+  team: 5,
+};
+
+function deriveOpenFronts(
+  observed: BusinessStageDiagnosisResult["observed_sqlite_signals"],
+  input: DiagnoseBusinessStageInput,
+): OpenFront[] {
+  const priceKnown = observed?.has_offer_with_price_and_cost === true;
+  const presenceKnown = observed?.has_public_presence === true || input.hasBrandAndWeb === true;
+  const leads = observed?.valid_leads_count ?? (input.hasActiveTrafficOrLeads ? 1 : 0);
+  const sales = observed?.verified_sales_count ?? 0;
+  const salesKnown = sales > 0 || input.hasVerifiedSales === true;
+  const debt = (observed?.unanswered_leads_count ?? 0) + (observed?.quoted_leads_count ?? 0);
+  const team = input.teamCapacitySaturated === true;
+
+  const fronts: OpenFront[] = [
+    priceKnown
+      ? {
+          front_id: "validation",
+          status: "clear",
+          plain_title: "Saber si el precio deja ganancia",
+          why: "Precio y costo de cada venta ya están anotados.",
+          next_action: "Revisa el ensayo de personas y habla con clientes reales.",
+        }
+      : {
+          front_id: "validation",
+          status: "open",
+          plain_title: "Saber si el precio deja ganancia",
+          why: "Falta el precio o el costo. Si no lo sabes, dilo: no se inventa.",
+          next_action: "Abre la guía y completa precio, costo y gasto fijo, o deja vacío lo que no sepas.",
+        },
+    presenceKnown
+      ? {
+          front_id: "presence",
+          status: "clear",
+          plain_title: "Que la gente te encuentre",
+          why: "Hay página o ficha de Google.",
+          next_action: "Puedes auditar la página cuando quieras. No bloquea las ventas.",
+        }
+      : {
+          front_id: "presence",
+          status: "open",
+          plain_title: "Que la gente te encuentre",
+          why: "No hay página ni ficha de Google. Con una de las dos alcanza para seguir.",
+          next_action: "Anota la dirección de tu página o de tu ficha de Google.",
+        },
+  ];
+
+  if (!salesKnown && leads === 0 && priceKnown && presenceKnown) {
+    fronts.push({
+      front_id: "demand",
+      status: "open",
+      plain_title: "Conseguir la primera persona interesada",
+      why: "Todavía no hay nadie anotado.",
+      next_action: "Cuando alguien escriba, guárdalo en el CRM. No hace falta un anuncio.",
+    });
+  }
+
+  if (debt > 0 || (leads > 0 && !salesKnown)) {
+    fronts.push({
+      front_id: "closing",
+      status: "open",
+      plain_title: "Contestar y cobrar",
+      why:
+        debt > 0
+          ? `Hay ${debt} persona(s) sin respuesta o con cotización abierta. Eso es deuda de atención, no un veto para medir la ganancia.`
+          : "Hay interesados y ninguna venta con comprobante.",
+      next_action: "Responde hoy. Una venta solo cuenta con factura, SINPE, POS o comprobante.",
+    });
+  }
+
+  if (salesKnown) {
+    fronts.push({
+      front_id: "economics",
+      status: "open",
+      plain_title: "Saber si queda ganancia",
+      why: "Ya hay ventas con comprobante. Se miden aunque alguien siga sin contestar.",
+      next_action: "Calcula cuánto costó conseguirlas y cuánto quedó después de ese costo.",
+    });
+  }
+
+  if (team && salesKnown) {
+    fronts.push({
+      front_id: "team",
+      status: "open",
+      plain_title: "Pedir ayuda",
+      why: "La capacidad está llena y ya hay ventas reales.",
+      next_action: "Define el puesto y evalúa candidatos con una prueba de trabajo, no con el currículum solo.",
+    });
+  }
+
+  return fronts;
 }

@@ -131,6 +131,30 @@ test("Business stage diagnosis: reads live SQLite state to advance business auto
     });
     assert.equal(stage4.current_stage.stage_id, "stage_4_economics_and_scale");
     assert.equal(stage4.observed_sqlite_signals?.verified_sales_count, 1);
+
+    crm.intakeLead({
+      workspaceId: "ws_1",
+      businessId: "biz_stage_1",
+      actor: "test:agent",
+      providerLeadId: "ctwa_open",
+      contactReference: "private://c/open",
+      sourceIds: ["meta_ctwa"],
+      campaignIds: [],
+      consentBasis: "inbound_whatsapp",
+      idempotencyKey: "k_stage_open",
+    });
+    const stillEconomics = diagnoseBusinessStageAndRouting(store, {
+      workspaceId: "ws_1",
+      businessId: "biz_stage_1",
+    });
+    assert.equal(stillEconomics.current_stage.stage_id, "stage_4_economics_and_scale");
+    assert.ok((stillEconomics.observed_sqlite_signals?.unanswered_leads_count ?? 0) >= 1);
+    assert.ok(
+      stillEconomics.open_fronts.some((front) => front.front_id === "closing" && front.status === "open"),
+    );
+    assert.ok(
+      stillEconomics.open_fronts.some((front) => front.front_id === "economics" && front.status === "open"),
+    );
   } finally {
     store.close();
   }

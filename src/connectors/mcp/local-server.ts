@@ -1,6 +1,18 @@
 import readline from "node:readline";
 import path from "node:path";
+import { AsyncLocalStorage } from "node:async_hooks";
 import { fileURLToPath } from "node:url";
+import { redactLeadForAgent } from "../../crm/contact-token.js";
+import { suspendedRecommendationTexts } from "../../knowledge/rule-guard.js";
+import { gateSpendTool } from "../../policies/tool-gate.js";
+import { buildCompetitorPublicFootprint } from "../../market/competitor-footprint.js";
+import { buildAdLayoutSpec } from "../../media/ad-layout-spec.js";
+import { buildColorLogo } from "../../branding/logo-vector.js";
+import {
+  recordRealConversation,
+  runProductRealityPanel,
+} from "../../validation/reality-panel.js";
+import { recordToolLedger } from "../../workflows/run-ledger.js";
 import { onboardBusiness } from "../../business/onboarding.js";
 import { AgentCrm } from "../../crm/agent-crm.js";
 import { Business, Sale, Lead, CostEntry } from "../../contracts/index.js";
@@ -506,6 +518,116 @@ const RAW_MCP_TOOLS = [
     },
   },
   {
+    name: "competitor_public_footprint",
+    description:
+      "Huella pública de un competidor: la página que tú pasas y los portales oficiales para abrirlos tú. No lee Hacienda de otra persona ni inventa ventas, empleados ni gasto en anuncios.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        business_id: { type: "string" },
+        country_code: { type: "string", enum: ["CR", "MX", "AR", "PA", "CO", "CL", "ES", "US"] },
+        competitor_name: { type: "string" },
+        website_url: { type: ["string", "null"] },
+      },
+      required: ["business_id", "country_code", "competitor_name"],
+    },
+  },
+  {
+    name: "color_logo_svg",
+    description:
+      "Propuesta de wordmark en SVG. El nombre es el logo, en una tipografía OFL que se puede usar para vender. Rechaza un ícono dentro de un círculo y no pega el logo sobre una foto. No es el logo aprobado del negocio.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        business_id: { type: "string" },
+        name: { type: "string" },
+        place: { type: ["string", "null"] },
+        type_pair: {
+          type: "string",
+          enum: ["fraunces_source", "newsreader_source", "oswald_source", "source_serif_source"],
+        },
+        price_line: { type: ["string", "null"] },
+        paper: { type: ["string", "null"] },
+        ink: { type: ["string", "null"] },
+        accent: { type: ["string", "null"] },
+        symbol_svg: { type: ["string", "null"] },
+      },
+      required: ["business_id", "name", "type_pair"],
+    },
+  },
+  {
+    name: "ad_layout_spec",
+    description:
+      "Borrador de anuncio en dos capas: la foto sin letras y el texto, logo y precio en posiciones fijas. No genera la imagen y no publica.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        business_id: { type: "string" },
+        product_name: { type: "string" },
+        who_buys: { type: "string" },
+        price_minor: { type: ["number", "null"] },
+        currency_name: { type: "string" },
+        proof_you_can_show: { type: ["string", "null"] },
+      },
+      required: ["business_id", "product_name", "who_buys"],
+    },
+  },
+  {
+    name: "product_reality_panel",
+    description:
+      "Ensayo de 5 perfiles (adaptado de MiroFish) más la cuenta de cuántas ventas hacen falta para no perder dinero. El ensayo es hipótesis. La decisión solo cambia con los números que escribe el dueño o con conversaciones reales sobre lo que la gente ya hizo. No publica anuncios.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        business_id: { type: "string" },
+        business_name: { type: "string" },
+        what_you_sell: { type: "string" },
+        who_buys: { type: "string" },
+        problem: { type: "string" },
+        country_code: { type: "string", enum: ["CR", "MX", "AR", "PA", "CO", "CL", "ES", "US"] },
+        price_minor: { type: ["number", "null"] },
+        cost_minor: { type: ["number", "null"] },
+        fixed_monthly_minor: { type: ["number", "null"] },
+      },
+      required: ["business_id", "business_name", "what_you_sell", "who_buys", "problem", "country_code"],
+    },
+  },
+  {
+    name: "product_record_real_conversation",
+    description:
+      "Guarda una conversación real. Solo cuenta si describe lo que la persona ya hizo o ya pagó. 'Me compraría' no cuenta. Después recalcula el panel.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        business_id: { type: "string" },
+        business_name: { type: "string" },
+        what_you_sell: { type: "string" },
+        who_buys: { type: "string" },
+        problem: { type: "string" },
+        country_code: { type: "string" },
+        price_minor: { type: ["number", "null"] },
+        cost_minor: { type: ["number", "null"] },
+        fixed_monthly_minor: { type: ["number", "null"] },
+        who_they_are: { type: "string" },
+        what_they_already_do: { type: "string" },
+        quote_about_the_past: { type: "string" },
+        paid_last_time_minor: { type: ["number", "null"] },
+        happened_in_last_30_days: { type: "boolean" },
+      },
+      required: [
+        "business_id",
+        "business_name",
+        "what_you_sell",
+        "who_buys",
+        "problem",
+        "country_code",
+        "who_they_are",
+        "what_they_already_do",
+        "quote_about_the_past",
+      ],
+    },
+  },
+  {
     name: "business_diagnose_stage_and_subagents",
     description:
       "Diagnostica automáticamente en qué fase está el negocio (Etapa 0..5) leyendo SQLite real (o señales auto-reportadas), recomienda exactamente qué herramientas MCP usar ahora y entrega 7 subagentes especialistas listos con prompt ya rellenado.",
@@ -721,6 +843,41 @@ const TOOL_ANNOTATIONS: Record<string, McpToolAnnotation> = {
     idempotentHint: true,
     openWorldHint: true,
   },
+  competitor_public_footprint: {
+    title: "Ver la huella pública de un competidor",
+    readOnlyHint: false,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: true,
+  },
+  color_logo_svg: {
+    title: "Proponer un logo en SVG a color",
+    readOnlyHint: true,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: false,
+  },
+  ad_layout_spec: {
+    title: "Borrador de anuncio en dos capas",
+    readOnlyHint: true,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: false,
+  },
+  product_reality_panel: {
+    title: "Ensayar la oferta y contrastarla con gente real",
+    readOnlyHint: false,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: false,
+  },
+  product_record_real_conversation: {
+    title: "Anotar una conversación real",
+    readOnlyHint: false,
+    destructiveHint: false,
+    idempotentHint: false,
+    openWorldHint: false,
+  },
   business_diagnose_stage_and_subagents: {
     title: "Diagnosticar Etapa de Negocio y Subagentes",
     readOnlyHint: true,
@@ -742,7 +899,24 @@ const MCP_TOOLS = RAW_MCP_TOOLS.map((tool) => ({
   annotations: TOOL_ANNOTATIONS[tool.name],
 }));
 
+export const CLOSELOOP_MCP_TOOL_COUNT = MCP_TOOLS.length;
+
+const ledgerContext = new AsyncLocalStorage<{
+  store: MarketingStore;
+  workspaceId: string;
+  name: string;
+  args: Record<string, unknown>;
+}>();
+
 function textResult(payload: unknown, isError = false) {
+  const ctx = ledgerContext.getStore();
+  if (ctx) {
+    try {
+      recordToolLedger(ctx.store, ctx.workspaceId, ctx.name, ctx.args, isError);
+    } catch {
+      // La bitácora no reemplaza la respuesta de la herramienta.
+    }
+  }
   return {
     content: [{ type: "text", text: JSON.stringify(payload, null, 2) }],
     isError,
@@ -805,6 +979,20 @@ export function createMcpHandler(
       const params = req.params ?? {};
       const name = String(params.name ?? "");
       const args = (params.arguments ?? {}) as Record<string, unknown>;
+
+      return ledgerContext.run({ store, workspaceId, name, args }, async () => {
+      const businessId = typeof args.business_id === "string" ? args.business_id : null;
+      const spendGate = gateSpendTool(store, workspaceId, name, businessId);
+      if (!spendGate.allowed) {
+        return {
+          jsonrpc: "2.0" as const,
+          id,
+          result: textResult(
+            { error: spendGate.reason, errorCategory: spendGate.errorCategory },
+            true
+          ),
+        };
+      }
 
       try {
         switch (name) {
@@ -900,7 +1088,10 @@ export function createMcpHandler(
               jsonrpc: "2.0",
               id,
               result: textResult({
-                ...res,
+                lead: redactLeadForAgent(res.lead),
+                deduplicated: res.deduplicated,
+                contact_note:
+                  "El contacto quedó guardado en esta computadora. El asistente solo recibe un código.",
                 sla_deadline_note: res.deduplicated
                   ? "Lead ya existente (deduplicado AT08); revisar historial antes de contactar."
                   : `Responder en <= ${slaMins} min para cumplir Speed-to-Lead (MC-97).`,
@@ -931,7 +1122,7 @@ export function createMcpHandler(
               jsonrpc: "2.0",
               id,
               result: textResult({
-                ...updated,
+                ...redactLeadForAgent(updated),
                 ...(newStatus === "won"
                   ? {
                       next_step_warning:
@@ -1239,7 +1430,19 @@ export function createMcpHandler(
                   ? args.email_monthly_volume_estimate
                   : null,
             });
-            return { jsonrpc: "2.0", id, result: textResult(res) };
+            const blocked = suspendedRecommendationTexts(store, workspaceId, String(args.business_id));
+            return {
+              jsonrpc: "2.0",
+              id,
+              result: textResult({
+                ...res,
+                suspended_rules_in_effect: blocked,
+                plain_warning:
+                  blocked.length > 0
+                    ? "Hay reglas suspendidas. No las vuelvas a recomendar."
+                    : "Ninguna regla guardada está suspendida.",
+              }),
+            };
           }
 
           case "funnel_design_client": {
@@ -1610,6 +1813,104 @@ export function createMcpHandler(
             return { jsonrpc: "2.0", id, result: textResult(res) };
           }
 
+          case "competitor_public_footprint": {
+            const report = await buildCompetitorPublicFootprint(store, {
+              workspaceId,
+              businessId: requireStringArg(args, "business_id"),
+              actor: "mcp:agent",
+              countryCode: requireStringArg(args, "country_code"),
+              competitorName: requireStringArg(args, "competitor_name"),
+              websiteUrl: typeof args.website_url === "string" ? args.website_url : null,
+              fetchImpl: options.fetchImpl,
+            });
+            return { jsonrpc: "2.0", id, result: textResult(report, report.status !== "ok") };
+          }
+
+          case "color_logo_svg": {
+            const hex = (value: unknown) => (typeof value === "string" && value.trim() ? value.trim() : undefined);
+            const logo = buildColorLogo({
+              name: requireStringArg(args, "name"),
+              place: typeof args.place === "string" ? args.place : null,
+              typePair: requireStringArg(args, "type_pair"),
+              priceLine: typeof args.price_line === "string" ? args.price_line : null,
+              palette: {
+                paper: hex(args.paper),
+                ink: hex(args.ink),
+                accent: hex(args.accent),
+              },
+              symbolSvg: typeof args.symbol_svg === "string" ? args.symbol_svg : null,
+            });
+            return { jsonrpc: "2.0", id, result: textResult(logo, logo.status !== "draft") };
+          }
+
+          case "ad_layout_spec": {
+            const spec = buildAdLayoutSpec({
+              productName: requireStringArg(args, "product_name"),
+              whoBuys: requireStringArg(args, "who_buys"),
+              priceMinor: typeof args.price_minor === "number" ? args.price_minor : null,
+              currencyName: typeof args.currency_name === "string" ? args.currency_name : "",
+              proofYouCanShow:
+                typeof args.proof_you_can_show === "string" ? args.proof_you_can_show : null,
+            });
+            return { jsonrpc: "2.0", id, result: textResult(spec, spec.status !== "draft") };
+          }
+
+          case "product_reality_panel": {
+            const country = requireStringArg(args, "country_code").toUpperCase();
+            const report = runProductRealityPanel(store, {
+              workspaceId,
+              businessId: requireStringArg(args, "business_id"),
+              actor: "mcp:agent",
+              businessName: requireStringArg(args, "business_name"),
+              whatYouSell: requireStringArg(args, "what_you_sell"),
+              whoBuys: requireStringArg(args, "who_buys"),
+              problemYouSolve: requireStringArg(args, "problem"),
+              countryCode: country,
+              priceMinor: typeof args.price_minor === "number" ? args.price_minor : null,
+              costMinor: typeof args.cost_minor === "number" ? args.cost_minor : null,
+              fixedMonthlyMinor:
+                typeof args.fixed_monthly_minor === "number" ? args.fixed_monthly_minor : null,
+            });
+            return { jsonrpc: "2.0", id, result: textResult(report, report.status !== "ok") };
+          }
+
+          case "product_record_real_conversation": {
+            const saved = recordRealConversation(store, {
+              workspaceId,
+              businessId: requireStringArg(args, "business_id"),
+              actor: "mcp:agent",
+              whoTheyAre: requireStringArg(args, "who_they_are"),
+              whatTheyAlreadyDo: requireStringArg(args, "what_they_already_do"),
+              quoteAboutThePast: requireStringArg(args, "quote_about_the_past"),
+              whatTheyPaidLastTimeMinor:
+                typeof args.paid_last_time_minor === "number" ? args.paid_last_time_minor : null,
+              happenedInLast30Days: args.happened_in_last_30_days === true,
+            });
+            const report = runProductRealityPanel(store, {
+              workspaceId,
+              businessId: requireStringArg(args, "business_id"),
+              actor: "mcp:agent",
+              businessName: requireStringArg(args, "business_name"),
+              whatYouSell: requireStringArg(args, "what_you_sell"),
+              whoBuys: requireStringArg(args, "who_buys"),
+              problemYouSolve: requireStringArg(args, "problem"),
+              countryCode: requireStringArg(args, "country_code"),
+              priceMinor: typeof args.price_minor === "number" ? args.price_minor : null,
+              costMinor: typeof args.cost_minor === "number" ? args.cost_minor : null,
+              fixedMonthlyMinor:
+                typeof args.fixed_monthly_minor === "number" ? args.fixed_monthly_minor : null,
+            });
+            return {
+              jsonrpc: "2.0",
+              id,
+              result: textResult({
+                counts: saved.stored.counts,
+                why: saved.stored.why,
+                report,
+              }),
+            };
+          }
+
           default:
             return {
               jsonrpc: "2.0",
@@ -1630,6 +1931,7 @@ export function createMcpHandler(
           ),
         };
       }
+      });
     }
 
     return {

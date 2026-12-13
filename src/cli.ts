@@ -3,9 +3,11 @@ import path from "node:path";
 import { CONTRACT_REGISTRY } from "./contracts/index.js";
 import { MarketingStore } from "./workflows/store.js";
 import {
+  CLOSELOOP_MCP_TOOL_COUNT,
   createMcpHandler,
   startStdioMcpServer,
 } from "./connectors/mcp/local-server.js";
+import { startGuideServer } from "./guide/server.js";
 import { runBusinessKickoffInterview } from "./business/kickoff.js";
 import {
   COUNTRY_MARKET_SOURCES,
@@ -74,7 +76,7 @@ async function runDoctor(flags: Record<string, string | boolean>): Promise<numbe
       },
       {
         check: "mcp_tools_and_annotations",
-        status: tools.length === 23 && missingAnnotations.length === 0 ? "pass" : "fail",
+        status: tools.length === CLOSELOOP_MCP_TOOL_COUNT && missingAnnotations.length === 0 ? "pass" : "fail",
         detail: `${tools.length} herramientas MCP registradas (${missingAnnotations.length} sin anotaciones)`,
       },
       {
@@ -210,6 +212,20 @@ async function main(): Promise<void> {
     process.exitCode = await runKickoffCli(flags);
     return;
   }
+  if (command === "guia") {
+    const port = numFlag(flags, "port") ?? 4317;
+    const server = startGuideServer({
+      port,
+      dbPath: strFlag(flags, "db") ?? undefined,
+      workspaceId: strFlag(flags, "workspace") ?? undefined,
+    });
+    process.stdout.write(`Guía local en http://127.0.0.1:${port}\n`);
+    server.on("error", (err) => {
+      process.stderr.write(`${err instanceof Error ? err.message : String(err)}\n`);
+      process.exitCode = 1;
+    });
+    return;
+  }
 
   process.stdout.write(
     [
@@ -223,8 +239,11 @@ async function main(): Promise<void> {
       "      Inspecciona el proyecto, busca e inspecciona al negocio en la web, revisa impuestos del país",
       "      y devuelve exactamente las preguntas pendientes de entrevista sin inventar datos (G02/G04).",
       "",
+      "  closeloop guia [--port 4317]",
+      "      Abre una página en esta computadora, en español llano, para saber si el negocio se sostiene.",
+      "",
       "  closeloop doctor [--live]",
-      "      Verifica contratos O01..O32, SQLite, 23 herramientas MCP y (con --live) conectividad web real.",
+      "      Verifica contratos O01..O32, SQLite, las herramientas MCP y (con --live) conectividad web real.",
       "",
     ].join("\n")
   );

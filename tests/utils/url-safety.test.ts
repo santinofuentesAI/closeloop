@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  assertPublicDns,
   parsePublicHttpUrl,
   safeFetchPublicUrl,
 } from "../../src/utils/url-safety.js";
@@ -70,5 +71,25 @@ describe("URL Safety & Redirect SSRF Guard (Antithesis hardening)", () => {
     );
     assert.equal(finalRes.status, 200);
     assert.equal(hops, 2);
+  });
+
+  it("blocks numeric hosts and DNS answers that point at loopback", async () => {
+    assert.throws(() => parsePublicHttpUrl("http://2130706433/latest"), /SSRF|bloqueada/i);
+    await assert.rejects(
+      () =>
+        assertPublicDns(new URL("https://cliente.example/"), async () => [{ address: "127.0.0.1" }]),
+      /SSRF|privada/i
+    );
+    await assert.rejects(
+      () =>
+        safeFetchPublicUrl(
+          "https://cliente.example/inicio",
+          {},
+          async () => new Response("no", { status: 200 }),
+          3,
+          async () => [{ address: "10.1.2.3" }]
+        ),
+      /SSRF|privada/i
+    );
   });
 });

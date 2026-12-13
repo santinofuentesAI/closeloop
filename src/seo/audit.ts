@@ -6,7 +6,7 @@ import {
 } from "../contracts/index.js";
 import { MarketingStore } from "../workflows/store.js";
 import { sanitizeUntrustedText } from "../connectors/apify/research.js";
-import { isBlockedPrivateTarget, parsePublicHttpUrl, safeFetchPublicUrl } from "../utils/url-safety.js";
+import { isBlockedPrivateTarget, parsePublicHttpUrl, readCappedBody, safeFetchPublicUrl } from "../utils/url-safety.js";
 
 export type BotAccessDecision = "allowed" | "disallowed" | "unknown";
 
@@ -793,7 +793,7 @@ export async function auditWebPresence(
   let pageHtml = "";
   try {
     pageRes = await fetchWithTimeout(targetUrl.toString());
-    pageHtml = await pageRes.text();
+    pageHtml = await readCappedBody(pageRes);
   } catch (err) {
     return {
       status: "provider_unavailable",
