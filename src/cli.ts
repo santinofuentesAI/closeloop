@@ -17,6 +17,7 @@ import { researchBrandVisualAssociations } from "./branding/visual-research.js";
 import { searchPublicJobBoards } from "./talent/recruiting.js";
 import { fetchCountryMarketNews } from "./market/country-intelligence.js";
 import { runZokralOpsWatch } from "./metrics/margin-and-ops-guard.js";
+import { createHttpMcpServer } from "./connectors/mcp/http-gateway.js";
 
 function parseFlags(argv: string[]): {
   command: string;
@@ -255,6 +256,37 @@ async function main(): Promise<void> {
     return;
   }
 
+  if (command === "serve-http") {
+    const port = numFlag(flags, "port") ?? 4318;
+    const host = strFlag(flags, "host") ?? "127.0.0.1";
+    const dbPath = strFlag(flags, "db") ?? process.env.SQLITE_DB_PATH ?? "./private/zokral.sqlite";
+    const workspaceId = strFlag(flags, "workspace") ?? process.env.WORKSPACE_ID ?? "ws_default";
+    const authToken = (strFlag(flags, "token") ?? process.env.ZOKRAL_HTTP_AUTH_TOKEN ?? "").trim();
+    if (!authToken) {
+      process.stderr.write(
+        "Falta ZOKRAL_HTTP_AUTH_TOKEN (o --token <secret>) para iniciar el gateway HTTP multi-tenant (G07).\n"
+      );
+      process.exitCode = 1;
+      return;
+    }
+    const store = new MarketingStore(dbPath);
+    const server = createHttpMcpServer({
+      store,
+      tenantTokens: { [authToken]: workspaceId },
+      port,
+      host,
+    });
+    server.listen(port, host, () => {
+      process.stdout.write(`Zokral Streamable HTTP MCP escuchando en http://${host}:${port}/mcp\n`);
+    });
+    server.on("error", (err) => {
+      process.stderr.write(`${err instanceof Error ? err.message : String(err)}\n`);
+      store.close();
+      process.exitCode = 1;
+    });
+    return;
+  }
+
   process.stdout.write(
     [
       "Zokral CLI — Sistema Operativo Agéntico para Negocios (Marketing, Cotizaciones, WhatsApp, Finanzas, Legal y CRM)",
@@ -262,6 +294,9 @@ async function main(): Promise<void> {
       "Comandos:",
       `  zokral mcp [--db ./private/zokral.sqlite] [--workspace ws_default]`,
       `      Inicia el servidor MCP local (${ZOKRAL_MCP_TOOL_COUNT} herramientas) sobre stdio JSON-RPC.`,
+      "",
+      `  zokral serve-http [--port 4318] [--host 127.0.0.1] [--workspace ws_default]`,
+      `      Inicia el gateway Streamable HTTP MCP multi-tenant (POST /mcp + Bearer token + rate limit).`,
       "",
       "  zokral kickoff [--project .] [--business-id biz_1] [--name \"...\"] [--url https://...] [--country CR] [--niche \"...\"]",
       "      Inspecciona el proyecto, busca e inspecciona al negocio en la web, revisa impuestos del país",

@@ -12,6 +12,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "npm run build && node --test dist/tests/**/*.test.js",
     "mcp:start": "node dist/src/connectors/mcp/local-server.js",
+    "mcp:http": "node dist/src/cli.js serve-http",
     "kickoff": "node dist/src/cli.js kickoff",
     "watch": "node dist/src/cli.js watch",
     "doctor": "node dist/src/cli.js doctor",

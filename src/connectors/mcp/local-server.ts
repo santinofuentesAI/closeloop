@@ -70,6 +70,29 @@ import {
   runZokralOpsWatch,
 } from "../../metrics/margin-and-ops-guard.js";
 import { exportBrandProductionKit } from "../../branding/kit-exporter.js";
+import {
+  handleTwilioInboundVoice,
+  sendTwilioMessage,
+} from "../twilio/voice-and-messaging.js";
+import {
+  parseMultimodalReceiptOrVoiceNote,
+  processStripeWebhookEvent,
+} from "../webhooks/live-events.js";
+import { reconcileBankCsvAndProcurement } from "../../metrics/bank-and-procurement.js";
+import {
+  buildAndValidateMetaDraftPaused,
+  dispatchMetaDraftToGraphPaused,
+  sendMetaCapiVerifiedPurchase,
+} from "../meta/ads-execution-and-capi.js";
+import { buildExecutableMediaPipeline } from "../../media/render-pipeline.js";
+import {
+  buildEmployeeOnboardingSop,
+  CustomerReviewEntryInput,
+  EmployeeRoleTemplate,
+  mineReviewsAndChurnSignals,
+} from "../../sales/reviews-and-churn.js";
+import { CreativeBrief, nowUtc } from "../../contracts/index.js";
+import { ViralityPlanInput } from "../../media/hyperframes-spec.js";
 
 export interface JsonRpcRequest {
   jsonrpc: "2.0";
@@ -861,6 +884,218 @@ const RAW_MCP_TOOLS = [
       },
     },
   },
+  {
+    name: "twilio_voice_inbound",
+    description:
+      "Atiende llamada entrante Twilio Programmable Voice: tokeniza teléfono, registra lead en CRM sin duplicar y responde con TwiML XML seguro y precio real de Oferta.",
+    inputSchema: {
+      type: "object",
+      required: ["business_id", "from_number", "call_sid"],
+      properties: {
+        business_id: { type: "string" },
+        from_number: { type: "string" },
+        call_sid: { type: "string" },
+        speech_result: { type: ["string", "null"] },
+        digits: { type: ["string", "null"] },
+        action_callback_url: { type: ["string", "null"] },
+        language: { type: "string" },
+      },
+    },
+  },
+  {
+    name: "twilio_send_message",
+    description:
+      "Prepara o envía SMS/WhatsApp vía Twilio con verificación anti-bloqueo Meta (plantilla contentSid fuera de ventana 24h) y auth_required explícito sin simular envíos.",
+    inputSchema: {
+      type: "object",
+      required: ["channel", "to_number", "body"],
+      properties: {
+        channel: { type: "string", enum: ["whatsapp", "sms"] },
+        to_number: { type: "string" },
+        body: { type: "string" },
+        from_number: { type: ["string", "null"] },
+        within_24h_customer_window: { type: "boolean" },
+        content_sid: { type: ["string", "null"] },
+        send_live: { type: "boolean" },
+      },
+    },
+  },
+  {
+    name: "stripe_process_webhook",
+    description:
+      "Verifica Stripe-Signature HMAC-SHA256, registra O26_Sale idempotente en checkout.session.completed / invoice.paid y redacta recuperación por WhatsApp en invoice.payment_failed.",
+    inputSchema: {
+      type: "object",
+      required: ["business_id", "raw_body"],
+      properties: {
+        business_id: { type: "string" },
+        raw_body: { type: "string" },
+        signature_header: { type: ["string", "null"] },
+        webhook_secret: { type: ["string", "null"] },
+        lead_id: { type: ["string", "null"] },
+      },
+    },
+  },
+  {
+    name: "multimodal_parse_receipt_or_voice",
+    description:
+      "Extrae montos y referencias (SINPE/factura/transcripción) desde OCR o nota de voz sin inventar ni autocompletar cuando hay ambigüedad o baja confianza.",
+    inputSchema: {
+      type: "object",
+      required: ["modality", "raw_text"],
+      properties: {
+        modality: { type: "string", enum: ["voice_note_transcript", "receipt_ocr_text"] },
+        raw_text: { type: "string" },
+        expected_currency: { type: "string" },
+        ocr_confidence: { type: ["number", "null"] },
+      },
+    },
+  },
+  {
+    name: "finance_reconcile_bank_csv_procurement",
+    description:
+      "Concilia extractos bancarios CSV contra O26_Sale y O27_CostEntry en SQLite, detecta diferencias 3-way en facturas de proveedor y alerta días de stock bajo.",
+    inputSchema: {
+      type: "object",
+      required: ["business_id", "csv_content"],
+      properties: {
+        business_id: { type: "string" },
+        csv_content: { type: "string" },
+        currency: { type: "string" },
+        purchase_order_lines: { type: "array", items: { type: "object" } },
+        supplier_invoice_lines: { type: "array", items: { type: "object" } },
+      },
+    },
+  },
+  {
+    name: "meta_stage_paused_campaign",
+    description:
+      "Genera Cascade Preview PAUSED validado contra O03_Offer (precio + costo) y opcionalmente publica campaña PAUSED en Meta Graph API v26.0 si hay política O04-O06 y token.",
+    inputSchema: {
+      type: "object",
+      required: [
+        "business_id",
+        "campaign_name",
+        "target_account_id",
+        "objective",
+        "daily_budget_minor",
+        "currency",
+        "creative_hooks",
+      ],
+      properties: {
+        business_id: { type: "string" },
+        campaign_name: { type: "string" },
+        target_account_id: { type: "string" },
+        objective: {
+          type: "string",
+          enum: ["OUTCOME_LEADS", "OUTCOME_SALES", "OUTCOME_MESSAGES"],
+        },
+        daily_budget_minor: { type: "number" },
+        currency: { type: "string" },
+        destination_url: { type: ["string", "null"] },
+        creative_hooks: { type: "array", items: { type: "object" } },
+        publish_live_paused: { type: "boolean" },
+      },
+    },
+  },
+  {
+    name: "meta_capi_send_purchase",
+    description:
+      "Prepara o envía evento Purchase a Meta Conversions API (CAPI) estrictamente desde O26_Sale verificada y no sintética con deduplicación por external_sale_key.",
+    inputSchema: {
+      type: "object",
+      required: ["business_id", "sale_id"],
+      properties: {
+        business_id: { type: "string" },
+        sale_id: { type: "string" },
+        dataset_id: { type: "string" },
+        hashed_email: { type: ["string", "null"] },
+        hashed_phone: { type: ["string", "null"] },
+        send_live: { type: "boolean" },
+      },
+    },
+  },
+  {
+    name: "media_build_executable_pipeline",
+    description:
+      "Construye overlays SVG ejecutables (1080x1080 y zona segura 9:16 1080x1920), valida HyperFrames (WeakHookError + WCAG AA) y devuelve comando ffmpeg exacto.",
+    inputSchema: {
+      type: "object",
+      required: [
+        "business_id",
+        "product_name",
+        "who_buys",
+        "currency_name",
+        "script",
+        "audience",
+        "cta",
+        "share_trigger",
+      ],
+      properties: {
+        business_id: { type: "string" },
+        experiment_id: { type: "string" },
+        offer_id: { type: "string" },
+        product_name: { type: "string" },
+        who_buys: { type: "string" },
+        price_minor: { type: ["number", "null"] },
+        currency_name: { type: "string" },
+        proof_you_can_show: { type: ["string", "null"] },
+        script: { type: "string" },
+        audience: { type: "string" },
+        cta: { type: "string" },
+        prohibited_claims: { type: "array", items: { type: "string" } },
+        target_platform: {
+          type: "string",
+          enum: ["instagram_reels", "tiktok", "youtube_shorts", "cross_platform"],
+        },
+        arousal_driver: {
+          type: "string",
+          enum: ["awe", "humor_excitement", "practical_value", "social_currency", "righteous_indignation"],
+        },
+        share_trigger: { type: "string" },
+        watermark_free_verified: { type: "boolean" },
+        zero_second_motion_verified: { type: "boolean" },
+        zero_second_visual_action: { type: "string" },
+        asset_ids: { type: "array", items: { type: "string" } },
+        paper_hex: { type: "string" },
+        ink_hex: { type: "string" },
+        accent_hex: { type: "string" },
+        input_video_path: { type: "string" },
+        audio_path: { type: "string" },
+        output_mp4_path: { type: "string" },
+      },
+    },
+  },
+  {
+    name: "reviews_mine_andromeda_and_churn",
+    description:
+      "Analiza reseñas reales (sanitizadas G12), detecta riesgo de churn/ODI y genera ángulos distintos para Meta Andromeda alineados con H1 de landing.",
+    inputSchema: {
+      type: "object",
+      required: ["business_id", "reviews"],
+      properties: {
+        business_id: { type: "string" },
+        reviews: { type: "array", items: { type: "object" } },
+      },
+    },
+  },
+  {
+    name: "team_build_employee_onboarding_sop",
+    description:
+      "Genera SOP de onboarding de 30 días, prueba de trabajo en semana 1 y KPIs operativos alineados con G01, SLA de respuesta y comprobantes AT18.",
+    inputSchema: {
+      type: "object",
+      required: ["business_id", "role"],
+      properties: {
+        business_id: { type: "string" },
+        role: {
+          type: "string",
+          enum: ["whatsapp_agent", "sales_closer", "operations_delivery", "marketing_operator"],
+        },
+        response_sla_minutes: { type: ["number", "null"] },
+      },
+    },
+  },
 ];
 
 export interface McpToolAnnotation {
@@ -1120,6 +1355,76 @@ const TOOL_ANNOTATIONS: Record<string, McpToolAnnotation> = {
   brand_export_production_kit: {
     title: "Exportar Kit de Marca y Tokens CSS",
     readOnlyHint: false,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: false,
+  },
+  twilio_voice_inbound: {
+    title: "Voz Entrante Twilio + TwiML",
+    readOnlyHint: false,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: false,
+  },
+  twilio_send_message: {
+    title: "Mensajería Twilio SMS/WhatsApp",
+    readOnlyHint: false,
+    destructiveHint: false,
+    idempotentHint: false,
+    openWorldHint: true,
+  },
+  stripe_process_webhook: {
+    title: "Webhook Stripe + Recuperación Cobro",
+    readOnlyHint: false,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: false,
+  },
+  multimodal_parse_receipt_or_voice: {
+    title: "Parser Multimodal OCR / Nota de Voz",
+    readOnlyHint: true,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: false,
+  },
+  finance_reconcile_bank_csv_procurement: {
+    title: "Conciliar CSV Bancario y Compras 3-Way",
+    readOnlyHint: true,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: false,
+  },
+  meta_stage_paused_campaign: {
+    title: "Cascade Preview y Campaña Meta PAUSED",
+    readOnlyHint: false,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: true,
+  },
+  meta_capi_send_purchase: {
+    title: "Meta CAPI Purchase Verificado",
+    readOnlyHint: false,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: true,
+  },
+  media_build_executable_pipeline: {
+    title: "Pipeline Media SVG + FFmpeg + HyperFrames",
+    readOnlyHint: true,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: false,
+  },
+  reviews_mine_andromeda_and_churn: {
+    title: "Minar Reseñas Churn y Ángulos Andromeda",
+    readOnlyHint: false,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: false,
+  },
+  team_build_employee_onboarding_sop: {
+    title: "Playbook Onboarding Personal 30 Días",
+    readOnlyHint: true,
     destructiveHint: false,
     idempotentHint: true,
     openWorldHint: false,
@@ -2346,6 +2651,232 @@ export function createMcpHandler(
               writeToDisk: Boolean(args.write_to_disk ?? false),
             });
             return { jsonrpc: "2.0", id, result: textResult(res, res.status !== "ready") };
+          }
+
+          case "twilio_voice_inbound": {
+            const res = handleTwilioInboundVoice(store, {
+              workspaceId,
+              businessId: requireStringArg(args, "business_id"),
+              fromNumber: requireStringArg(args, "from_number"),
+              callSid: requireStringArg(args, "call_sid"),
+              speechResult: typeof args.speech_result === "string" ? args.speech_result : null,
+              digits: typeof args.digits === "string" ? args.digits : null,
+              actionCallbackUrl:
+                typeof args.action_callback_url === "string" ? args.action_callback_url : null,
+              language: typeof args.language === "string" ? args.language : undefined,
+            });
+            return { jsonrpc: "2.0", id, result: textResult(res, res.status !== "ok") };
+          }
+
+          case "twilio_send_message": {
+            const res = await sendTwilioMessage({
+              channel: requireStringArg(args, "channel") as "whatsapp" | "sms",
+              toNumber: requireStringArg(args, "to_number"),
+              body: requireStringArg(args, "body"),
+              fromNumber: typeof args.from_number === "string" ? args.from_number : undefined,
+              within24hCustomerWindow:
+                typeof args.within_24h_customer_window === "boolean"
+                  ? args.within_24h_customer_window
+                  : undefined,
+              contentSid: typeof args.content_sid === "string" ? args.content_sid : null,
+              sendLive: Boolean(args.send_live ?? false),
+              fetchImpl: options.fetchImpl,
+            });
+            return {
+              jsonrpc: "2.0",
+              id,
+              result: textResult(res, res.status === "policy_blocked" || res.status === "provider_error"),
+            };
+          }
+
+          case "stripe_process_webhook": {
+            const res = processStripeWebhookEvent(store, {
+              workspaceId,
+              businessId: requireStringArg(args, "business_id"),
+              rawBody: requireStringArg(args, "raw_body"),
+              signatureHeader: typeof args.signature_header === "string" ? args.signature_header : null,
+              webhookSecret: typeof args.webhook_secret === "string" ? args.webhook_secret : null,
+              leadId: typeof args.lead_id === "string" ? args.lead_id : null,
+            });
+            return {
+              jsonrpc: "2.0",
+              id,
+              result: textResult(
+                res,
+                res.status === "invalid_signature" || res.status === "invalid_payload"
+              ),
+            };
+          }
+
+          case "multimodal_parse_receipt_or_voice": {
+            const res = parseMultimodalReceiptOrVoiceNote({
+              modality: requireStringArg(args, "modality") as
+                | "voice_note_transcript"
+                | "receipt_ocr_text",
+              rawText: requireStringArg(args, "raw_text"),
+              expectedCurrency:
+                typeof args.expected_currency === "string" ? args.expected_currency : undefined,
+              ocrConfidence:
+                typeof args.ocr_confidence === "number" ? args.ocr_confidence : null,
+            });
+            return { jsonrpc: "2.0", id, result: textResult(res) };
+          }
+
+          case "finance_reconcile_bank_csv_procurement": {
+            const res = reconcileBankCsvAndProcurement(store, {
+              workspaceId,
+              businessId: requireStringArg(args, "business_id"),
+              csvContent: requireStringArg(args, "csv_content"),
+              currency: typeof args.currency === "string" ? args.currency : undefined,
+              purchaseOrderLines: Array.isArray(args.purchase_order_lines)
+                ? (args.purchase_order_lines as Parameters<typeof reconcileBankCsvAndProcurement>[1]["purchaseOrderLines"])
+                : undefined,
+              supplierInvoiceLines: Array.isArray(args.supplier_invoice_lines)
+                ? (args.supplier_invoice_lines as Parameters<typeof reconcileBankCsvAndProcurement>[1]["supplierInvoiceLines"])
+                : undefined,
+            });
+            return { jsonrpc: "2.0", id, result: textResult(res, res.status !== "ok") };
+          }
+
+          case "meta_stage_paused_campaign": {
+            const payloadInput = {
+              workspaceId,
+              businessId: requireStringArg(args, "business_id"),
+              campaignName: requireStringArg(args, "campaign_name"),
+              targetAccountId: requireStringArg(args, "target_account_id"),
+              objective: requireStringArg(args, "objective") as
+                | "OUTCOME_LEADS"
+                | "OUTCOME_SALES"
+                | "OUTCOME_MESSAGES",
+              dailyBudgetMinor: requireFiniteIntArg(args, "daily_budget_minor"),
+              currency: requireStringArg(args, "currency"),
+              destinationUrl:
+                typeof args.destination_url === "string" ? args.destination_url : null,
+              creativeHooks: Array.isArray(args.creative_hooks)
+                ? (args.creative_hooks as Parameters<typeof buildAndValidateMetaDraftPaused>[1]["creativeHooks"])
+                : [],
+              publishToMetaPaused: Boolean(args.publish_live_paused ?? false),
+              fetchImpl: options.fetchImpl,
+            };
+            const res = Boolean(args.publish_live_paused)
+              ? await dispatchMetaDraftToGraphPaused(store, payloadInput)
+              : buildAndValidateMetaDraftPaused(store, payloadInput);
+            return {
+              jsonrpc: "2.0",
+              id,
+              result: textResult(
+                res,
+                res.status === "blocked_by_policy_or_economics" || res.status === "provider_error"
+              ),
+            };
+          }
+
+          case "meta_capi_send_purchase": {
+            const res = await sendMetaCapiVerifiedPurchase(store, {
+              workspaceId,
+              businessId: requireStringArg(args, "business_id"),
+              saleId: requireStringArg(args, "sale_id"),
+              datasetId: typeof args.dataset_id === "string" ? args.dataset_id : undefined,
+              hashedEmail: typeof args.hashed_email === "string" ? args.hashed_email : null,
+              hashedPhone: typeof args.hashed_phone === "string" ? args.hashed_phone : null,
+              sendLive: Boolean(args.send_live ?? false),
+              fetchImpl: options.fetchImpl,
+            });
+            return {
+              jsonrpc: "2.0",
+              id,
+              result: textResult(
+                res,
+                res.status === "rejected_unverified_sale" || res.status === "provider_error"
+              ),
+            };
+          }
+
+          case "media_build_executable_pipeline": {
+            const bId = requireStringArg(args, "business_id");
+            const now = nowUtc();
+            const brief: CreativeBrief = {
+              id: `brief_${Date.now()}`,
+              workspace_id: workspaceId,
+              business_id: bId,
+              schema_version: "1.0",
+              created_at: now,
+              updated_at: now,
+              created_by: "mcp:agent",
+              experiment_id:
+                typeof args.experiment_id === "string" ? args.experiment_id : "exp_mcp",
+              offer_id: typeof args.offer_id === "string" ? args.offer_id : "offer_primary",
+              brand_version: 1,
+              audience: requireStringArg(args, "audience"),
+              message: requireStringArg(args, "product_name"),
+              evidence_ids: [],
+              cta: requireStringArg(args, "cta"),
+              format: "9:16",
+              required_assets: [],
+              prohibited_claims: Array.isArray(args.prohibited_claims)
+                ? (args.prohibited_claims as string[])
+                : [],
+            };
+            const viralityPlan: ViralityPlanInput = {
+              targetPlatform: (typeof args.target_platform === "string"
+                ? args.target_platform
+                : "instagram_reels") as ViralityPlanInput["targetPlatform"],
+              arousalDriver: (typeof args.arousal_driver === "string"
+                ? args.arousal_driver
+                : "practical_value") as ViralityPlanInput["arousalDriver"],
+              shareTrigger: requireStringArg(args, "share_trigger"),
+              watermarkFreeVerified: Boolean(args.watermark_free_verified ?? true),
+              zeroSecondMotionVerified: Boolean(args.zero_second_motion_verified ?? true),
+              zeroSecondVisualAction:
+                typeof args.zero_second_visual_action === "string"
+                  ? args.zero_second_visual_action
+                  : "Movimiento inicial visible en segundo 0–1",
+            };
+            const res = buildExecutableMediaPipeline({
+              brief,
+              actor: "mcp:agent",
+              productName: requireStringArg(args, "product_name"),
+              whoBuys: requireStringArg(args, "who_buys"),
+              priceMinor: typeof args.price_minor === "number" ? args.price_minor : null,
+              currencyName: requireStringArg(args, "currency_name"),
+              proofYouCanShow:
+                typeof args.proof_you_can_show === "string" ? args.proof_you_can_show : null,
+              script: requireStringArg(args, "script"),
+              viralityPlan,
+              assetIds: Array.isArray(args.asset_ids) ? (args.asset_ids as string[]) : ["asset_1"],
+              paperHex: typeof args.paper_hex === "string" ? args.paper_hex : undefined,
+              inkHex: typeof args.ink_hex === "string" ? args.ink_hex : undefined,
+              accentHex: typeof args.accent_hex === "string" ? args.accent_hex : undefined,
+              inputVideoPath:
+                typeof args.input_video_path === "string" ? args.input_video_path : undefined,
+              audioPath: typeof args.audio_path === "string" ? args.audio_path : undefined,
+              outputMp4Path:
+                typeof args.output_mp4_path === "string" ? args.output_mp4_path : undefined,
+            });
+            return { jsonrpc: "2.0", id, result: textResult(res, res.status !== "ready") };
+          }
+
+          case "reviews_mine_andromeda_and_churn": {
+            const res = mineReviewsAndChurnSignals(store, {
+              workspaceId,
+              businessId: requireStringArg(args, "business_id"),
+              reviews: Array.isArray(args.reviews)
+                ? (args.reviews as CustomerReviewEntryInput[])
+                : [],
+            });
+            return { jsonrpc: "2.0", id, result: textResult(res, res.status !== "ok") };
+          }
+
+          case "team_build_employee_onboarding_sop": {
+            const res = buildEmployeeOnboardingSop({
+              businessId: requireStringArg(args, "business_id"),
+              role: requireStringArg(args, "role") as EmployeeRoleTemplate,
+              responseSlaMinutes:
+                typeof args.response_sla_minutes === "number"
+                  ? args.response_sla_minutes
+                  : null,
+            });
+            return { jsonrpc: "2.0", id, result: textResult(res) };
           }
 
           default:
