@@ -1105,7 +1105,7 @@ const RAW_MCP_TOOLS = [
   {
     name: "ad_design_studio_render",
     description:
-      "Motor Anti-AI-Slop multi-capa (CreatiPoster + OpenDesign + Takumi/SVG->PNG) con 6 arquetipos profesionales (dark_gourmet, organic_split_arrow, ranking_best_sellers, organic_promo_frame, retail_high_contrast, editorial_prestige), contraste WCAG AA y prompt fotográfico limpio de 7 componentes.",
+      "Motor Anti-AI-Slop multi-capa (CreatiPoster + OpenDesign + Takumi/SVG->PNG) con 10 arquetipos profesionales (6 PYME respuesta directa + 4 Agencia Global Tier-1: iconic_minimal_metaphor, cgi_splash_hero, split_portrait_brand_block, depth_watermark_hero), contraste WCAG AA, Depth Overlap y prompt fotográfico limpio de 7 componentes.",
     inputSchema: {
       type: "object",
       required: ["archetype", "headline"],
@@ -1119,6 +1119,10 @@ const RAW_MCP_TOOLS = [
             "organic_promo_frame",
             "retail_high_contrast",
             "editorial_prestige",
+            "iconic_minimal_metaphor",
+            "cgi_splash_hero",
+            "split_portrait_brand_block",
+            "depth_watermark_hero",
           ],
         },
         format: { type: "string", enum: ["4:5", "1:1", "9:16", "16:9"] },

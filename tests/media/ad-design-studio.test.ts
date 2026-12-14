@@ -7,7 +7,7 @@ import {
 } from "../../src/media/ad-design-studio.js";
 
 describe("Pro Ad Design Studio (CreatiPoster + OpenDesign + Takumi/SVG Multi-Layer Anti-AI-Slop)", () => {
-  it("renders all 6 distinct professional archetypes with WCAG AA contrast, editable layer protocol, and zero-text photo prompts", () => {
+  it("renders all 10 distinct professional archetypes (6 PYME + 4 Tier-1 Global Agency) with WCAG AA contrast, editable layer protocol, and zero-text photo prompts", () => {
     const archetypes: ProAdStyleArchetype[] = [
       "dark_gourmet",
       "organic_split_arrow",
@@ -15,11 +15,16 @@ describe("Pro Ad Design Studio (CreatiPoster + OpenDesign + Takumi/SVG Multi-Lay
       "organic_promo_frame",
       "retail_high_contrast",
       "editorial_prestige",
+      "iconic_minimal_metaphor",
+      "cgi_splash_hero",
+      "split_portrait_brand_block",
+      "depth_watermark_hero",
     ];
 
     for (const archetype of archetypes) {
       const res = renderProAdDesignStudio({
         archetype,
+        brandName: "ZOKRAL",
         eyebrow: "PROMO DEL DÍA",
         headline: "DOCENA DE EMPANADAS",
         subheadline: "HORNEADAS AL MOMENTO",
@@ -33,13 +38,31 @@ describe("Pro Ad Design Studio (CreatiPoster + OpenDesign + Takumi/SVG Multi-Lay
           { rank: 3, title: "Pollo", description: "Pollo especiado al horno", priceText: "13K" },
         ],
       });
-      assert.equal(res.status, "ready", `Archetype ${archetype} should be ready`);
-      assert.equal(res.contrast_check.wcag_aa_passed, true);
+      assert.equal(res.status, "ready", `Archetype ${archetype} should be ready (${res.reason})`);
+      assert.equal(res.contrast_check.wcag_aa_passed, true, `WCAG AA failed for ${archetype}`);
       assert.ok(res.layer_protocol.length >= 1);
       assert.ok(res.clean_photo_prompt_7_components.includes("ZERO text"));
       assert.ok(res.svg_markup.startsWith("<svg "));
       assert.ok(res.svg_markup.includes("</svg>"));
     }
+
+    // Verify 3-plane optical bokeh filter in depth_watermark_hero
+    const depthRes = renderProAdDesignStudio({
+      archetype: "depth_watermark_hero",
+      brandName: "Zokral",
+      headline: "ENJOY LIFE WITH US",
+    });
+    assert.ok(depthRes.svg_markup.includes('id="opticalBokeh"'));
+
+    // Verify editorial_prestige places headline BEHIND subject layer (Depth Overlap)
+    const edRes = renderProAdDesignStudio({
+      archetype: "editorial_prestige",
+      headline: "BARCELONA",
+      heroImageUri: "https://example.com/cutout.png",
+    });
+    const headLayer = edRes.layer_protocol.find((l) => l.layer_id === "editorial_headline_behind");
+    const subjLayer = edRes.layer_protocol.find((l) => l.layer_id === "editorial_subject_depth_overlap");
+    assert.ok(headLayer && subjLayer && subjLayer.z_index > headLayer.z_index);
   });
 
   it("rejects low-contrast palettes honestly and scales long headlines without clipping", () => {

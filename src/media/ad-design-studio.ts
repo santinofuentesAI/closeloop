@@ -9,7 +9,11 @@ export type ProAdStyleArchetype =
   | "ranking_best_sellers"
   | "organic_promo_frame"
   | "retail_high_contrast"
-  | "editorial_prestige";
+  | "editorial_prestige"
+  | "iconic_minimal_metaphor"
+  | "cgi_splash_hero"
+  | "split_portrait_brand_block"
+  | "depth_watermark_hero";
 
 export type AdCanvasFormat = "4:5" | "1:1" | "9:16" | "16:9";
 
@@ -136,11 +140,39 @@ const DEFAULT_PALETTES: Record<
     secondary: "#FFFFFF",
   },
   editorial_prestige: {
-    background: "#181816",
-    surface: "#23211E",
-    ink: "#C7B189",
+    background: "#1D1B1A",
+    surface: "#252321",
+    ink: "#C9AD82",
     accent: "#F5F2EB",
-    secondary: "#9CA3AF",
+    secondary: "#A69375",
+  },
+  iconic_minimal_metaphor: {
+    background: "#B80F0A",
+    surface: "#8C0906",
+    ink: "#FFFFFF",
+    accent: "#F5F2EB",
+    secondary: "#2B0302",
+  },
+  cgi_splash_hero: {
+    background: "#003B8E",
+    surface: "#001438",
+    ink: "#FFFFFF",
+    accent: "#E11D48",
+    secondary: "#93C5FD",
+  },
+  split_portrait_brand_block: {
+    background: "#111111",
+    surface: "#C40C14",
+    ink: "#FFFFFF",
+    accent: "#111111",
+    secondary: "#FDE8E8",
+  },
+  depth_watermark_hero: {
+    background: "#A60B12",
+    surface: "#5C0408",
+    ink: "#FFFFFF",
+    accent: "#FFFFFF",
+    secondary: "#F8D7DA",
   },
 };
 
@@ -269,7 +301,11 @@ function buildCleanPhotoPrompt(input: AdDesignStudioInput, format: AdCanvasForma
     ranking_best_sellers: `${format} high-key commercial studio overhead flat-lay of 3 artisan hero products for ${subject} spaced cleanly apart on solid off-white cream (#FAF8F2) with soft natural studio shadows for clean cutout isolation; STRICT RULE: ZERO text, ZERO labels, ZERO watermarks.`,
     organic_promo_frame: `${format} eye-level hero commercial studio photograph of ${subject} centered against a seamless matte dark espresso-brown backdrop (#332117) with warm rim lighting and soft grounded contact shadow; 85mm commercial lens; STRICT RULE: ZERO text, ZERO logos, ZERO watermarks.`,
     retail_high_contrast: `${format} bright commercial product studio cutout photograph of ${subject} evenly lit with softboxes on clean light neutral background for seamless isolation; ultra-sharp appetizing texture; STRICT RULE: ZERO text, ZERO stickers, ZERO watermarks.`,
-    editorial_prestige: `${format} architectural/editorial low-angle commercial photograph of ${subject} with dramatic warm golden light against deep matte charcoal sky (#181816), leaving clean top negative space for oversized serif typography; STRICT RULE: ZERO text, ZERO watermarks.`,
+    editorial_prestige: `${format} architectural/editorial low-angle wide photograph of ${subject} spanning edge-to-edge across the entire bottom edge with dramatic warm bronze chiaroscuro lighting against a solid uniform dark charcoal sky (#1D1B1A), ready for depth-overlap cutout in front of oversized serif typography; STRICT RULE: ZERO text, ZERO watermarks.`,
+    iconic_minimal_metaphor: `${format} Cannes Lions minimalist studio campaign photograph of a single hero ${subject} centered cleanly on a pure seamless solid brand-color studio backdrop (#B80F0A) casting one dramatic sharp conceptual shadow on the wall behind it, leaving 78% ultra-clean negative space; 85mm commercial lens, crisp rim light; STRICT RULE: ZERO text, ZERO stickers, ZERO watermarks.`,
+    cgi_splash_hero: `${format} 1/4000s high-speed macro studio beverage/product photograph of ${subject} tilted dynamically at -10 degrees covered in icy micro-condensation droplets with an explosive frozen liquid splash and floating crystal ice cubes against a deep radial monochromatic navy-blue studio backdrop (#003B8E to #001438) with dual lateral rim lights; STRICT RULE: ZERO text, ZERO watermarks.`,
+    split_portrait_brand_block: `${format} raw candid editorial close-up lifestyle portrait of a real person genuinely enjoying ${subject} bathed in warm natural sunlight, authentic skin texture and film grain, framed tightly to fill 100% of the left vertical half of the composition with zero stock-photo pose; STRICT RULE: ZERO text, ZERO logos, ZERO watermarks.`,
+    depth_watermark_hero: `${format} dramatic shallow depth-of-field studio photograph (50mm f/1.8) of a human hand holding chilled ${subject} razor-sharp in the center foreground with specular condensation highlights, cleanly isolated on a deep rich crimson backdrop (#A60B12) for three-plane blurred background typography depth; STRICT RULE: ZERO text, ZERO watermarks.`,
   };
   return basePrompts[input.archetype];
 }
@@ -314,7 +350,9 @@ export function renderProAdDesignStudio(input: AdDesignStudioInput): AdDesignStu
   }
 
   const headlineSurface =
-    input.archetype === "ranking_best_sellers" || input.archetype === "organic_promo_frame"
+    input.archetype === "ranking_best_sellers" ||
+    input.archetype === "organic_promo_frame" ||
+    input.archetype === "split_portrait_brand_block"
       ? palette.surface
       : palette.background;
   const headlineContrast = calculateContrastRatio(palette.ink, headlineSurface);
@@ -744,26 +782,219 @@ export function renderProAdDesignStudio(input: AdDesignStudioInput): AdDesignStu
       `<text x="${W / 2}" y="${H - 86}" text-anchor="middle" font-family="Noto Sans, sans-serif" font-size="38" font-weight="900" fill="${palette.accent}">${escapeXml(input.contactLine ?? input.ctaText ?? "HAZ TU PEDIDO HOY")}</text>`
     );
     layers.push({ layer_id: "retail_canvas", role: "background", x: 0, y: 0, width: W, height: H, z_index: 0 });
-  } else {
-    // Ref E: Editorial Prestigio (BARCELONA style)
-    bodyParts.push(`<rect width="${W}" height="${H}" fill="${palette.background}" />`);
-    if (heroUri) {
-      bodyParts.push(
-        `<image href="${heroUri}" x="0" y="${Math.round(H * 0.14)}" width="${W}" height="${Math.round(H * 0.86)}" preserveAspectRatio="xMidYMid slice" />`
-      );
-    }
-    const hSize = autoFitFontSize(headline.toUpperCase(), W - 80, 220, 88, 0.58);
-    bodyParts.push(
-      `<text x="${W / 2}" y="${Math.round(hSize * 0.96) + 28}" text-anchor="middle" font-family="Noto Serif Display, Noto Serif, Georgia, serif" font-size="${hSize}" font-weight="700" letter-spacing="4" fill="${palette.ink}">${escapeXml(headline.toUpperCase())}</text>`
+  } else if (input.archetype === "iconic_minimal_metaphor") {
+    // Ref G (Cannes Lions / Coca-Cola Cast-Shadow & Negative-Space Minimalism): 78%+ pure brand color field + 1 hero + <=5 words
+    defs.push(
+      `<radialGradient id="iconicGlow" cx="50%" cy="62%" r="62%">`,
+      `  <stop offset="0%" stop-color="${palette.background}" />`,
+      `  <stop offset="100%" stop-color="${palette.surface}" />`,
+      `</radialGradient>`
     );
-    if (input.subheadline) {
-      bodyParts.push(
-        `<text x="84" y="${Math.round(H * 0.44)}" font-family="Noto Sans, sans-serif" font-size="34" font-weight="400" fill="${palette.ink}">${escapeXml(input.subheadline)}</text>`
-      );
-    }
+    bodyParts.push(`<rect width="${W}" height="${H}" fill="url(#iconicGlow)" />`);
+    layers.push({ layer_id: "brand_field", role: "background", x: 0, y: 0, width: W, height: H, z_index: 0 });
+
     if (input.brandName) {
       bodyParts.push(
-        `<text x="84" y="${H - 54}" font-family="Noto Sans, sans-serif" font-size="24" font-weight="700" letter-spacing="4" fill="${palette.accent}">${escapeXml(input.brandName.toUpperCase())}</text>`
+        `<text x="${Math.round(W * 0.075)}" y="${Math.round(H * 0.085)}" font-family="Playfair Display, Georgia, serif" font-size="40" font-weight="700" font-style="italic" fill="${palette.ink}" opacity="0.95">${escapeXml(input.brandName)}</text>`
+      );
+      layers.push({ layer_id: "brand_mark", role: "typography", x: Math.round(W * 0.075), y: Math.round(H * 0.045), width: 320, height: 56, z_index: 1, editable_field: "brandName" });
+    }
+
+    // Center hero product with grounded contact shadow (leaves generous minimalist breathing room)
+    const prodW = Math.round(W * 0.56);
+    const prodH = Math.round(H * 0.58);
+    const prodX = Math.round((W - prodW) / 2);
+    const prodY = Math.round(H * 0.24);
+    bodyParts.push(
+      `<ellipse cx="${W / 2}" cy="${prodY + prodH - 22}" rx="${Math.round(prodW * 0.34)}" ry="22" fill="#000000" opacity="0.34" filter="url(#softShadow)" />`
+    );
+    if (heroUri) {
+      bodyParts.push(
+        `<image href="${heroUri}" x="${prodX}" y="${prodY}" width="${prodW}" height="${prodH}" preserveAspectRatio="xMidYMid meet" />`
+      );
+    }
+    layers.push({ layer_id: "hero_metaphor", role: "photo", x: prodX, y: prodY, width: prodW, height: prodH, z_index: 2, editable_field: "heroImageUri" });
+
+    // Ultra-restrained 2–5 word iconic display headline
+    const hLines = splitIntoBalancedLines(headline, 2, 16);
+    const hSize = autoFitFontSize(hLines[0] ?? headline, W - 160, 74, 42, 0.52);
+    const textBaseY = Math.round(H * 0.87);
+    hLines.forEach((line, idx) => {
+      bodyParts.push(
+        `<text x="${W / 2}" y="${textBaseY + idx * Math.round(hSize * 1.04)}" text-anchor="middle" font-family="Playfair Display, Georgia, serif" font-size="${hSize}" font-weight="700" letter-spacing="0.5" fill="${palette.ink}">${escapeXml(line)}</text>`
+      );
+    });
+    layers.push({ layer_id: "iconic_copy", role: "typography", x: 80, y: textBaseY - hSize, width: W - 160, height: hLines.length * hSize, z_index: 3, editable_field: "headline" });
+  } else if (input.archetype === "cgi_splash_hero") {
+    // Ref H (Macro Liquid Splash & Condensation Studio — Coca-Cola / Pepsi global shoot)
+    defs.push(
+      `<radialGradient id="splashStudio" cx="50%" cy="46%" r="58%">`,
+      `  <stop offset="0%" stop-color="${palette.background}" />`,
+      `  <stop offset="100%" stop-color="${palette.surface}" />`,
+      `</radialGradient>`,
+      `<radialGradient id="rimHalo" cx="50%" cy="48%" r="36%">`,
+      `  <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.22" />`,
+      `  <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0" />`,
+      `</radialGradient>`
+    );
+    bodyParts.push(
+      `<rect width="${W}" height="${H}" fill="url(#splashStudio)" />`,
+      `<rect width="${W}" height="${H}" fill="url(#rimHalo)" />`
+    );
+    layers.push({ layer_id: "splash_backdrop", role: "background", x: 0, y: 0, width: W, height: H, z_index: 0 });
+
+    // Dynamic tilted hero product + grounded floor shadow
+    const pSize = Math.round(Math.min(W * 0.72, H * 0.58));
+    const px = Math.round((W - pSize) / 2);
+    const py = Math.round(H * 0.14);
+    bodyParts.push(
+      `<ellipse cx="${W / 2}" cy="${py + pSize + 18}" rx="${Math.round(pSize * 0.32)}" ry="24" fill="#000000" opacity="0.48" filter="url(#softShadow)" />`
+    );
+    if (heroUri) {
+      bodyParts.push(
+        `<g transform="rotate(-8 ${W / 2} ${py + pSize / 2})">`,
+        `  <image href="${heroUri}" x="${px}" y="${py}" width="${pSize}" height="${pSize}" preserveAspectRatio="xMidYMid meet" />`,
+        `</g>`
+      );
+    }
+    layers.push({ layer_id: "splash_product", role: "photo", x: px, y: py, width: pSize, height: pSize, z_index: 1, editable_field: "heroImageUri" });
+
+    // Clean stacked bold studio headline + brand lockup at bottom 22%
+    const hLines = splitIntoBalancedLines(headline.toUpperCase(), 2, 16);
+    const hSize = autoFitFontSize(hLines[0] ?? headline, W - 140, 82, 46, 0.54);
+    const baseY = Math.round(H * 0.80);
+    hLines.forEach((line, idx) => {
+      bodyParts.push(
+        `<text x="${W / 2}" y="${baseY + idx * Math.round(hSize * 0.90)}" text-anchor="middle" font-family="Archivo Black, Poppins, Noto Sans Black, sans-serif" font-size="${hSize}" font-weight="900" letter-spacing="-1" fill="${palette.ink}" filter="url(#softShadow)">${escapeXml(line)}</text>`
+      );
+    });
+    if (input.subheadline || input.brandName) {
+      bodyParts.push(
+        `<text x="${W / 2}" y="${H - 54}" text-anchor="middle" font-family="Poppins, Montserrat, sans-serif" font-size="26" font-weight="600" letter-spacing="4" fill="${palette.secondary_accent}">${escapeXml((input.subheadline ?? input.brandName ?? "").toUpperCase())}</text>`
+      );
+    }
+    layers.push({ layer_id: "splash_headline", role: "typography", x: 70, y: baseY - hSize, width: W - 140, height: hLines.length * hSize, z_index: 2, editable_field: "headline" });
+  } else if (input.archetype === "split_portrait_brand_block") {
+    // Ref I (50/50 Split Editorial Portrait + Solid Brand Monolith — "Best Coke Ever?")
+    const splitX = Math.round(W * 0.50);
+    bodyParts.push(
+      `<rect x="0" y="0" width="${splitX}" height="${H}" fill="${palette.background}" />`,
+      `<rect x="${splitX}" y="0" width="${W - splitX}" height="${H}" fill="${palette.surface}" />`
+    );
+    layers.push({ layer_id: "split_bg_photo_slot", role: "background", x: 0, y: 0, width: splitX, height: H, z_index: 0 });
+    layers.push({ layer_id: "split_brand_block", role: "shape", x: splitX, y: 0, width: W - splitX, height: H, z_index: 1 });
+
+    if (heroUri) {
+      defs.push(`<clipPath id="leftHalfClip"><rect x="0" y="0" width="${splitX}" height="${H}" /></clipPath>`);
+      bodyParts.push(
+        `<image href="${heroUri}" x="0" y="0" width="${splitX}" height="${H}" clip-path="url(#leftHalfClip)" preserveAspectRatio="xMidYMid slice" />`
+      );
+      layers.push({ layer_id: "editorial_portrait", role: "photo", x: 0, y: 0, width: splitX, height: H, z_index: 2, editable_field: "heroImageUri" });
+    }
+
+    // Stacked left-aligned giant bimodal contrast headline on solid right brand panel (zero text over face!)
+    const hLines = splitIntoBalancedLines(headline, 3, 10);
+    const maxLine = hLines.reduce((a, b) => (a.length >= b.length ? a : b), "");
+    const blockPad = Math.round((W - splitX) * 0.12);
+    const hSize = autoFitFontSize(maxLine, W - splitX - blockPad * 2, 112, 54, 0.54);
+    const totalH = hLines.length * Math.round(hSize * 0.94);
+    const startY = Math.round((H - totalH) / 2 + hSize * 0.78);
+    hLines.forEach((line, idx) => {
+      const lineFill = idx === 1 ? palette.ink : palette.accent;
+      bodyParts.push(
+        `<text x="${splitX + blockPad}" y="${startY + idx * Math.round(hSize * 0.94)}" font-family="Poppins, Archivo Black, sans-serif" font-size="${hSize}" font-weight="900" letter-spacing="-2" fill="${lineFill}">${escapeXml(line)}</text>`
+      );
+    });
+    layers.push({ layer_id: "split_headline", role: "typography", x: splitX + blockPad, y: startY - hSize, width: W - splitX - blockPad * 2, height: totalH, z_index: 3, editable_field: "headline" });
+
+    if (input.ctaText || input.subheadline) {
+      bodyParts.push(
+        `<text x="${W - blockPad}" y="${H - 54}" text-anchor="end" font-family="Poppins, sans-serif" font-size="24" font-weight="700" letter-spacing="1" fill="${palette.ink}">${escapeXml(input.ctaText ?? input.subheadline ?? "")}</text>`
+      );
+      layers.push({ layer_id: "split_micro_cta", role: "cta", x: splitX + blockPad, y: H - 84, width: W - splitX - blockPad * 2, height: 42, z_index: 4, editable_field: "ctaText" });
+    }
+  } else if (input.archetype === "depth_watermark_hero") {
+    // Ref J (3-Plane Shallow-DoF Foreground Product + Giant Blurred Background Brand Wordmark)
+    defs.push(
+      `<radialGradient id="depthField" cx="50%" cy="46%" r="65%">`,
+      `  <stop offset="0%" stop-color="${palette.background}" />`,
+      `  <stop offset="100%" stop-color="${palette.surface}" />`,
+      `</radialGradient>`,
+      `<filter id="opticalBokeh" x="-20%" y="-20%" width="140%" height="140%">`,
+      `  <feGaussianBlur stdDeviation="14" />`,
+      `</filter>`
+    );
+    bodyParts.push(`<rect width="${W}" height="${H}" fill="url(#depthField)" />`);
+    layers.push({ layer_id: "depth_bg", role: "background", x: 0, y: 0, width: W, height: H, z_index: 0 });
+
+    // Plane 1: Oversized optical-blurred brand watermark bleeding off left & right edges
+    const wmText = (input.brandName ?? headline).trim();
+    bodyParts.push(
+      `<text x="${W / 2}" y="${Math.round(H * 0.56)}" text-anchor="middle" font-family="Playfair Display, Georgia, serif" font-size="${Math.round(W * 0.34)}" font-weight="800" font-style="italic" fill="${palette.ink}" opacity="0.28" filter="url(#opticalBokeh)">${escapeXml(wmText)}</text>`
+    );
+    layers.push({ layer_id: "blurred_watermark", role: "typography", x: 0, y: Math.round(H * 0.25), width: W, height: Math.round(H * 0.42), z_index: 1, editable_field: "brandName" });
+
+    // Plane 2: Razor-sharp foreground hero product / hand
+    if (heroUri) {
+      const pW = Math.round(W * 0.72);
+      const pH = Math.round(H * 0.72);
+      bodyParts.push(
+        `<image href="${heroUri}" x="${Math.round((W - pW) / 2)}" y="${Math.round(H * 0.14)}" width="${pW}" height="${pH}" preserveAspectRatio="xMidYMid meet" filter="url(#softShadow)" />`
+      );
+      layers.push({ layer_id: "sharp_foreground_hero", role: "photo", x: Math.round((W - pW) / 2), y: Math.round(H * 0.14), width: pW, height: pH, z_index: 2, editable_field: "heroImageUri" });
+    }
+
+    // Plane 3: Crisp top-left brand seal + wide-tracked editorial micro-tagline along bottom
+    if (input.brandName) {
+      bodyParts.push(
+        `<text x="${Math.round(W * 0.08)}" y="${Math.round(H * 0.09)}" font-family="Playfair Display, Georgia, serif" font-size="44" font-weight="700" font-style="italic" fill="${palette.ink}">${escapeXml(input.brandName)}</text>`
+      );
+    }
+    const microTag = (input.subheadline ?? headline).toUpperCase();
+    bodyParts.push(
+      `<text x="${W / 2}" y="${H - 58}" text-anchor="middle" font-family="Poppins, Montserrat, sans-serif" font-size="22" font-weight="600" letter-spacing="11" fill="${palette.ink}" opacity="0.92">${escapeXml(microTag)}</text>`
+    );
+    layers.push({ layer_id: "micro_tagline", role: "typography", x: 64, y: H - 86, width: W - 128, height: 38, z_index: 3, editable_field: "headline" });
+  } else {
+    // Ref E: Editorial Prestigio (BARCELONA exact 1:1 Depth Overlap engine!)
+    // Monumental Cinzel headline renders BEHIND transparent subject cutout with clean 3.3% left/right margins
+    defs.push(
+      `<radialGradient id="editorialVig" cx="50%" cy="45%" r="72%">`,
+      `  <stop offset="0%" stop-color="${palette.surface}" />`,
+      `  <stop offset="100%" stop-color="${palette.background}" />`,
+      `</radialGradient>`
+    );
+    bodyParts.push(`<rect width="${W}" height="${H}" fill="url(#editorialVig)" />`);
+    const sideMargin = Math.round(W * 0.033);
+    const hSize = autoFitFontSize(headline.toUpperCase(), W - sideMargin * 2, 290, 88, 0.59);
+    const hBaseY = Math.round(H * 0.31);
+    bodyParts.push(
+      `<g transform="translate(${W / 2}, ${hBaseY}) scale(0.955, 1.24)">`,
+      `  <text x="0" y="0" text-anchor="middle" font-family="Cinzel, Playfair Display, Georgia, serif" font-size="${hSize}" font-weight="500" letter-spacing="-2" fill="${palette.ink}">${escapeXml(headline.toUpperCase())}</text>`,
+      `</g>`
+    );
+    layers.push({ layer_id: "editorial_headline_behind", role: "typography", x: sideMargin, y: Math.round(H * 0.045), width: W - sideMargin * 2, height: hBaseY, z_index: 1, editable_field: "headline" });
+
+    // Transparent architectural/product cutout renders IN FRONT OF headline for real 3D Depth Overlap!
+    if (heroUri) {
+      bodyParts.push(
+        `<image href="${heroUri}" x="0" y="${Math.round(H * 0.13)}" width="${W}" height="${Math.round(H * 0.87)}" preserveAspectRatio="xMidYMin slice" />`
+      );
+      layers.push({ layer_id: "editorial_subject_depth_overlap", role: "photo", x: 0, y: Math.round(H * 0.13), width: W, height: Math.round(H * 0.87), z_index: 2, editable_field: "heroImageUri" });
+    }
+    if (input.subheadline) {
+      const subLines = splitIntoBalancedLines(input.subheadline, 3, 24);
+      subLines.forEach((line, idx) => {
+        bodyParts.push(
+          `<text x="${Math.round(W * 0.056)}" y="${Math.round(H * 0.455) + idx * 42}" font-family="Playfair Display, Georgia, serif" font-size="34" font-weight="400" fill="${palette.ink}">${escapeXml(line)}</text>`
+        );
+      });
+    }
+    if (input.brandName) {
+      const pillW = Math.max(178, input.brandName.length * 14 + 54);
+      bodyParts.push(
+        `<rect x="38" y="${H - 96}" width="${pillW}" height="44" rx="22" fill="${palette.background}" fill-opacity="0.90" stroke="${palette.secondary_accent}" stroke-width="1.2" />`,
+        `<text x="${38 + pillW / 2}" y="${H - 68}" text-anchor="middle" font-family="Montserrat, Poppins, sans-serif" font-size="16" font-weight="500" letter-spacing="1.4" fill="${palette.ink}">${escapeXml(input.brandName.toUpperCase())}</text>`
       );
     }
     layers.push({ layer_id: "editorial_canvas", role: "background", x: 0, y: 0, width: W, height: H, z_index: 0 });
