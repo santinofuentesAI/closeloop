@@ -1,11 +1,11 @@
 {
-  "name": "closeloop",
-  "version": "0.1.0",
+  "name": "zokral",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
-  "description": "CloseLoop: sistema interno de captación con agentes, conocimiento revisado, producción audiovisual, CRM nativo amigable para IA y economía verificable.",
+  "description": "Zokral: sistema operativo agéntico para PYMEs — captación, WhatsApp CTWA, Quote-to-Cash, conciliación de margen, cumplimiento legal/fiscal, branding SVG, SEO/GEO y CRM verificable.",
   "bin": {
-    "closeloop": "./dist/src/cli.js"
+    "zokral": "./dist/src/cli.js"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
@@ -13,6 +13,7 @@
     "test": "npm run build && node --test dist/tests/**/*.test.js",
     "mcp:start": "node dist/src/connectors/mcp/local-server.js",
     "kickoff": "node dist/src/cli.js kickoff",
+    "watch": "node dist/src/cli.js watch",
     "doctor": "node dist/src/cli.js doctor",
     "guia": "node dist/src/cli.js guia"
   },

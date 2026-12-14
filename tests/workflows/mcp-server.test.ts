@@ -56,7 +56,15 @@ describe("Local Agent-Friendly MCP Server (stdio JSON-RPC handler)", () => {
     assert.ok(tools.some((t) => t.name === "business_diagnose_stage_and_subagents"));
     assert.ok(tools.some((t) => t.name === "brand_research_visual_associations"));
     assert.ok(tools.some((t) => t.name === "business_kickoff_interview"));
-    assert.equal(tools.length, 28);
+    assert.ok(tools.some((t) => t.name === "quote_create_interactive"));
+    assert.ok(tools.some((t) => t.name === "quote_accept_and_collect"));
+    assert.ok(tools.some((t) => t.name === "collections_audit_and_nudge"));
+    assert.ok(tools.some((t) => t.name === "whatsapp_process_inbound"));
+    assert.ok(tools.some((t) => t.name === "appointments_guard_no_shows"));
+    assert.ok(tools.some((t) => t.name === "finance_reconcile_margin_watch"));
+    assert.ok(tools.some((t) => t.name === "ops_run_weekly_watch"));
+    assert.ok(tools.some((t) => t.name === "brand_export_production_kit"));
+    assert.equal(tools.length, 36);
     assert.ok(tools.some((t) => t.name === "product_reality_panel"));
     assert.ok(tools.some((t) => t.name === "product_record_real_conversation"));
 
@@ -585,10 +593,64 @@ describe("Local Agent-Friendly MCP Server (stdio JSON-RPC handler)", () => {
     assert.equal(parsedStage.stage_roadmap.length, 6);
     assert.equal(parsedStage.ready_to_use_subagents.length, 7);
 
+    // High-WTP Revenue Ops MCP call checks: WhatsApp inbound -> Quote -> Margin Watch -> Brand Kit
+    const waMcpRes = await handle({
+      jsonrpc: "2.0",
+      id: 21,
+      method: "tools/call",
+      params: {
+        name: "whatsapp_process_inbound",
+        arguments: {
+          business_id: "biz_mcp_1",
+          from_phone_or_ref: "+50688881111",
+          message_text: "Cuánto cuesta y tienen cita hoy?",
+          ctwa_clid: "clid_mcp_1",
+        },
+      },
+    });
+    assert.equal((waMcpRes?.result as { isError?: boolean }).isError ?? false, false);
+
+    const quoteMcpRes = await handle({
+      jsonrpc: "2.0",
+      id: 22,
+      method: "tools/call",
+      params: {
+        name: "quote_create_interactive",
+        arguments: {
+          business_id: "biz_mcp_1",
+          country_code: "CR",
+          base_price_minor: 2500000,
+        },
+      },
+    });
+    const parsedQuoteMcp = JSON.parse(
+      (quoteMcpRes?.result as { content: Array<{ text: string }> }).content[0]?.text ?? ""
+    ) as { status: string; tiers: unknown[] };
+    assert.equal(parsedQuoteMcp.status, "ready");
+    assert.equal(parsedQuoteMcp.tiers.length, 3);
+
+    const kitMcpRes = await handle({
+      jsonrpc: "2.0",
+      id: 23,
+      method: "tools/call",
+      params: {
+        name: "brand_export_production_kit",
+        arguments: {
+          brand_name: "Zokral Studio",
+          write_to_disk: false,
+        },
+      },
+    });
+    const parsedKitMcp = JSON.parse(
+      (kitMcpRes?.result as { content: Array<{ text: string }> }).content[0]?.text ?? ""
+    ) as { status: string; files: { tokens_css: string | null } };
+    assert.equal(parsedKitMcp.status, "ready");
+    assert.ok(parsedKitMcp.files.tokens_css?.includes("--brand-surface-60"));
+
     store.close();
   });
 
-  it("exposes valid non-contradictory ToolAnnotations on all 28 tools and runs end-to-end over real stdio JSON-RPC", async () => {
+  it("exposes valid non-contradictory ToolAnnotations on all 36 tools and runs end-to-end over real stdio JSON-RPC", async () => {
     const serverEntry = path.resolve(
       path.dirname(fileURLToPath(import.meta.url)),
       "../../src/connectors/mcp/local-server.js"
@@ -660,7 +722,7 @@ describe("Local Agent-Friendly MCP Server (stdio JSON-RPC handler)", () => {
       }>;
     }).tools;
 
-    assert.equal(listPayload.length, 28);
+    assert.equal(listPayload.length, 36);
     for (const tool of listPayload) {
       assert.ok(tool.annotations, `Tool ${tool.name} missing MCP ToolAnnotations`);
       assert.ok(tool.annotations.title.length > 3);

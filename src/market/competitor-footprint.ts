@@ -100,7 +100,7 @@ export async function buildCompetitorPublicFootprint(
     what_we_do_not_know: REFUSED,
     official_desks_you_open_yourself: desks,
     hacienda_note:
-      "CloseLoop no entra a la cuenta de Hacienda, TRIBU, SAT ni ARCA de otra persona. Si un dato fiscal no está publicado por ellos, la respuesta es no sé.",
+      "Zokral no entra a la cuenta de Hacienda, TRIBU, SAT ni ARCA de otra persona. Si un dato fiscal no está publicado por ellos, la respuesta es no sé.",
     questions_for_a_real_customer: [
       `La última vez que necesitaste esto, ¿usaste a ${name} o a otra persona?`,
       "¿Cuánto pagaste esa vez?",

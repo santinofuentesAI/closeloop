@@ -51,7 +51,7 @@ export function gateSpendTool(
     return {
       allowed: false,
       errorCategory: "policy_denied",
-      reason: "No hay política ni conexión vigente. CloseLoop no gasta ni publica sin eso.",
+      reason: "No hay política ni conexión vigente. Zokral no gasta ni publica sin eso.",
     };
   }
 

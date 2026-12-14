@@ -15,7 +15,7 @@ import {
   normalizeHexColor,
 } from "./audit.js";
 
-const RESEARCH_USER_AGENT = "CloseLoopBrandResearch/1.0 (+https://github.com/santinofuentesAI/closeloop)";
+const RESEARCH_USER_AGENT = "ZokralBrandResearch/0.2 (+https://github.com/santinofuentesAI/closeloop)";
 const DEFAULT_FETCH_TIMEOUT_MS = 7000;
 
 export interface ColorMemoryAnchor {
@@ -1317,7 +1317,7 @@ export async function researchBrandVisualAssociations(
         kind: "brand_visual_research",
         title: sanitizeUntrustedText(`Visual & Collective Memory Research: ${brandName}`),
         author: input.actor,
-        original_uri: `closeloop://brand-research/${input.businessId ?? "public"}/${encodeURIComponent(brandName)}`,
+        original_uri: `zokral://brand-research/${input.businessId ?? "public"}/${encodeURIComponent(brandName)}`,
         received_at: ts,
         published_at: null,
         content_hash: hash,

@@ -270,7 +270,7 @@ async function fetchRemotive(
   );
   const res = await fetchImpl(url.toString(), {
     method: "GET",
-    headers: { Accept: "application/json", "User-Agent": "CloseLoop/1.0" },
+    headers: { Accept: "application/json", "User-Agent": "Zokral/0.2" },
   });
   if (!res.ok) {
     throw new Error(`Remotive HTTP ${res.status}`);
@@ -314,7 +314,7 @@ async function fetchArbeitnow(
   const url = parsePublicHttpUrl("https://www.arbeitnow.com/api/job-board-api?page=1");
   const res = await fetchImpl(url.toString(), {
     method: "GET",
-    headers: { Accept: "application/json", "User-Agent": "CloseLoop/1.0" },
+    headers: { Accept: "application/json", "User-Agent": "Zokral/0.2" },
   });
   if (!res.ok) {
     throw new Error(`Arbeitnow HTTP ${res.status}`);
@@ -385,7 +385,7 @@ async function fetchGreenhouse(
     sourceUrls.push(url.toString());
     const res = await fetchImpl(url.toString(), {
       method: "GET",
-      headers: { Accept: "application/json", "User-Agent": "CloseLoop/1.0" },
+      headers: { Accept: "application/json", "User-Agent": "Zokral/0.2" },
     });
     if (!res.ok) {
       throw new Error(`Greenhouse (${slug}) HTTP ${res.status}`);
@@ -450,7 +450,7 @@ async function fetchLever(
     sourceUrls.push(url.toString());
     const res = await fetchImpl(url.toString(), {
       method: "GET",
-      headers: { Accept: "application/json", "User-Agent": "CloseLoop/1.0" },
+      headers: { Accept: "application/json", "User-Agent": "Zokral/0.2" },
     });
     if (!res.ok) {
       throw new Error(`Lever (${slug}) HTTP ${res.status}`);

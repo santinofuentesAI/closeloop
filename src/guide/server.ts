@@ -127,7 +127,7 @@ export function startGuideServer(options: {
   workspaceId?: string;
 } = {}): http.Server {
   const port = options.port ?? 4317;
-  const store = new MarketingStore(options.dbPath ?? "./private/closeloop.sqlite");
+  const store = new MarketingStore(options.dbPath ?? "./private/zokral.sqlite");
   const workspaceId = options.workspaceId ?? "ws_guia";
   const server = http.createServer((req, res) => {
     const chunks: Buffer[] = [];

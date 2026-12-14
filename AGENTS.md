@@ -1,6 +1,6 @@
-# AGENTS.md — CloseLoop
+# AGENTS.md — Zokral
 
-Este repositorio (**CloseLoop**) implementa un sistema interno de captación, conocimiento revisado, producción audiovisual, CRM nativo amigable para agentes y experimentación comercial verificable.
+Este repositorio (**Zokral**) implementa un sistema operativo agéntico para negocios y PYMEs: captación, conocimiento revisado, Quote-to-Cash, WhatsApp/citas, conciliación financiera, cumplimiento fiscal/legal, branding, producción audiovisual y CRM nativo verificable.
 
 ## Reglas Inquebrantables (`G01`–`G16`)
 1. **Aislamiento estricto por negocio (`G01`):** toda operación sobre CRM, ofertas, campañas, multimedia y reportes requiere `workspace_id` y `business_id`. Prohibido mezclar datos o referencias entre negocios.

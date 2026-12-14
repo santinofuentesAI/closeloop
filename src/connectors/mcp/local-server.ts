@@ -55,6 +55,21 @@ import {
 import { buildZeroToOneLaunchPlan } from "../../business/zero-to-one.js";
 import { diagnoseBusinessStageAndRouting } from "../../business/stage-diagnosis.js";
 import { runBusinessKickoffInterview } from "../../business/kickoff.js";
+import {
+  auditReceivablesAndCollections,
+  buildInteractiveQuote,
+  collectVerifiedQuotePayment,
+} from "../../sales/quote-to-cash.js";
+import {
+  guardAppointmentNoShows,
+  processWhatsappInbound,
+} from "../../crm/whatsapp-intake.js";
+import {
+  ReconcileExpenseLineInput,
+  reconcileBusinessMarginAndRunway,
+  runZokralOpsWatch,
+} from "../../metrics/margin-and-ops-guard.js";
+import { exportBrandProductionKit } from "../../branding/kit-exporter.js";
 
 export interface JsonRpcRequest {
   jsonrpc: "2.0";
@@ -685,6 +700,167 @@ const RAW_MCP_TOOLS = [
       },
     },
   },
+  {
+    name: "quote_create_interactive",
+    description:
+      "Crea una cotización interactiva Good-Better-Best en minor units exactos con formas de pago locales (SINPE Móvil, SPEI/MSI, Yappy, PSE, Webpay, Bizum, ACH), mensaje listo para WhatsApp y HTML limpio sin inventar precios (G04).",
+    inputSchema: {
+      type: "object",
+      required: ["business_id"],
+      properties: {
+        business_id: { type: "string" },
+        lead_id: { type: ["string", "null"] },
+        recipient_label: { type: ["string", "null"] },
+        country_code: { type: ["string", "null"] },
+        currency: { type: ["string", "null"] },
+        offer_title: { type: ["string", "null"] },
+        base_price_minor: { type: ["number", "null"] },
+        variable_cost_minor: { type: ["number", "null"] },
+        valid_days: { type: "number" },
+        optional_upsell_label: { type: ["string", "null"] },
+        optional_upsell_minor: { type: ["number", "null"] },
+        payment_link_url: { type: ["string", "null"] },
+        custom_quote_key: { type: ["string", "null"] },
+      },
+    },
+  },
+  {
+    name: "quote_accept_and_collect",
+    description:
+      "Convierte una cotización aceptada con comprobante verificable (factura, SINPE, transferencia o pasarela; bloquea synthetic/verbal AT18) en venta O26_Sale idempotente y pasa el lead a 'won'.",
+    inputSchema: {
+      type: "object",
+      required: [
+        "business_id",
+        "lead_id",
+        "external_sale_key",
+        "confirmation_basis",
+        "net_revenue_minor",
+        "currency",
+      ],
+      properties: {
+        business_id: { type: "string" },
+        lead_id: { type: "string" },
+        external_sale_key: { type: "string" },
+        quote_key: { type: ["string", "null"] },
+        confirmation_basis: {
+          type: "string",
+          enum: [
+            "crm_human_confirmed_invoice",
+            "payment_gateway_receipt",
+            "pos_or_erp_sync",
+            "signed_contract_verified",
+            "synthetic_test_sale",
+          ],
+        },
+        net_revenue_minor: { type: "number" },
+        variable_cost_minor: { type: ["number", "null"] },
+        currency: { type: "string" },
+        new_customer_status: { type: "string", enum: ["new", "returning", "unknown"] },
+        idempotency_key: { type: "string" },
+      },
+    },
+  },
+  {
+    name: "collections_audit_and_nudge",
+    description:
+      "Audita cotizaciones enviadas y leads en 'quoted' sin cobro O26_Sale, calcula dinero en riesgo (cash at risk sin inventar precios) y entrega recordatorios de cobro en 3 etapas por WhatsApp.",
+    inputSchema: {
+      type: "object",
+      required: ["business_id"],
+      properties: {
+        business_id: { type: "string" },
+        stale_hours_threshold: { type: "number" },
+      },
+    },
+  },
+  {
+    name: "whatsapp_process_inbound",
+    description:
+      "Procesa mensaje entrante de WhatsApp / Meta Click-to-WhatsApp (CTWA): tokeniza teléfono PII, neutraliza inyecciones G12, registra lead idempotente, detecta intención (precio/cita/comprobante/objeción) y genera respuesta honesta sin 'precio por inbox'.",
+    inputSchema: {
+      type: "object",
+      required: ["business_id", "from_phone_or_ref", "message_text"],
+      properties: {
+        business_id: { type: "string" },
+        from_phone_or_ref: { type: "string" },
+        message_text: { type: "string" },
+        message_id: { type: ["string", "null"] },
+        ctwa_clid: { type: ["string", "null"] },
+        utm_source: { type: ["string", "null"] },
+        campaign_id: { type: ["string", "null"] },
+      },
+    },
+  },
+  {
+    name: "appointments_guard_no_shows",
+    description:
+      "Evalúa riesgo de inasistencia (no-show) en citas agendadas y genera recordatorios de micro-compromiso 24h y 2h por WhatsApp + plantilla post-entrega para reseña en Google Maps.",
+    inputSchema: {
+      type: "object",
+      required: ["business_id", "appointments"],
+      properties: {
+        business_id: { type: "string" },
+        appointments: { type: "array", items: { type: "object" } },
+        google_business_profile_review_url: { type: ["string", "null"] },
+      },
+    },
+  },
+  {
+    name: "finance_reconcile_margin_watch",
+    description:
+      "Ingiere gastos reales O27_CostEntry de forma idempotente (ET03), concilia contribución neta tras adquisición y costos fijos, alerta compresión de margen, reserva fiscal operativa referencial y calcula runway de caja si hay saldo real (G04).",
+    inputSchema: {
+      type: "object",
+      required: ["business_id"],
+      properties: {
+        business_id: { type: "string" },
+        currency: { type: "string" },
+        scale: { type: "number" },
+        cohort_mature: { type: "boolean" },
+        expenses_to_ingest: { type: "array", items: { type: "object" } },
+        fixed_operating_monthly_minor: { type: ["number", "null"] },
+        current_cash_balance_minor: { type: ["number", "null"] },
+        estimated_tax_rate_pct: { type: ["number", "null"] },
+      },
+    },
+  },
+  {
+    name: "ops_run_weekly_watch",
+    description:
+      "Ejecuta el monitor operativo de Zokral (`zokral watch`): detecta leads vencidos fuera de SLA, cotizaciones estancadas, salud económica real y (opcional) regresión SEO/GEO en vivo o noticias/impuestos del país.",
+    inputSchema: {
+      type: "object",
+      required: ["business_id"],
+      properties: {
+        business_id: { type: "string" },
+        check_website_seo_geo: { type: "boolean" },
+        check_country_news: { type: "boolean" },
+        stale_quote_hours: { type: "number" },
+      },
+    },
+  },
+  {
+    name: "brand_export_production_kit",
+    description:
+      "Genera kit listo para producción (logo.svg, logo-mono.svg, tokens.css 60-30-10 WCAG y BRAND_GUIDE.md) usando tipografías comerciales OFL; rechaza contrastes débiles o rutas inseguras.",
+    inputSchema: {
+      type: "object",
+      required: ["brand_name"],
+      properties: {
+        brand_name: { type: "string" },
+        place: { type: ["string", "null"] },
+        type_pair: { type: "string" },
+        paper_hex: { type: "string" },
+        ink_hex: { type: "string" },
+        accent_hex: { type: "string" },
+        price_line: { type: ["string", "null"] },
+        symbol_svg: { type: ["string", "null"] },
+        output_dir: { type: ["string", "null"] },
+        write_to_disk: { type: "boolean" },
+      },
+    },
+  },
 ];
 
 export interface McpToolAnnotation {
@@ -892,6 +1068,62 @@ const TOOL_ANNOTATIONS: Record<string, McpToolAnnotation> = {
     idempotentHint: true,
     openWorldHint: true,
   },
+  quote_create_interactive: {
+    title: "Crear Cotización Interactiva Good-Better-Best",
+    readOnlyHint: false,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: false,
+  },
+  quote_accept_and_collect: {
+    title: "Confirmar Cobro Verificado de Cotización",
+    readOnlyHint: false,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: false,
+  },
+  collections_audit_and_nudge: {
+    title: "Auditar Cuentas por Cobrar y Mensajes",
+    readOnlyHint: true,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: false,
+  },
+  whatsapp_process_inbound: {
+    title: "Procesar WhatsApp Entrante y CTWA",
+    readOnlyHint: false,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: false,
+  },
+  appointments_guard_no_shows: {
+    title: "Proteger Citas Contra Inasistencias",
+    readOnlyHint: true,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: false,
+  },
+  finance_reconcile_margin_watch: {
+    title: "Conciliar Margen, Impuestos y Runway",
+    readOnlyHint: false,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: false,
+  },
+  ops_run_weekly_watch: {
+    title: "Monitor Operativo Zokral Watch",
+    readOnlyHint: false,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: true,
+  },
+  brand_export_production_kit: {
+    title: "Exportar Kit de Marca y Tokens CSS",
+    readOnlyHint: false,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: false,
+  },
 };
 
 const MCP_TOOLS = RAW_MCP_TOOLS.map((tool) => ({
@@ -899,7 +1131,8 @@ const MCP_TOOLS = RAW_MCP_TOOLS.map((tool) => ({
   annotations: TOOL_ANNOTATIONS[tool.name],
 }));
 
-export const CLOSELOOP_MCP_TOOL_COUNT = MCP_TOOLS.length;
+export const ZOKRAL_MCP_TOOL_COUNT = MCP_TOOLS.length;
+export const CLOSELOOP_MCP_TOOL_COUNT = ZOKRAL_MCP_TOOL_COUNT;
 
 const ledgerContext = new AsyncLocalStorage<{
   store: MarketingStore;
@@ -962,7 +1195,7 @@ export function createMcpHandler(
         result: {
           protocolVersion: "2024-11-05",
           capabilities: { tools: {} },
-          serverInfo: { name: "closeloop-mcp", version: "0.1.0" },
+          serverInfo: { name: "zokral-mcp", version: "0.2.0" },
         },
       };
     }
@@ -1911,6 +2144,210 @@ export function createMcpHandler(
             };
           }
 
+          case "quote_create_interactive": {
+            const res = buildInteractiveQuote(store, {
+              workspaceId,
+              businessId: requireStringArg(args, "business_id"),
+              actor: "mcp:agent",
+              leadId: typeof args.lead_id === "string" ? args.lead_id : null,
+              recipientLabel:
+                typeof args.recipient_label === "string" ? args.recipient_label : null,
+              countryCode:
+                typeof args.country_code === "string" &&
+                args.country_code.toUpperCase() in COUNTRY_MARKET_SOURCES
+                  ? (args.country_code.toUpperCase() as SupportedCountryCode)
+                  : null,
+              currency: typeof args.currency === "string" ? args.currency : null,
+              offerTitle: typeof args.offer_title === "string" ? args.offer_title : null,
+              basePriceMinor:
+                typeof args.base_price_minor === "number" ? args.base_price_minor : null,
+              variableCostMinor:
+                typeof args.variable_cost_minor === "number"
+                  ? args.variable_cost_minor
+                  : null,
+              validDays: typeof args.valid_days === "number" ? args.valid_days : undefined,
+              optionalUpsellLabel:
+                typeof args.optional_upsell_label === "string"
+                  ? args.optional_upsell_label
+                  : null,
+              optionalUpsellMinor:
+                typeof args.optional_upsell_minor === "number"
+                  ? args.optional_upsell_minor
+                  : null,
+              paymentLinkUrl:
+                typeof args.payment_link_url === "string" ? args.payment_link_url : null,
+              customQuoteKey:
+                typeof args.custom_quote_key === "string" ? args.custom_quote_key : null,
+            });
+            return { jsonrpc: "2.0", id, result: textResult(res, res.status === "invalid_input") };
+          }
+
+          case "quote_accept_and_collect": {
+            const res = collectVerifiedQuotePayment(store, {
+              workspaceId,
+              businessId: requireStringArg(args, "business_id"),
+              actor: "mcp:agent",
+              leadId: requireStringArg(args, "lead_id"),
+              externalSaleKey: requireStringArg(args, "external_sale_key"),
+              quoteKey: typeof args.quote_key === "string" ? args.quote_key : null,
+              confirmationBasis: requireStringArg(
+                args,
+                "confirmation_basis"
+              ) as Sale["confirmation_basis"],
+              netRevenueMinor: requireFiniteIntArg(args, "net_revenue_minor"),
+              variableCostMinor:
+                typeof args.variable_cost_minor === "number"
+                  ? args.variable_cost_minor
+                  : null,
+              currency: requireStringArg(args, "currency"),
+              newCustomerStatus:
+                typeof args.new_customer_status === "string"
+                  ? (args.new_customer_status as Sale["new_customer_status"])
+                  : undefined,
+              idempotencyKey:
+                typeof args.idempotency_key === "string" ? args.idempotency_key : undefined,
+            });
+            return {
+              jsonrpc: "2.0",
+              id,
+              result: textResult(res, res.status === "rejected_unverified"),
+            };
+          }
+
+          case "collections_audit_and_nudge": {
+            const res = auditReceivablesAndCollections(store, {
+              workspaceId,
+              businessId: requireStringArg(args, "business_id"),
+              staleHoursThreshold:
+                typeof args.stale_hours_threshold === "number"
+                  ? args.stale_hours_threshold
+                  : undefined,
+            });
+            return { jsonrpc: "2.0", id, result: textResult(res) };
+          }
+
+          case "whatsapp_process_inbound": {
+            const res = processWhatsappInbound(store, {
+              workspaceId,
+              businessId: requireStringArg(args, "business_id"),
+              actor: "mcp:agent",
+              fromPhoneOrRef: requireStringArg(args, "from_phone_or_ref"),
+              messageText: requireStringArg(args, "message_text"),
+              messageId: typeof args.message_id === "string" ? args.message_id : null,
+              ctwaClid: typeof args.ctwa_clid === "string" ? args.ctwa_clid : null,
+              utmSource: typeof args.utm_source === "string" ? args.utm_source : null,
+              campaignId: typeof args.campaign_id === "string" ? args.campaign_id : null,
+            });
+            return { jsonrpc: "2.0", id, result: textResult(res, res.status === "invalid_input") };
+          }
+
+          case "appointments_guard_no_shows": {
+            const rawApts = Array.isArray(args.appointments)
+              ? (args.appointments as Array<Record<string, unknown>>)
+              : [];
+            const res = guardAppointmentNoShows(store, {
+              workspaceId,
+              businessId: requireStringArg(args, "business_id"),
+              appointments: rawApts.map((a, idx) => ({
+                appointmentId:
+                  typeof a.appointment_id === "string" && a.appointment_id
+                    ? a.appointment_id
+                    : typeof a.appointmentId === "string"
+                    ? a.appointmentId
+                    : `apt_${idx + 1}`,
+                contactRef: String(a.contact_ref ?? a.contactRef ?? `contact_${idx + 1}`),
+                hoursUntilAppointment: Number(
+                  a.hours_until_appointment ?? a.hoursUntilAppointment ?? 24
+                ),
+                depositConfirmed: Boolean(a.deposit_confirmed ?? a.depositConfirmed ?? false),
+                lastReplyHoursAgo:
+                  typeof (a.last_reply_hours_ago ?? a.lastReplyHoursAgo) === "number"
+                    ? Number(a.last_reply_hours_ago ?? a.lastReplyHoursAgo)
+                    : null,
+              })),
+              googleBusinessProfileReviewUrl:
+                typeof args.google_business_profile_review_url === "string"
+                  ? args.google_business_profile_review_url
+                  : null,
+            });
+            return { jsonrpc: "2.0", id, result: textResult(res) };
+          }
+
+          case "finance_reconcile_margin_watch": {
+            const rawExp = Array.isArray(args.expenses_to_ingest)
+              ? (args.expenses_to_ingest as Array<Record<string, unknown>>)
+              : [];
+            const mappedExp: ReconcileExpenseLineInput[] = rawExp.map((e) => ({
+              providerExpenseKey: String(e.provider_expense_key ?? e.providerExpenseKey ?? ""),
+              category: String(e.category ?? "other") as CostEntry["category"],
+              amountMinor: Number(e.amount_minor ?? e.amountMinor ?? 0),
+              currency: String(e.currency ?? args.currency ?? "USD"),
+              scale: typeof e.scale === "number" ? e.scale : undefined,
+              incurredAtUtc:
+                typeof e.incurred_at_utc === "string" ? e.incurred_at_utc : undefined,
+              experimentId:
+                typeof e.experiment_id === "string" ? e.experiment_id : null,
+              allocationMethod:
+                typeof e.allocation_method === "string" ? e.allocation_method : undefined,
+            }));
+            const res = reconcileBusinessMarginAndRunway(store, {
+              workspaceId,
+              businessId: requireStringArg(args, "business_id"),
+              actor: "mcp:agent",
+              currency: typeof args.currency === "string" ? args.currency : undefined,
+              scale: typeof args.scale === "number" ? args.scale : undefined,
+              cohortMature: Boolean(args.cohort_mature ?? false),
+              expensesToIngest: mappedExp,
+              fixedOperatingMonthlyMinor:
+                typeof args.fixed_operating_monthly_minor === "number"
+                  ? args.fixed_operating_monthly_minor
+                  : null,
+              currentCashBalanceMinor:
+                typeof args.current_cash_balance_minor === "number"
+                  ? args.current_cash_balance_minor
+                  : null,
+              estimatedTaxRatePct:
+                typeof args.estimated_tax_rate_pct === "number"
+                  ? args.estimated_tax_rate_pct
+                  : null,
+            });
+            return {
+              jsonrpc: "2.0",
+              id,
+              result: textResult(res, res.status === "incompatible_currency_or_scale"),
+            };
+          }
+
+          case "ops_run_weekly_watch": {
+            const res = await runZokralOpsWatch(store, {
+              workspaceId,
+              businessId: requireStringArg(args, "business_id"),
+              actor: "mcp:agent",
+              checkWebsiteSeoGeo: Boolean(args.check_website_seo_geo ?? false),
+              checkCountryNews: Boolean(args.check_country_news ?? false),
+              staleQuoteHours:
+                typeof args.stale_quote_hours === "number" ? args.stale_quote_hours : undefined,
+              fetchImpl: options.fetchImpl,
+            });
+            return { jsonrpc: "2.0", id, result: textResult(res) };
+          }
+
+          case "brand_export_production_kit": {
+            const res = exportBrandProductionKit({
+              brandName: requireStringArg(args, "brand_name"),
+              place: typeof args.place === "string" ? args.place : null,
+              typePair: typeof args.type_pair === "string" ? args.type_pair : undefined,
+              paperHex: typeof args.paper_hex === "string" ? args.paper_hex : undefined,
+              inkHex: typeof args.ink_hex === "string" ? args.ink_hex : undefined,
+              accentHex: typeof args.accent_hex === "string" ? args.accent_hex : undefined,
+              priceLine: typeof args.price_line === "string" ? args.price_line : null,
+              symbolSvg: typeof args.symbol_svg === "string" ? args.symbol_svg : null,
+              outputDir: typeof args.output_dir === "string" ? args.output_dir : null,
+              writeToDisk: Boolean(args.write_to_disk ?? false),
+            });
+            return { jsonrpc: "2.0", id, result: textResult(res, res.status !== "ready") };
+          }
+
           default:
             return {
               jsonrpc: "2.0",
@@ -1947,7 +2384,7 @@ export function startStdioMcpServer(options: {
   workspaceId?: string;
   fetchImpl?: typeof fetch;
 } = {}): void {
-  const dbPath = options.dbPath ?? process.env.SQLITE_DB_PATH ?? "./private/closeloop.sqlite";
+  const dbPath = options.dbPath ?? process.env.SQLITE_DB_PATH ?? "./private/zokral.sqlite";
   const store = new MarketingStore(dbPath);
   const handle = createMcpHandler(store, {
     workspaceId: options.workspaceId ?? process.env.WORKSPACE_ID ?? "ws_default",

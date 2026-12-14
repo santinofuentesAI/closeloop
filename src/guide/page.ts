@@ -4,7 +4,7 @@ export function guidePage(): string {
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>CloseLoop — ¿esto se sostiene?</title>
+  <title>Zokral — ¿esto se sostiene?</title>
   <style>
     :root { color-scheme: light; }
     * { box-sizing: border-box; }
@@ -52,7 +52,7 @@ export function guidePage(): string {
 <body>
   <main>
     <h1>¿Esto se sostiene?</h1>
-    <p class="lede">Responde en tus palabras. Si no sabes un número, déjalo vacío. CloseLoop no lo inventa.</p>
+    <p class="lede">Responde en tus palabras. Si no sabes un número, déjalo vacío. Zokral no lo inventa.</p>
     <form id="seed">
       <label>Cómo se llama tu negocio<input name="businessName" required placeholder="Panadería Sol" /></label>
       <label>Qué vendes, en una frase<input name="whatYouSell" required placeholder="Pan dulce por encargo para fiestas" /></label>
@@ -96,7 +96,7 @@ export function guidePage(): string {
     const talk = document.querySelector("#talk");
     const result = document.querySelector("#result");
     const convForm = document.querySelector("#conversation");
-    const key = "closeloop_business_id";
+    const key = "zokral_business_id";
 
     function num(form, name) {
       const raw = String(new FormData(form).get(name) || "").trim();

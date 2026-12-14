@@ -993,7 +993,7 @@ export async function auditBrandIdentity(
           kind: "brand_identity_audit",
           title: sanitizeUntrustedText(`Brand Audit: ${input.brandName}`),
           author: input.actor,
-          original_uri: input.websiteUrl ?? `closeloop://brand/${input.businessId ?? "public"}`,
+          original_uri: input.websiteUrl ?? `zokral://brand/${input.businessId ?? "public"}`,
           received_at: ts,
           published_at: null,
           content_hash: hash,

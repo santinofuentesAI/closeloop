@@ -859,7 +859,7 @@ export async function lookupCountryTaxAndLaws(
         portalUrl,
         {
           method: "GET",
-          headers: { "User-Agent": "CloseLoop/1.0" },
+          headers: { "User-Agent": "Zokral/0.2" },
           signal: AbortSignal.timeout(10000),
         },
         fetchFn

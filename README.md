@@ -1,19 +1,19 @@
 <div align="center">
 
-<img src="./assets/logo.svg" alt="CloseLoop Logo" width="88" height="88" />
+<img src="./assets/logo.svg" alt="Zokral Logo" width="88" height="88" />
 
-# CloseLoop
+# Zokral
 
-### Tu copiloto paso a paso para montar un negocio desde cero, revisar leyes e impuestos de tu país, crear tu marca y web profesional, conseguir clientes reales y contratar buen equipo — explicado fácil y sin humo.
+### Sistema operativo agéntico para PYMEs: monta tu negocio desde cero, revisa impuestos y leyes de tu país, crea marca y web Anti-AI-Slop, atiende WhatsApp en minutos, cotiza y cobra sin fricción, concilia tu margen real y contrata equipo — sin humo.
 
 [![Node.js 22+](https://img.shields.io/badge/Node.js-22%2B-059669?style=for-the-badge&logo=nodedotjs&logoColor=white)](https://nodejs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-Strict-10B981?style=for-the-badge&logo=typescript&logoColor=white)](./tsconfig.json)
-[![Tests](https://img.shields.io/badge/Tests-78%2F78%20Passing-10B981?style=for-the-badge)](#)
-[![Herramientas IA](https://img.shields.io/badge/Herramientas%20IA-28%20Listas-F59E0B?style=for-the-badge&logoColor=black)](#-conectar-closeloop-a-tu-asistente-de-ia-claude--cursor--antigravity)
+[![Tests](https://img.shields.io/badge/Tests-80%2F80%20Passing-10B981?style=for-the-badge)](#)
+[![Herramientas IA](https://img.shields.io/badge/Herramientas%20IA-36%20Listas-F59E0B?style=for-the-badge&logoColor=black)](#-conectar-zokral-a-tu-asistente-de-ia-claude--cursor--antigravity)
 [![Subagentes](https://img.shields.io/badge/Especialistas-7%20Listos-065F46?style=for-the-badge)](#-tus-7-especialistas-listos-para-ayudarte)
 [![Regla G01-G16](https://img.shields.io/badge/Regla-Cero%20Humo-022C22?style=for-the-badge)](./AGENTS.md)
 
-[Empezar fácil (sin palabras raras)](#-empieza-aquí-qué-hace-closeloop-en-cristiano) •
+[Empezar fácil (sin palabras raras)](#-empieza-aquí-qué-hace-zokral-en-cristiano) •
 [¿En qué paso estás hoy?](#-en-qué-paso-estás-tú-hoy-diagnóstico-en-6-pasos) •
 [Especialistas listos](#-tus-7-especialistas-listos-para-ayudarte) •
 [Cómo instalarlo](#-instalación-fácil-paso-a-paso-sin-ser-programador) •
@@ -23,21 +23,21 @@
 
 ---
 
-## 👋 Empieza aquí: ¿Qué hace CloseLoop (en palabras simples)?
+## 👋 Empieza aquí: ¿Qué hace Zokral (en palabras simples)?
 
-Si alguna vez pensaste *"quiero abrir mi negocio o mejorar el que ya tengo, pero no sé por dónde empezar ni en qué gastar"*, **CloseLoop** reúne todo en tu propia computadora para acompañarte de verdad, sin venderte falsas promesas:
+Si alguna vez pensaste *"quiero abrir mi negocio o hacer que el que ya tengo genere mucha más caja sin desperdiciar dinero"*, **Zokral** reúne el ciclo comercial completo en tu computadora para ejecutar de punta a punta, sin venderte falsas promesas:
 
-1. **Te ayuda a saber si tu negocio da ganancia antes de gastar:** pones tu precio, cuánto te cuesta producir o dar el servicio y tus gastos fijos del mes, y CloseLoop te dice exactamente **cuántas ventas necesitas al mes para no perder dinero**. Si falta un dato, te lo dice claro en vez de inventar números.
+1. **Te ayuda a saber si tu negocio da ganancia antes de gastar:** pones tu precio, cuánto te cuesta producir o dar el servicio y tus gastos fijos del mes, y **Zokral** te dice exactamente **cuántas ventas necesitas al mes para no perder dinero**. Si falta un dato, te lo dice claro en vez de inventar números.
 2. **Busca qué impuestos, facturas y leyes aplican en tu país:** te dirige a los portales oficiales reales según tu país y tu tipo de negocio —por ejemplo **TRIBU-CR / Hacienda** en Costa Rica (`ovitribucr.hacienda.go.cr`), **SAT** en México, **ARCA** en Argentina, **DGI** en Panamá, **DIAN** en Colombia, **SII** en Chile, **AEAT** en España o **IRS** en EE. UU.— y te dice qué permisos sanitarios o comerciales revisar según tu rubro *(siempre recordando confirmarlo con un contador o abogado)*.
-3. **Cuida que tu marca y tu página web se vean hechas por humanos (y no como plantilla barata de IA):** revisa tus colores para que cualquiera pueda leerlos bien, valida tu logo en tamaño pequeño (como la foto circular de WhatsApp o Google Maps) y revisa tu web para detectar frases cliché o diseños genéricos hechos con molde (*Anti-AI-Slop*).
-4. **Te ayuda a aparecer donde hoy busca la gente:** comprueba que **Google, Google Maps y ChatGPT** puedan leer tu página web sin bloqueos ocultos y ordena tus mensajes de redes y videos cortos para atraer clientes reales en lugar de solo buscar *likes*.
-5. **Ordena tus clientes, ventas reales y contrataciones:** guarda tus contactos en tu propia computadora (aislados por negocio), mide cuánto tardas en contestar por WhatsApp, te ayuda a rescatar cotizaciones olvidadas, **solo cuenta ventas respaldadas por factura o comprobante real** y te ayuda a buscar y calificar candidatos en bolsas de empleo y LinkedIn.
+3. **Crea marca real y cuida que tu web no parezca plantilla barata de IA:** busca imágenes y símbolos de memoria colectiva, genera kit listo (`logo.svg`, `logo-mono.svg`, `tokens.css` WCAG AA), valida micro-escala (`32–40px`) y detecta clichés genéricos (*Anti-AI-Slop*).
+4. **Te ayuda a aparecer donde hoy busca la gente:** comprueba que **Google, Google Maps y ChatGPT** puedan leer tu página web sin bloqueos ocultos y diseña piezas de redes/anuncios enfocadas en clientes reales en lugar de solo buscar *likes*.
+5. **Convierte WhatsApp, cotizaciones y cobros en flujo de caja real:** atiende WhatsApp (`CTWA`) tokenizando datos privados, arma cotizaciones **Good-Better-Best** con pagos locales (**SINPE Móvil, SPEI/MSI, Yappy, PSE, Webpay, Bizum, ACH**), protege citas contra inasistencias (*no-shows*), **solo cuenta ventas respaldadas por comprobante real (`O26_Sale`)**, concilia margen + reserva fiscal + *runway* y te ayuda a contratar buen equipo.
 
 ---
 
 ## 🧭 ¿En qué paso estás tú hoy? (Diagnóstico en 6 pasos)
 
-No tienes que hacer todo el mismo día ni usar herramientas complicadas antes de tiempo. Si no sabes en qué fase estás, CloseLoop trae un **diagnóstico automático** (`business_diagnose_stage_and_subagents`) que revisa cómo va tu negocio y te dice exactamente qué paso sigue:
+No tienes que hacer todo el mismo día ni usar herramientas complicadas antes de tiempo. Si no sabes en qué fase estás, Zokral trae un **diagnóstico automático** (`business_diagnose_stage_and_subagents`) y una **entrevista de arranque** (`business_kickoff_interview`) que revisan tu proyecto y te dicen exactamente qué sigue:
 
 ```mermaid
 flowchart LR
@@ -48,7 +48,7 @@ flowchart LR
   S4 --> S5["Paso 5: Contratar Equipo y Expandir"]
 ```
 
-| Paso | ¿Cómo sabes que estás aquí? | ¿Qué resuelve CloseLoop por ti ahora? | Especialista que te ayuda |
+| Paso | ¿Cómo sabes que estás aquí? | ¿Qué resuelve Zokral por ti ahora? | Especialista que te ayuda |
 |---|---|---|---|
 | **Paso 0 — Idea y Cimientos** | Tienes la idea o vas arrancando desde cero y quieres validar precios, noticias del país e impuestos reales. | Calcula cuántas ventas necesitas para empatar gastos, revisa prensa local y portales fiscales (**TRIBU-CR**, **SAT**, **ARCA**, etc.) y busca cómo diferenciarte de tu competencia. | **Validador `0→1` y Legal** + **Estratega de Diferenciación** |
 | **Paso 1 — Imagen, Marca y Web** | Ya sabes qué vendes, pero necesitas logo claro, colores legibles, página web limpia y aparecer en Google / ChatGPT. | Revisa contraste y logo, detecta errores de diseño genérico (*AI slop*), verifica si Google y ChatGPT leen tu web y revisa tu ficha de Google Maps. | **Director de Marca/Web** + **Auditor Google y Maps** |
@@ -61,7 +61,7 @@ flowchart LR
 
 ## 🤖 Tus 7 Especialistas listos para ayudarte
 
-Dentro de CloseLoop ya vienen preparados **7 subagentes especialistas** (puedes ver su detalle en [docs/subagents/README.md](./docs/subagents/README.md)). Cuando corres el diagnóstico, el sistema te entrega el prompt exacto ya listo para usar:
+Dentro de Zokral ya vienen preparados **7 subagentes especialistas** (puedes ver su detalle en [docs/subagents/README.md](./docs/subagents/README.md)). Cuando corres el diagnóstico, el sistema te entrega el prompt exacto ya listo para usar:
 
 1. **Validador de Negocio e Impuestos (`0→1`):** calcula punto de equilibrio, consulta noticias de tu país y revisa portales oficiales (TRIBU-CR, SAT, ARCA, DGI, DIAN, SII, AEAT, IRS).
 2. **Estratega de Nicho y Competencia:** analiza qué hace mal la competencia y qué valora el cliente para que no tengas que regalar tu precio.
@@ -76,7 +76,7 @@ Dentro de CloseLoop ya vienen preparados **7 subagentes especialistas** (puedes 
 ## 📖 Mini diccionario rápido (por si ves alguna sigla abajo)
 
 - **CRM:** tu base ordenada de prospectos, mensajes y ventas cerradas (aquí vive privada en tu computadora, usando SQLite).
-- **MCP:** el "enchufe" estándar que permite conectar CloseLoop a tu asistente de IA (Claude, Cursor o Antigravity) para pedirle cosas hablando normal.
+- **MCP:** el "enchufe" estándar que permite conectar Zokral a tu asistente de IA (Claude, Cursor o Antigravity) para pedirle cosas hablando normal.
 - **Anti-AI-Slop:** reglas y detector automático para evitar que una página web se vea barata, repetitiva o llena de frases cliché típicas de IA.
 - **Speed-to-Lead:** el tiempo que tardas en contestar desde que un cliente escribe (contestar en 5 minutos o menos multiplica tus cierres).
 - **CPQL / CAC:** cuánto te cuesta en publicidad conseguir una persona realmente interesada (CPQL) y cuánto te cuesta conseguir un cliente que ya pagó (CAC).
@@ -99,15 +99,12 @@ Puedes usarlo en **Windows, Mac o Linux**. Todo funciona de forma privada en tu 
 ### Paso 1 — Instala Node.js (solo una vez)
 Entra a 👉 **[nodejs.org](https://nodejs.org/)**, descarga la versión **LTS (versión 22 o superior)** e instálala con *Siguiente → Siguiente → Instalar*.
 
-### Paso 2 — Descarga CloseLoop
+### Paso 2 — Descarga Zokral
 - **Sin saber Git:** arriba en GitHub haz clic en el botón verde **`<> Code`** → **`Download ZIP`** y descomprime la carpeta.
-- **Con Git:** abre Terminal o PowerShell y escribe:
-  ```bash
-  git clone https://github.com/santinofuentesAI/closeloop.git
-  ```
+- **Con Git:** abre Terminal o PowerShell y clona el repositorio y entra en la carpeta (`npm install && npm run build`).
 
 ### Paso 3 — Verifica en 1 minuto que todo funciona
-Abre Terminal (Mac/Linux) o PowerShell (Windows), entra a la carpeta del proyecto (`cd closeloop`) y pega estas 3 líneas:
+Abre Terminal (Mac/Linux) o PowerShell (Windows), entra a la carpeta del proyecto y pega estas 3 líneas:
 
 ```bash
 npm install
@@ -115,17 +112,20 @@ npm run build
 npm test
 ```
 
-Si al final ves **`pass 78`** y **`fail 0`**, **¡listo! CloseLoop ya funciona en tu computadora.**
+Si al final ves **`pass 80`** y **`fail 0`**, **¡listo! Zokral ya funciona en tu computadora.**
 
-### Paso 3B — Probarlo en vivo dentro de cualquier proyecto (`kickoff` + `doctor`)
-Si quieres meter CloseLoop en una carpeta de negocio o web y que **te empiece a entrevistar y busque tu marca en la web automáticamente**:
+### Paso 3B — Probarlo en vivo dentro de cualquier proyecto (`kickoff` + `watch` + `doctor`)
+Si quieres meter Zokral en una carpeta de negocio o web y que **te empiece a entrevistar, busque tu marca en la web y monitoree márgenes y SLA automáticamente**:
 
 ```bash
-# 1) Verifica en vivo todo el sistema (contratos, herramientas MCP, Openverse, Wikimedia, Datamuse, Remotive y RSS):
+# 1) Verifica en vivo todo el sistema (contratos, 36 tools MCP, Openverse, Wikimedia, Datamuse, Remotive y RSS):
 npm run doctor -- --live
 
 # 2) Arranca la entrevista inicial + búsqueda web sobre tu proyecto:
 npm run kickoff -- --project /RUTA/A/TU/PROYECTO --business-id biz_mi_negocio --name "Tu Marca" --url "https://tusitio.com" --country CR
+
+# 3) Corre el monitor operativo semanal (SLA leads, cotizaciones sin cobrar, margen y SEO/país):
+npm run watch -- --business-id biz_mi_negocio
 ```
 
 ### Paso 3C — Si no programas: abre la guía
@@ -134,7 +134,7 @@ npm run kickoff -- --project /RUTA/A/TU/PROYECTO --business-id biz_mi_negocio --
 npm run guia
 ```
 
-Entra a **http://127.0.0.1:4317**. La página pregunta qué vendes, a quién y cuánto cobras. Si no sabes un número, lo dejas vacío. CloseLoop no lo inventa.
+Entra a **http://127.0.0.1:4317**. La página pregunta qué vendes, a quién y cuánto cobras. Si no sabes un número, lo dejas vacío. Zokral no lo inventa.
 
 Abajo aparecen cinco perfiles de ensayo. **No son clientes.** La decisión solo cambia si tus números no dejan ganancia, o si anotas 5 conversaciones sobre lo que la gente **ya hizo** (no sobre si “te comprarían”). La página no publica anuncios ni gasta dinero.
 
@@ -149,18 +149,18 @@ Si más adelante quieres conectar APIs externas de redes, anuncios o voces, copi
 
 ---
 
-## 🤖 Conectar CloseLoop a tu Asistente de IA (Claude / Cursor / Antigravity)
+## 🤖 Conectar Zokral a tu Asistente de IA (Claude / Cursor / Antigravity)
 
-Después de correr `npm run build`, agrega esta configuración en tu cliente MCP (cambiando `/RUTA/COMPLETA/A/closeloop` por la carpeta real en tu equipo):
+Después de correr `npm run build`, agrega esta configuración en tu cliente MCP (cambiando `/RUTA/COMPLETA/A/zokral` por la carpeta real en tu equipo):
 
 ```json
 {
   "mcpServers": {
-    "closeloop": {
+    "zokral": {
       "command": "node",
-      "args": ["/RUTA/COMPLETA/A/closeloop/dist/src/connectors/mcp/local-server.js"],
+      "args": ["/RUTA/COMPLETA/A/zokral/dist/src/connectors/mcp/local-server.js"],
       "env": {
-        "SQLITE_DB_PATH": "/RUTA/COMPLETA/A/closeloop/private/closeloop.sqlite"
+        "SQLITE_DB_PATH": "/RUTA/COMPLETA/A/zokral/private/zokral.sqlite"
       }
     }
   }
@@ -181,13 +181,13 @@ Después de correr `npm run build`, agrega esta configuración en tu cliente MCP
 | **P2 — Meta Lectura y Políticas** | Compuerta `O05`/`O06`, Meta Graph `v26.0` solo-lectura (`/insights`, `/me/adaccounts`) + guía MCP oficial | **Código base + pruebas mockeadas listos** *(pendiente token real)* | `src/policies/check.ts`, `src/connectors/meta/read.ts`, `docs/connections/` |
 | **P3 — Investigación Social** | Conectores Apify (`IG`, `TT`, `FB`, `Meta Ad Library`) + oEmbed (`YT`/`TT`) con sanitización `G12` | **Código base + pruebas mockeadas listos** *(pendiente `APIFY_TOKEN`)* | `src/connectors/apify/research.ts`, `src/connectors/social/public-oembed.ts` |
 | **P4 — Producción Audio/Video** | ElevenLabs TTS/SFX (bloqueando `eleven_text_to_sound_v2`) + HyperFrames `9:16` con zonas seguras, contraste WCAG, anti-watermark (Reels/Shorts), frame-0 motion (`WeakHookError`) y ventanas de hook (`1.0s`/`1.5s`/`2.0s`) | **Base implementada y probada** *(pendiente `ELEVENLABS_API_KEY` y render MP4 live)* | `src/connectors/elevenlabs/audio.ts`, `src/media/hyperframes-spec.ts` |
-| **P5 — CRM, Embudos, Talento, País/Leyes, Anti-Slop y MCP Oficial** | CRM SQLite, HubSpot v3 opcional, motor `ET01`–`ET06`, SEO/GEO, Branding/Semiótica & **Anti-AI-Slop Web**, Closing SPIN, Embudos, ODI/ERRC, Talento/LinkedIn, Portales Tributarios/Leyes (TRIBU-CR, SAT, ARCA, DGI, DIAN, SII, AEAT, IRS), Noticias RSS, CLI (`mcp`/`kickoff`/`doctor`), Subagentes y servidor MCP stdio (`28` tools con `ToolAnnotations` oficiales) y guía local para pymes | **Implementado y verificado** *(78/78 tests en 18 suites + E2E stdio)* | `src/cli.ts`, `src/crm/`, `src/metrics/`, `src/seo/`, `src/branding/`, `src/sales/`, `src/strategy/`, `src/talent/`, `src/market/`, `src/connectors/mcp/`, `docs/subagents/` |
+| **P5 — CRM, Quote-to-Cash, WhatsApp, Finanzas, Legal y MCP Oficial** | CRM SQLite, HubSpot v3 opcional, **Quote-to-Cash (Good-Better-Best + pagos locales + cobranza)**, **WhatsApp CTWA + Guard de Citas**, **Conciliación de Margen/Runway + `zokral watch`**, **Exportador de Kit de Marca**, SEO/GEO, Branding/Semiótica & Anti-AI-Slop Web, Closing SPIN, ODI/ERRC, Talento/LinkedIn, Portales Tributarios/Leyes (TRIBU-CR, SAT, ARCA, DGI, DIAN, SII, AEAT, IRS), Noticias RSS, CLI (`mcp`/`kickoff`/`watch`/`doctor`/`guia`), Subagentes y servidor MCP stdio (`36` tools con `ToolAnnotations` oficiales) | **Implementado y verificado** *(80/80 tests en 19 suites + E2E stdio)* | `src/cli.ts`, `src/crm/`, `src/metrics/`, `src/seo/`, `src/branding/`, `src/sales/`, `src/strategy/`, `src/talent/`, `src/market/`, `src/connectors/mcp/`, `docs/subagents/` |
 | **P6–P8 — Escritura Meta y Piloto** | Escrituras acotadas en `PAUSED`, CAPI live (`ctwa_clid`/`lead_id`), piloto comercial real | **Planificado** | [plan-maestro-v1.md](./docs/plans/plan-maestro-v1.md) |
 
 </details>
 
 <details>
-<summary><strong>2. Las 28 Herramientas MCP de <code>closeloop-mcp</code> (con <code>ToolAnnotations</code> oficiales)</strong></summary>
+<summary><strong>2. Las 36 Herramientas MCP de <code>zokral-mcp</code> (con <code>ToolAnnotations</code> oficiales)</strong></summary>
 
 Todas las herramientas declaran `annotations` (`title`, `readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`) conforme a la especificación oficial MCP.
 
@@ -220,6 +220,14 @@ Todas las herramientas declaran `annotations` (`title`, `readOnlyHint`, `destruc
 | `growth_build_strategy` | Calcula CAC máximo de equilibrio, *Good-Better-Best*, closing SPIN, entregabilidad email y **plan a 90 días**. | Solo lectura · Local |
 | `funnel_design_client` | Diseña embudo de 5 etapas por arquetipo y entrega `copy_and_tracking_spec` (UTMs, `source_ids` y SLA). | Solo lectura · Local |
 | `funnel_audit_and_board` | Audita fugas por etapa, tablero Kanban sin PII, atribución por fuente y destaca el **`highest_leverage_fix`**. | Solo lectura · Local |
+| `quote_create_interactive` | Genera propuesta interactiva **Good-Better-Best** en minor units con rieles de pago locales (SINPE Móvil, SPEI/MSI, Yappy, PSE, Webpay, Bizum, ACH), mensaje WhatsApp y HTML limpio. | Escritura idempotente · Local |
+| `quote_accept_and_collect` | Convierte cotización aceptada + comprobante verificable (rechaza verbal/synthetic `AT18`) en venta `O26_Sale` y marca lead `'won'`. | Escritura idempotente · Local |
+| `collections_audit_and_nudge` | Detecta cotizaciones enviadas y leads en `'quoted'` sin cobro `O26_Sale`, mide dinero en riesgo y entrega 3 niveles de cobro sin presión. | Solo lectura · Local |
+| `whatsapp_process_inbound` | Procesa mensajes WhatsApp / `CTWA` tokenizando teléfonos PII, filtrando inyecciones `G12`, detectando intención y redactando respuesta sin `"precio por inbox"`. | Escritura idempotente · Local |
+| `appointments_guard_no_shows` | Evalúa riesgo de inasistencia (*no-show*) en citas agendadas y genera recordatorios 24h/2h + solicitud post-entrega de reseña GBP. | Solo lectura · Local |
+| `finance_reconcile_margin_watch` | Ingiere gastos reales `O27_CostEntry` (ET03), concilia contribución neta tras fijos, reserva fiscal operativa y *runway* de caja (`G04`). | Escritura idempotente · Local |
+| `ops_run_weekly_watch` | Corre el monitor **`zokral watch`**: SLA de leads vencidos, cotizaciones frías, salud económica y alerta SEO/GEO o noticias/impuestos. | Lectura/Web · Monitor |
+| `brand_export_production_kit` | Exporta kit listo para producción (`logo.svg`, `logo-mono.svg`, `tokens.css` 60-30-10 WCAG y `BRAND_GUIDE.md`) con fuentes OFL. | Escritura acotada · Local |
 | `niche_value_innovation` | Puntúa ODI + Matriz ERRC (*Blue Ocean*), crea borrador `O15` acotado y redacta posicionamiento + preguntas de validación. | Escritura acotada · Local |
 
 </details>
@@ -264,7 +272,7 @@ Todas las herramientas declaran `annotations` (`title`, `readOnlyHint`, `destruc
 12. [guia-maestra-conocimiento-y-cierre-p0.md](./docs/knowledge-review/guia-maestra-conocimiento-y-cierre-p0.md) — Síntesis operativa y matriz `KT01`–`KT12`.
 
 ```text
-closeloop/
+zokral/
   assets/                           # Logo SVG oficial (color, monocromo y variantes)
   AGENTS.md                         # Reglas inquebrantables G01..G16
   README.md                         # Guía amigable para principiantes + referencia técnica
@@ -273,25 +281,25 @@ closeloop/
   docs/
     knowledge-review/               # Corpus auditado P0-01..P0-11
     subagents/                      # 7 playbooks de subagentes especialistas listos
-  skills/                           # 13 skills versionadas para agentes
+  skills/                           # Skills versionadas para agentes
   src/
-    cli.ts                          # CLI portátil (mcp, kickoff, doctor --live)
+    cli.ts                          # CLI portátil (mcp, kickoff, watch, doctor, guia)
     contracts/                      # Contratos O01..O32 y primitivos comunes
     business/                       # Kickoff + Búsqueda Web, Onboarding, 0-a-1 y Diagnóstico Etapa 0..5
-    workflows/                      # Store SQLite recuperable + aislamiento (store.ts)
-    policies/                       # Compuerta O05/O06/presupuesto (check.ts)
-    crm/                            # CRM nativo amigable para IA (agent-crm.ts)
-    connectors/                     # Apify, Meta Read, oEmbed, HubSpot, ElevenLabs, MCP local (28 tools)
-    media/                          # Constructor HyperFrames con zona segura 9:16, WCAG y ventanas de hook
-    metrics/                        # Motor económico ET01..ET06
+    workflows/                      # Store SQLite recuperable + aislamiento (store.ts) y ledger
+    policies/                       # Compuerta O05/O06/presupuesto (check.ts, tool-gate.ts)
+    crm/                            # CRM nativo, WhatsApp CTWA intake & No-Show Guard
+    connectors/                     # Apify, Meta Read, oEmbed, HubSpot, ElevenLabs, MCP local (36 tools)
+    media/                          # Constructor HyperFrames 9:16 + Ad Layout Spec
+    metrics/                        # Motor económico ET01..ET06 + Conciliación Margen y Zokral Watch
     seo/                            # Auditor técnico SEO/AEO/GEO/GBP (audit.ts)
-    branding/                       # Auditor WCAG/SVG/Anti-AI-Slop + Investigación visual/memoria colectiva
-    sales/                          # Diagnóstico de closing, estrategia y embudos de clientes
+    branding/                       # Auditor WCAG/SVG/Anti-AI-Slop + Investigación Visual + Exportador Kit
+    sales/                          # Quote-to-Cash (Good-Better-Best + Cobranza), Closing SPIN y Embudos
     strategy/                       # Innovación en nichos ODI + Blue Ocean ERRC
     talent/                         # Búsqueda en bolsas/LinkedIn + ranking estructurado (recruiting.ts)
     market/                         # Noticias económicas, impuestos (TRIBU-CR/SAT/etc.) y leyes por país
     utils/                          # Helpers compartidos (SSRF guard, safeFetchPublicUrl anti-redirect)
-  tests/                            # 18 suites TDD (78 pruebas automatizadas + E2E stdio)
+  tests/                            # 19 suites TDD (80 pruebas automatizadas + E2E stdio)
 ```
 
 </details>
@@ -302,10 +310,10 @@ closeloop/
 
 ```bash
 npm run typecheck           # Verifica tipos estrictos TypeScript
-npm test                    # Compila y ejecuta las 78 pruebas automatizadas (incluyendo E2E stdio)
-npm run guia                # Página local para quien no programa: números, ensayo y conversaciones reales
-npm run doctor -- --live    # Prueba en vivo SQLite, tools MCP, Openverse, Wikimedia, Datamuse, Remotive y RSS
-npm run guia                # Abre http://127.0.0.1:4317 y pregunta, en español llano, si el negocio se sostiene
+npm test                    # Compila y ejecuta las 80 pruebas automatizadas (incluyendo E2E stdio)
+npm run guia                # Abre http://127.0.0.1:4317 (números, ensayo y conversaciones reales)
+npm run doctor -- --live    # Prueba en vivo SQLite, 36 tools MCP, Openverse, Wikimedia, Datamuse, Remotive y RSS
 npm run kickoff             # Ejecuta entrevista inicial + descubrimiento web sobre el proyecto actual
+npm run watch -- --business-id biz_1  # Monitor operativo: SLA leads, cotizaciones frías, margen y SEO/país
 npm run mcp:start           # Inicia el servidor MCP local por stdio
 ```

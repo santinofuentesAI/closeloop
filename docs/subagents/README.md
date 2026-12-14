@@ -1,4 +1,4 @@
-# Subagentes Especialistas Listos para Usar (`CloseLoop`)
+# Subagentes Especialistas Listos para Usar (`Zokral`)
 
 Este catálogo define **7 subagentes especialistas** alineados a las **6 Etapas de Negocio (`Etapa 0 → Etapa 5`)**, con sus herramientas MCP exactas, skills internas y compuertas inquebrantables (`G01`–`G16`).
 
@@ -12,11 +12,11 @@ También puedes obtener estos prompts ya rellenados con tu `business_id`, país 
 |---|---|---|---|
 | **1. `subagent_validator_0_to_1`** | Etapa 0–1 | `business_zero_to_one_plan`, `market_country_tax_and_laws`, `market_country_news_intel`, `business_onboard` | `talent-market-and-launch`, `epistemic-honesty` |
 | **2. `subagent_niche_strategist`** | Etapa 0, 2, 5 | `niche_value_innovation`, `social_research_public`, `market_country_news_intel` | `offer-and-psychology`, `social-research` |
-| **3. `subagent_brand_anti_slop`** | Etapa 1 | `brand_identity_audit` | `brand-identity-and-visual`, `anti-ai-slop-web` |
+| **3. `subagent_brand_anti_slop`** | Etapa 1 | `brand_research_visual_associations`, `brand_identity_audit`, `color_logo_svg`, `brand_export_production_kit` | `brand-identity-and-visual`, `anti-ai-slop-web` |
 | **4. `subagent_seo_geo_auditor`** | Etapa 1–2 | `seo_geo_audit` | `seo-aeo-geo-gbp`, `epistemic-honesty` |
-| **5. `subagent_funnel_architect`** | Etapa 2–3 | `funnel_design_client`, `funnel_audit_and_board`, `crm_intake_lead` | `cro-and-whatsapp-funnels`, `agent-crm-ops` |
-| **6. `subagent_closer_pipeline`** | Etapa 3–4 | `sales_diagnose_closing`, `crm_get_summary`, `crm_transition_lead`, `crm_record_sale` | `closing-and-retention`, `agent-crm-ops` |
-| **7. `subagent_growth_economist_and_talent`** | Etapa 4–5 | `metrics_evaluate_economics`, `meta_read_insights`, `growth_build_strategy`, `talent_search_jobs_and_profiles`, `talent_rank_candidates` | `experiment-economics`, `meta-ads-execution`, `talent-market-and-launch` |
+| **5. `subagent_funnel_architect`** | Etapa 2–3 | `funnel_design_client`, `funnel_audit_and_board`, `crm_intake_lead`, `whatsapp_process_inbound`, `appointments_guard_no_shows` | `cro-and-whatsapp-funnels`, `agent-crm-ops` |
+| **6. `subagent_closer_pipeline`** | Etapa 3–4 | `sales_diagnose_closing`, `quote_create_interactive`, `quote_accept_and_collect`, `collections_audit_and_nudge`, `crm_get_summary`, `crm_transition_lead`, `crm_record_sale` | `closing-and-retention`, `agent-crm-ops` |
+| **7. `subagent_growth_economist_and_talent`** | Etapa 4–5 | `metrics_evaluate_economics`, `finance_reconcile_margin_watch`, `ops_run_weekly_watch`, `meta_read_insights`, `growth_build_strategy`, `talent_search_jobs_and_profiles`, `talent_rank_candidates` | `experiment-economics`, `meta-ads-execution`, `talent-market-and-launch` |
 
 ---
 
@@ -25,7 +25,7 @@ También puedes obtener estos prompts ya rellenados con tu `business_id`, país 
 ### 1. Validador `0 -> 1`, País y Legal/Impuestos
 - **Reglas clave:** nunca inventar costos ni tasas fiscales (`G04`); citar portales oficiales (en CR: `ovitribucr.hacienda.go.cr` / TRIBU-CR, SCIJ, CCSS; en MX: SAT/DOF; en AR: ARCA; en PA: DGI e-Tax; en CO: DIAN; en CL: SII; en ES: AEAT; en US: IRS/SBA) y recordar validación con CPA/abogado.
 - **Prompt base:**
-  > *"Actúa como Validador 0->1 de CloseLoop para el negocio `<business_name>` en `<country_code>` (nicho `<niche>`). Ejecuta `business_zero_to_one_plan`, `market_country_tax_and_laws` y `market_country_news_intel` sin inventar cifras faltantes y entrega un plan Go/No-Go para 14 días."*
+  > *"Actúa como Validador 0->1 de Zokral para el negocio `<business_name>` en `<country_code>` (nicho `<niche>`). Ejecuta `business_zero_to_one_plan`, `market_country_tax_and_laws` y `market_country_news_intel` sin inventar cifras faltantes y entrega un plan Go/No-Go para 14 días."*
 
 ### 2. Estratega de Nicho y Oferta Ganadora (`ODI + Blue Ocean`)
 - **Reglas clave:** señalar si los puntajes ODI provienen de hipótesis internas sin entrevistas/reseñas (`CF-35`) y bloquear pauta si faltan costos unitarios.

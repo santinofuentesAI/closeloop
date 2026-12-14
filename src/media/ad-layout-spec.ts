@@ -62,7 +62,7 @@ export function buildAdLayoutSpec(input: AdLayoutSpecInput): AdLayoutSpec {
       ? `Borrador para ${product}. El precio va en una capa aparte, no dentro de la foto. Esto no se publica desde aquí.`
       : `Borrador para ${product}. Como no hay precio, el anuncio no lo inventa. Esto no se publica desde aquí.`,
     production_path:
-      "Primero una foto del producto sin letras. Después el título, el logo y el precio se dibujan encima con código (el enfoque de Satori). CloseLoop no llama a un generador de imágenes.",
+      "Primero una foto del producto sin letras. Después el título, el logo y el precio se dibujan encima con código (el enfoque de Satori). Zokral no llama a un generador de imágenes.",
     scene_prompt: `Fotografía de estudio de ${product}, luz pareja, fondo simple, producto reconocible. Sin texto, sin logo, sin precio, sin marca de agua.`,
     overlay: {
       headline: `${product} para ${who}`,

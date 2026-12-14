@@ -3,7 +3,7 @@ import path from "node:path";
 import { CONTRACT_REGISTRY } from "./contracts/index.js";
 import { MarketingStore } from "./workflows/store.js";
 import {
-  CLOSELOOP_MCP_TOOL_COUNT,
+  ZOKRAL_MCP_TOOL_COUNT,
   createMcpHandler,
   startStdioMcpServer,
 } from "./connectors/mcp/local-server.js";
@@ -16,6 +16,7 @@ import {
 import { researchBrandVisualAssociations } from "./branding/visual-research.js";
 import { searchPublicJobBoards } from "./talent/recruiting.js";
 import { fetchCountryMarketNews } from "./market/country-intelligence.js";
+import { runZokralOpsWatch } from "./metrics/margin-and-ops-guard.js";
 
 function parseFlags(argv: string[]): {
   command: string;
@@ -76,7 +77,7 @@ async function runDoctor(flags: Record<string, string | boolean>): Promise<numbe
       },
       {
         check: "mcp_tools_and_annotations",
-        status: tools.length === CLOSELOOP_MCP_TOOL_COUNT && missingAnnotations.length === 0 ? "pass" : "fail",
+        status: tools.length === ZOKRAL_MCP_TOOL_COUNT && missingAnnotations.length === 0 ? "pass" : "fail",
         detail: `${tools.length} herramientas MCP registradas (${missingAnnotations.length} sin anotaciones)`,
       },
       {
@@ -135,7 +136,7 @@ async function runDoctor(flags: Record<string, string | boolean>): Promise<numbe
     }
 
     const report = {
-      closeloop_version: "0.1.0",
+      zokral_version: "0.2.0",
       mode: live ? "doctor_full_live" : "doctor_local",
       checks,
       external_tokens: {
@@ -159,7 +160,7 @@ async function runDoctor(flags: Record<string, string | boolean>): Promise<numbe
 }
 
 async function runKickoffCli(flags: Record<string, string | boolean>): Promise<number> {
-  const dbPath = strFlag(flags, "db") ?? process.env.SQLITE_DB_PATH ?? "./private/closeloop.sqlite";
+  const dbPath = strFlag(flags, "db") ?? process.env.SQLITE_DB_PATH ?? "./private/zokral.sqlite";
   const workspaceId = strFlag(flags, "workspace") ?? process.env.WORKSPACE_ID ?? "ws_default";
   const rawCountry = strFlag(flags, "country")?.toUpperCase() ?? null;
   const countryCode =
@@ -195,6 +196,29 @@ async function runKickoffCli(flags: Record<string, string | boolean>): Promise<n
   }
 }
 
+async function runWatchCli(flags: Record<string, string | boolean>): Promise<number> {
+  const dbPath = strFlag(flags, "db") ?? process.env.SQLITE_DB_PATH ?? "./private/zokral.sqlite";
+  const workspaceId = strFlag(flags, "workspace") ?? process.env.WORKSPACE_ID ?? "ws_default";
+  const businessId = strFlag(flags, "business-id");
+  if (!businessId) {
+    process.stderr.write("Uso: zokral watch --business-id <id> [--seo] [--news]\n");
+    return 1;
+  }
+  const store = new MarketingStore(dbPath);
+  try {
+    const res = await runZokralOpsWatch(store, {
+      workspaceId,
+      businessId,
+      checkWebsiteSeoGeo: Boolean(flags.seo),
+      checkCountryNews: Boolean(flags.news),
+    });
+    process.stdout.write(`${JSON.stringify(res, null, 2)}\n`);
+    return 0;
+  } finally {
+    store.close();
+  }
+}
+
 async function main(): Promise<void> {
   const { command, flags } = parseFlags(process.argv.slice(2));
   if (command === "mcp") {
@@ -210,6 +234,10 @@ async function main(): Promise<void> {
   }
   if (command === "kickoff") {
     process.exitCode = await runKickoffCli(flags);
+    return;
+  }
+  if (command === "watch") {
+    process.exitCode = await runWatchCli(flags);
     return;
   }
   if (command === "guia") {
@@ -229,21 +257,24 @@ async function main(): Promise<void> {
 
   process.stdout.write(
     [
-      "CloseLoop CLI — Copiloto de Negocio, Marketing, Branding, Legal y CRM",
+      "Zokral CLI — Sistema Operativo Agéntico para Negocios (Marketing, Cotizaciones, WhatsApp, Finanzas, Legal y CRM)",
       "",
       "Comandos:",
-      "  closeloop mcp [--db ./private/closeloop.sqlite] [--workspace ws_default]",
-      "      Inicia el servidor MCP local (23 herramientas) sobre stdio JSON-RPC.",
+      `  zokral mcp [--db ./private/zokral.sqlite] [--workspace ws_default]`,
+      `      Inicia el servidor MCP local (${ZOKRAL_MCP_TOOL_COUNT} herramientas) sobre stdio JSON-RPC.`,
       "",
-      "  closeloop kickoff [--project .] [--business-id biz_1] [--name \"...\"] [--url https://...] [--country CR] [--niche \"...\"]",
+      "  zokral kickoff [--project .] [--business-id biz_1] [--name \"...\"] [--url https://...] [--country CR] [--niche \"...\"]",
       "      Inspecciona el proyecto, busca e inspecciona al negocio en la web, revisa impuestos del país",
       "      y devuelve exactamente las preguntas pendientes de entrevista sin inventar datos (G02/G04).",
       "",
-      "  closeloop guia [--port 4317]",
+      "  zokral watch --business-id biz_1 [--seo] [--news]",
+      "      Revisa SLA de leads, cotizaciones sin cobrar, salud de margen y alertas SEO/país.",
+      "",
+      "  zokral guia [--port 4317]",
       "      Abre una página en esta computadora, en español llano, para saber si el negocio se sostiene.",
       "",
-      "  closeloop doctor [--live]",
-      "      Verifica contratos O01..O32, SQLite, las herramientas MCP y (con --live) conectividad web real.",
+      "  zokral doctor [--live]",
+      "      Verifica contratos O01..O32, SQLite, herramientas MCP y (con --live) conectividad web real.",
       "",
     ].join("\n")
   );

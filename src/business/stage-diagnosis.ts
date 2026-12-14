@@ -30,7 +30,7 @@ export interface SubagentBlueprint {
   ready_prompt_template: string;
 }
 
-export const CLOSELOOP_SUBAGENT_BLUEPRINTS: SubagentBlueprint[] = [
+export const ZOKRAL_SUBAGENT_BLUEPRINTS: SubagentBlueprint[] = [
   {
     subagent_id: "subagent_validator_0_to_1",
     role: "Validador 0->1, País y Legal/Impuestos",
@@ -51,7 +51,7 @@ export const CLOSELOOP_SUBAGENT_BLUEPRINTS: SubagentBlueprint[] = [
       "Recordar que market_country_tax_and_laws orienta hacia portales oficiales y requiere validación CPA/abogado.",
     ],
     ready_prompt_template:
-      "Actúa como Validador 0->1 de CloseLoop para el negocio '{{business_name}}' en '{{country_code}}' (nicho: '{{niche}}'). Ejecuta product_reality_panel y product_record_real_conversation. El ensayo de personas es hipótesis. La decisión solo cambia con números declarados o con 5 conversaciones sobre lo que la gente ya hizo. No inventes cifras.",
+      "Actúa como Validador 0->1 de Zokral para el negocio '{{business_name}}' en '{{country_code}}' (nicho: '{{niche}}'). Ejecuta product_reality_panel y product_record_real_conversation. El ensayo de personas es hipótesis. La decisión solo cambia con números declarados o con 5 conversaciones sobre lo que la gente ya hizo. No inventes cifras.",
   },
   {
     subagent_id: "subagent_niche_strategist",
@@ -78,7 +78,12 @@ export const CLOSELOOP_SUBAGENT_BLUEPRINTS: SubagentBlueprint[] = [
     target_stages: ["stage_1_legal_brand_and_web"],
     mission:
       "Asegurar identidad visual diferenciada (60-30-10, SVG limpio, monocromo 32px), contraste WCAG 2.1 AA y auditar páginas web/landings para eliminar estética genérica AI slop.",
-    allowed_mcp_tools: ["brand_identity_audit"],
+    allowed_mcp_tools: [
+      "brand_research_visual_associations",
+      "brand_identity_audit",
+      "color_logo_svg",
+      "brand_export_production_kit",
+    ],
     required_skills: ["skills/brand-identity-and-visual/SKILL.md", "skills/anti-ai-slop-web/SKILL.md"],
     guardrails: [
       "Nunca aprobar paletas pastel sin contraste >= 4.5:1 ni HTML con señales heavy_ai_slop.",
@@ -112,6 +117,8 @@ export const CLOSELOOP_SUBAGENT_BLUEPRINTS: SubagentBlueprint[] = [
       "funnel_design_client",
       "funnel_audit_and_board",
       "crm_intake_lead",
+      "whatsapp_process_inbound",
+      "appointments_guard_no_shows",
     ],
     required_skills: ["skills/cro-and-whatsapp-funnels/SKILL.md", "skills/agent-crm-ops/SKILL.md"],
     guardrails: [
@@ -129,6 +136,9 @@ export const CLOSELOOP_SUBAGENT_BLUEPRINTS: SubagentBlueprint[] = [
       "Reducir Speed-to-Lead a <= 5 min, rescatar cotizaciones estancadas sin presión manipuladora y exigir comprobante verificable para cada venta registrada.",
     allowed_mcp_tools: [
       "sales_diagnose_closing",
+      "quote_create_interactive",
+      "quote_accept_and_collect",
+      "collections_audit_and_nudge",
       "crm_get_summary",
       "crm_transition_lead",
       "crm_record_sale",
@@ -149,6 +159,8 @@ export const CLOSELOOP_SUBAGENT_BLUEPRINTS: SubagentBlueprint[] = [
       "Evaluar CPQL, CAC y contribución neta en cohortes maduras antes de escalar anuncios, y reclutar personal clave mediante APIs/LinkedIn + rúbrica 0-100 y prueba práctica.",
     allowed_mcp_tools: [
       "metrics_evaluate_economics",
+      "finance_reconcile_margin_watch",
+      "ops_run_weekly_watch",
       "meta_read_insights",
       "growth_build_strategy",
       "talent_search_jobs_and_profiles",
@@ -167,6 +179,8 @@ export const CLOSELOOP_SUBAGENT_BLUEPRINTS: SubagentBlueprint[] = [
       "Actúa como Economista de Escala y Talento para business_id='{{business_id}}'. Revisa metrics_evaluate_economics y growth_build_strategy; si el margen sostiene expansión y falta capacidad semanal, busca y rankea candidatos con talent_search_jobs_and_profiles y talent_rank_candidates.",
   },
 ];
+
+export const CLOSELOOP_SUBAGENT_BLUEPRINTS = ZOKRAL_SUBAGENT_BLUEPRINTS;
 
 export interface DiagnoseBusinessStageInput {
   workspaceId: string;
@@ -541,14 +555,14 @@ export function diagnoseBusinessStageAndRouting(
     niche,
   };
 
-  const prioritySubagents = CLOSELOOP_SUBAGENT_BLUEPRINTS.filter((bp) =>
+  const prioritySubagents = ZOKRAL_SUBAGENT_BLUEPRINTS.filter((bp) =>
     currentStageMeta.recommended_subagent_ids.includes(bp.subagent_id),
   ).sort(
     (a, b) =>
       currentStageMeta.recommended_subagent_ids.indexOf(a.subagent_id) -
       currentStageMeta.recommended_subagent_ids.indexOf(b.subagent_id),
   );
-  const otherSubagents = CLOSELOOP_SUBAGENT_BLUEPRINTS.filter(
+  const otherSubagents = ZOKRAL_SUBAGENT_BLUEPRINTS.filter(
     (bp) => !currentStageMeta.recommended_subagent_ids.includes(bp.subagent_id),
   );
 

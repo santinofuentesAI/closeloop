@@ -247,7 +247,7 @@ async function queryDuckDuckGoInstant(
     const res = await safeFetchPublicUrl(
       url,
       {
-        headers: { "User-Agent": "CloseLoopKickoff/1.0" },
+        headers: { "User-Agent": "ZokralKickoff/0.2" },
         signal: AbortSignal.timeout(7000),
       },
       fetchFn
@@ -309,7 +309,7 @@ async function queryDuckDuckGoInstant(
  * Interactive Drop-In Kickoff Engine:
  * Inspects optional project folder + stored CRM/Business context + live web presence,
  * identifies exactly who the business is without inventing missing data (G02/G04),
- * generates prioritized interview questions, audits readiness across all CloseLoop modules,
+ * generates prioritized interview questions, audits readiness across all Zokral modules,
  * and routes the business to Stage 0..5 with specialist subagents.
  */
 export async function runBusinessKickoffInterview(
