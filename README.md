@@ -29,9 +29,22 @@ Si alguna vez pensaste *"quiero abrir mi negocio o hacer que el que ya tengo gen
 
 1. **Te ayuda a saber si tu negocio da ganancia antes de gastar:** pones tu precio, cuánto te cuesta producir o dar el servicio y tus gastos fijos del mes, y **Zokral** te dice exactamente **cuántas ventas necesitas al mes para no perder dinero**. Si falta un dato, te lo dice claro en vez de inventar números.
 2. **Busca qué impuestos, facturas y leyes aplican en tu país:** te dirige a los portales oficiales reales según tu país y tu tipo de negocio —por ejemplo **TRIBU-CR / Hacienda** en Costa Rica (`ovitribucr.hacienda.go.cr`), **SAT** en México, **ARCA** en Argentina, **DGI** en Panamá, **DIAN** en Colombia, **SII** en Chile, **AEAT** en España o **IRS** en EE. UU.— y te dice qué permisos sanitarios o comerciales revisar según tu rubro *(siempre recordando confirmarlo con un contador o abogado)*.
-3. **Crea marca real y cuida que tu web no parezca plantilla barata de IA:** busca imágenes y símbolos de memoria colectiva, genera kit listo (`logo.svg`, `logo-mono.svg`, `tokens.css` WCAG AA), valida micro-escala (`32–40px`) y detecta clichés genéricos (*Anti-AI-Slop*).
+3. **Crea marca real, anuncios nivel agencia y videos `9:16` a `60fps` Anti-AI-Slop:** busca imágenes y símbolos de memoria colectiva, genera kit listo (`logo.svg`, `logo-mono.svg`, `tokens.css` WCAG AA), **diseña anuncios en 10 arquetipos ejecutables** (6 PYME de respuesta directa + 4 Tier-1 de agencia global estilo *Coca-Cola / Pepsi / Cannes Lions*), **recorta y funde personas/animales/productos sin halo** (*Trimap Alpha Matting + Color Decontamination + Cast Shadow*), y **produce videos verticales tipo *Collage Editorial / Smooth* a `60fps`** con cualquier paleta, voz neuronal sincronizada y mezcla de audio con *ducking*.
 4. **Te ayuda a aparecer donde hoy busca la gente:** comprueba que **Google, Google Maps y ChatGPT** puedan leer tu página web sin bloqueos ocultos y diseña piezas de redes/anuncios enfocadas en clientes reales en lugar de solo buscar *likes*.
 5. **Convierte WhatsApp, cotizaciones y cobros en flujo de caja real:** atiende WhatsApp (`CTWA`) tokenizando datos privados, arma cotizaciones **Good-Better-Best** con pagos locales (**SINPE Móvil, SPEI/MSI, Yappy, PSE, Webpay, Bizum, ACH**), protege citas contra inasistencias (*no-shows*), **solo cuenta ventas respaldadas por comprobante real (`O26_Sale`)**, concilia margen + reserva fiscal + *runway* y te ayuda a contratar buen equipo.
+
+---
+
+## 🎨 Estudio Creativo Integrado (Anuncios Tier-1, Recortes Reales y Video Motion `60fps`)
+
+Además de marketing, CRM y finanzas, **Zokral** ahora incluye un pipeline visual y audiovisual completo para dejar de depender de plantillas genéricas de IA:
+
+| Capacidad | Qué produce realmente | Skill / Motor en el repo |
+|---|---|---|
+| **Anuncios Anti-AI-Slop (`10` arquetipos)** | Piezas editables multi-capa (`SVG → PNG`, `1:1` / `4:5` / `9:16` / `16:9`) con contraste WCAG AA y prompt fotográfico limpio de 7 componentes: `dark_gourmet`, `organic_split_arrow`, `ranking_best_sellers`, `organic_promo_frame`, `retail_high_contrast`, `editorial_prestige` (**Depth Overlap real**) + 4 Tier-1 globales (`iconic_minimal_metaphor`, `cgi_splash_hero`, `split_portrait_brand_block`, `depth_watermark_hero`). | `ad_design_studio_render` + [pro-ad-design-anti-slop](./skills/pro-ad-design-anti-slop/SKILL.md) |
+| **Biblioteca Óptica Forense (`110+` refs)** | Reglas geométricas, jerarquía tipográfica, física de color/iluminación y economía visual extraídas de campañas reales PYME y referentes globales (*Coca-Cola*, *Pepsi*, *Cannes Lions*). | [ad-visual-context-library](./skills/ad-visual-context-library/SKILL.md) |
+| **Recortes y Fusión Sin Halo** | Pipeline profesional de *Trimap* + *Alpha Matting* vectorial, *Color Decontamination* (*defringing*), *Edge Ambient Occlusion*, *Light Wrap* y sombra proyectada real sobre tipografía (*Cast Shadow*). | [pro-cutout-and-compositing](./skills/pro-cutout-and-compositing/SKILL.md) |
+| **Videos Motion Graphics `9:16 @ 60fps`** | Estilo *Collage Editorial / Smooth* **100% adaptable a cualquier color, marca o nicho** (6 presets WCAG AA): regla `1 idea = 1 pantalla`, `Instrument Serif Italic` / `Anton` + `Inter`, *parallax* entre capas, curva `frena(x, 9.5)`, *focus pull* (`22px → 0`), voz sincronizada palabra a palabra, SFX alineados por pico y *ducking* maestro a `-1.5 dBFS`. | [collage-editorial-motion-video](./skills/collage-editorial-motion-video/SKILL.md) |
 
 ---
 
@@ -87,6 +100,8 @@ Dentro de Zokral ya vienen preparados **7 subagentes especialistas** (puedes ver
 
 - *"No sé en qué etapa está mi negocio. Quiero abrir una cafetería / clínica en Costa Rica (`CR`): revisa qué necesito en TRIBU-CR y Hacienda, cuánto debo vender al mes para empatar costos y dime qué especialista usar primero."*
 - *"Revisa este borrador HTML de mi página web: dime si tiene pinta de plantilla barata de IA, si los colores se leen bien y si Google y ChatGPT la pueden encontrar."*
+- *"Diseña un anuncio para Instagram `4:5` estilo Pepsi/Coca-Cola o Split 50/50 para mi producto con `ad_design_studio_render`, verificando contraste WCAG AA y cero texto derretido."*
+- *"Haz un video vertical de 10 segundos a `60fps` estilo Collage Editorial con los colores de mi marca, usando solo datos reales verificados, texto grande, voz en off y golpes de sonido."*
 - *"Analiza mis mensajes y cotizaciones guardadas: dime quién lleva más de 24 horas esperando respuesta, por qué se nos caen las ventas y qué mensaje enviar hoy sin presionar."*
 - *"Necesito contratar un vendedor para WhatsApp: ayúdame a buscar referencias del puesto y califica estos 5 perfiles con entrevista y prueba práctica."*
 
@@ -181,7 +196,7 @@ Después de correr `npm run build`, agrega esta configuración en tu cliente MCP
 | **P2 — Meta Lectura y Políticas** | Compuerta `O05`/`O06`, Meta Graph `v26.0` solo-lectura (`/insights`, `/me/adaccounts`) + guía MCP oficial | **Código base + pruebas mockeadas listos** *(pendiente token real)* | `src/policies/check.ts`, `src/connectors/meta/read.ts`, `docs/connections/` |
 | **P3 — Investigación Social** | Conectores Apify (`IG`, `TT`, `FB`, `Meta Ad Library`) + oEmbed (`YT`/`TT`) con sanitización `G12` | **Código base + pruebas mockeadas listos** *(pendiente `APIFY_TOKEN`)* | `src/connectors/apify/research.ts`, `src/connectors/social/public-oembed.ts` |
 | **P4 — Producción Audio/Video** | ElevenLabs TTS/SFX (bloqueando `eleven_text_to_sound_v2`) + HyperFrames `9:16` con zonas seguras, contraste WCAG, anti-watermark (Reels/Shorts), frame-0 motion (`WeakHookError`) y ventanas de hook (`1.0s`/`1.5s`/`2.0s`) | **Base implementada y probada** *(pendiente `ELEVENLABS_API_KEY` y render MP4 live)* | `src/connectors/elevenlabs/audio.ts`, `src/media/hyperframes-spec.ts` |
-| **P5 — CRM, Quote-to-Cash, WhatsApp, Finanzas, Legal y MCP Oficial** | CRM SQLite, HubSpot v3 opcional, **Quote-to-Cash (Good-Better-Best + pagos locales + cobranza)**, **WhatsApp CTWA + Twilio Voice/SMS/WA**, **Webhooks Stripe + Recuperación de Cobro + Parser OCR/Voz**, **Conciliación CSV Bancario + Compras 3-Way**, **Minería Reseñas/Churn + Onboarding SOP 30 Días**, **Exportador Kit de Marca**, **Estudio Multi-Capa de Anuncios Anti-AI-Slop (SVG→PNG 6 arquetipos)**, **Pipeline SVG + FFmpeg + HyperFrames**, SEO/GEO, Branding/Semiótica & Anti-AI-Slop Web, Closing SPIN, ODI/ERRC, Talento/LinkedIn, Portales Tributarios/Leyes (TRIBU-CR, SAT, ARCA, DGI, DIAN, SII, AEAT, IRS), Noticias RSS, CLI (`mcp`/`serve-http`/`kickoff`/`watch`/`doctor`/`guia`), Subagentes y servidor MCP (`47` tools stdio + **Gateway HTTP multi-tenant**) | **Implementado y verificado** *(88/88 tests en 21 suites + E2E stdio & HTTP)* | `src/cli.ts`, `src/crm/`, `src/metrics/`, `src/seo/`, `src/branding/`, `src/media/`, `src/sales/`, `src/strategy/`, `src/talent/`, `src/market/`, `src/connectors/`, `docs/subagents/` |
+| **P5 — CRM, Quote-to-Cash, WhatsApp, Finanzas, Legal y MCP Oficial** | CRM SQLite, HubSpot v3 opcional, **Quote-to-Cash (Good-Better-Best + pagos locales + cobranza)**, **WhatsApp CTWA + Twilio Voice/SMS/WA**, **Webhooks Stripe + Recuperación de Cobro + Parser OCR/Voz**, **Conciliación CSV Bancario + Compras 3-Way**, **Minería Reseñas/Churn + Onboarding SOP 30 Días**, **Exportador Kit de Marca**, **Estudio Multi-Capa de Anuncios Anti-AI-Slop (SVG→PNG 10 arquetipos)**, **Pipeline SVG + FFmpeg + HyperFrames**, SEO/GEO, Branding/Semiótica & Anti-AI-Slop Web, Closing SPIN, ODI/ERRC, Talento/LinkedIn, Portales Tributarios/Leyes (TRIBU-CR, SAT, ARCA, DGI, DIAN, SII, AEAT, IRS), Noticias RSS, CLI (`mcp`/`serve-http`/`kickoff`/`watch`/`doctor`/`guia`), Subagentes y servidor MCP (`47` tools stdio + **Gateway HTTP multi-tenant**) | **Implementado y verificado** *(88/88 tests en 21 suites + E2E stdio & HTTP)* | `src/cli.ts`, `src/crm/`, `src/metrics/`, `src/seo/`, `src/branding/`, `src/media/`, `src/sales/`, `src/strategy/`, `src/talent/`, `src/market/`, `src/connectors/`, `docs/subagents/` |
 | **P6 — Meta `PAUSED` Cascade Previews y CAPI** | Staging `Cascade Preview` validado contra `O03_Offer` y política `O04`–`O06`, creación `PAUSED`-only vía Meta Graph `v26.0`, CAPI `Purchase` deduplicado estrictamente desde `O26_Sale` no sintética | **Base implementada y probada** *(pendiente token Meta live en piloto)* | `src/connectors/meta/ads-execution-and-capi.ts`, [plan-maestro-v1.md](./docs/plans/plan-maestro-v1.md) |
 
 </details>
@@ -239,12 +254,12 @@ Todas las herramientas declaran `annotations` (`title`, `readOnlyHint`, `destruc
 | `media_build_executable_pipeline` | Genera overlays SVG (`1080x1080` y `1080x1920` zona segura 9:16), valida `WeakHookError` + WCAG AA y devuelve comando `ffmpeg` exacto. | Solo lectura · Media |
 | `reviews_mine_andromeda_and_churn` | Analiza reseñas reales sanitizadas (`G12`), mide riesgo de churn/ODI y genera ángulos distintos para Meta Andromeda + H1 de landing. | Escritura idempotente · `KT05` |
 | `team_build_employee_onboarding_sop` | Construye onboarding de 30 días, prueba de trabajo Semana 1 y KPIs alineados con SLA y regla `AT18`. | Solo lectura · Local |
-| `ad_design_studio_render` | Motor multi-capa Anti-AI-Slop (`CreatiPoster` + `OpenDesign` + `SVG→PNG`) con 6 arquetipos de anuncios, auto-ajuste tipográfico, contraste WCAG AA y prompt fotográfico limpio de 7 componentes. | Escritura acotada · Media |
+| `ad_design_studio_render` | Motor multi-capa Anti-AI-Slop (`CreatiPoster` + `OpenDesign` + `SVG→PNG`) con **10 arquetipos profesionales** (6 PYME + 4 Tier-1 globales: `iconic_minimal_metaphor`, `cgi_splash_hero`, `split_portrait_brand_block`, `depth_watermark_hero` + Depth Overlap en `editorial_prestige`), contraste WCAG AA y prompt fotográfico limpio de 7 componentes. | Escritura acotada · Media |
 
 </details>
 
 <details>
-<summary><strong>3. Las 15 Skills Internas y 7 Playbooks de Subagentes</strong></summary>
+<summary><strong>3. Las 17 Skills Internas y 7 Playbooks de Subagentes</strong></summary>
 
 - **Playbooks de Subagentes:** [docs/subagents/README.md](./docs/subagents/README.md)
 
@@ -261,8 +276,10 @@ Todas las herramientas declaran `annotations` (`title`, `readOnlyHint`, `destruc
 | [seo-aeo-geo-gbp](./skills/seo-aeo-geo-gbp/SKILL.md) | SEO técnico, AEO, GEO (`OAI-SearchBot`/Bing/IndexNow, KDD 2024), GBP y *Social Search*. |
 | [brand-identity-and-visual](./skills/brand-identity-and-visual/SKILL.md) | Logos (Rand/Haviv, monocromo, 16–40px, SVG), WCAG 2.1, DBAs y 8 nichos. |
 | [anti-ai-slop-web](./skills/anti-ai-slop-web/SKILL.md) | Diseño web/landings **anti-AI-slop** (ban list visual/copy, 2-pass art direction y gate `brand_identity_audit`). |
-| [ad-visual-context-library](./skills/ad-visual-context-library/SKILL.md) | Biblioteca forense de 62 anuncios de referencia (física de color, iluminación, badges, flechas *hand-drawn* y ratios tipográficos). |
-| [pro-ad-design-anti-slop](./skills/pro-ad-design-anti-slop/SKILL.md) | Estudio profesional Anti-AI-Slop con **9 estilos distintos**, arquitectura multi-capa (CreatiPoster/OpenDesign/Takumi) y loop visual obligatorio. |
+| [ad-visual-context-library](./skills/ad-visual-context-library/SKILL.md) | Biblioteca forense de **110+ anuncios de referencia** (PYME + campañas globales Coca-Cola/Pepsi/Cannes Lions: física de color, iluminación, metáfora visual y ratios tipográficos). |
+| [pro-ad-design-anti-slop](./skills/pro-ad-design-anti-slop/SKILL.md) | Estudio profesional Anti-AI-Slop con **14 estilos distintos** (9 PYME + 5 Agencia Global Tier-1), 6 reglas anti-cortes y loop visual obligatorio. |
+| [pro-cutout-and-compositing](./skills/pro-cutout-and-compositing/SKILL.md) | Recorte profesional (*Trimap + Alpha Matting*), *Color Decontamination*, *Light Wrap* y sombra proyectada sobre tipografía (*Cast Shadow*). |
+| [collage-editorial-motion-video](./skills/collage-editorial-motion-video/SKILL.md) | Reels/Shorts/TikToks `9:16 @ 60fps` estilo *Collage Editorial / Smooth*, **100% adaptable a cualquier marca/color**, *parallax* real y mezcla de audio con *ducking*. |
 | [closing-and-retention](./skills/closing-and-retention/SKILL.md) | Closing SPIN, Speed-to-Lead, cadencias 6–8 toques, *Good-Better-Best*, reseñas GBP y SPF/DKIM/DMARC. |
 | [talent-market-and-launch](./skills/talent-market-and-launch/SKILL.md) | Talento (`Schmidt & Hunter` / LinkedIn + APIs), impuestos/leyes (TRIBU-CR/SAT/ARCA/etc.), noticias país y lanzamiento `0->1`. |
 
