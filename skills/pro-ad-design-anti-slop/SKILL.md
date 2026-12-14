@@ -58,10 +58,19 @@ Rechaza y rehace inmediatamente cualquier pieza que tenga:
 ## 4. Loop Obligatorio de Crítica Visual y Mejora Iterativa (Antes de Entregar)
 
 Nunca entregues el primer render sin verlo con tus propios ojos:
-1. **Pass 1 (Estructura + Composición):** Genera la foto limpia (Capa 1), renderiza la composición completa SVG → PNG (Capa 2) y **abre el PNG resultante con `read_file`**.
-2. **Crítica Visual Forense (Compara lado a lado contra la referencia):**
-   - ¿El contraste del titular y precio se lee en miniatura (como en un teléfono a 300px)?
-   - ¿La foto del producto se integra con el fondo sin costuras feas ni recortes duros?
-   - ¿La jerarquía `H1 > Precio > Producto > CTA` respeta el triángulo visual?
-   - ¿Hay texto cortado, descentrado, encimado o demasiado pequeño?
-3. **Pass 2 / Pass 3 (Pulido de Agencia):** Ajusta coordenadas exactas, *leading*, sombras, superposición del badge de precio, saturación/viñeta y márgenes; vuelve a renderizar y **vuelve a inspeccionar el PNG con `read_file`** hasta aprobar todos los criterios.
+1. **Pass 1 (Estructura + Composición):** Genera o busca fotografía real DSLR (Capa 1), renderiza la composición completa (Capa 2) y **abre el PNG resultante con `read_file`**.
+2. **Antítesis Visual Forense (Compara lado a lado contra anuncios reales de agencia):**
+   - **Realismo físico de sombras:** ¿el objeto recortado tiene *Contact Shadow* oscura y pegada al punto de apoyo + *Ambient Occlusion* difusa amplia (nunca una elipse gris flotando sola)?
+   - **¿Debió recortarse o ir full-bleed?** Si la fotografía tiene ambiente humano vivo (barista sirviendo, retrato editorial, burger en mesa oscura, concierto), úsala **full-bleed** con *Split Asimétrico 45/55*, *Borde de Papel Rasgado (`torn paper`)* o *Tarjeta Anclada + Badge Solapado* en lugar de un recorte artificial.
+   - **Unificación óptica:** ¿se aplicó grano analógico monocromático (`4.5–6.0σ`) y armonía de temperatura para que tipografía y fotografía pertenezcan a la misma superficie física?
+   - **Tipografía y aire:** ¿el *leading* display es apretado (`0.88–0.96`), el *tracking* en etiquetas all-caps está abierto (`+0.12em`), y ningún borde o rostro corta letras importantes?
+3. **Pass 2 / Pass 3 (Pulido de Agencia):** Corrige sombras, recortes, bordes rasgados, espaciados y jerarquía; vuelve a inspeccionar el PNG con `read_file` hasta aprobar 100% sin rastro digital ni "AI feel".
+
+---
+
+## 5. Cuatro Técnicas Avanzadas de Dirección de Arte Real (Nivel Agencia 2026)
+
+1. **Split Editorial 45/55 Vivo (`Coffee Menu Split`):** 45% papel limpio con tipografía *left-aligned* + lista de 3 ítems reales, 55% fotografía DSLR *full-bleed* con acción humana real (ej. barista vertiendo café).
+2. **Editorial Moda/Belleza Full-Bleed + Tarjeta Anclada (`New Shade 30% OFF`):** Fotografía real macro/retrato ocupando 100% del lienzo + tarjeta opaca/translúcida anclada a esquina inferior + círculo de oferta mordiendo el borde de la tarjeta (cero recortes falsos).
+3. **Sandwich de Papel Rasgado (`Vení a Probarnos`):** Banda superior e inferior en color vibrante con **silueta real de papel rasgado irregular** (con fibra blanca expuesta en el borde del desgarro) enmarcando fotografía oscura gastronómica real en el centro.
+4. **Collage Editorial B&N + Acento Ácido (`Estreno / Cultura Pop`):** Fotografía real en blanco y negro con alto contraste micro-tonal + **1 solo color ácido (`#D4FF00` lima eléctrico)** en anotaciones *hand-drawn* (círculo resaltador + flecha) + trozo de papel rasgado blanco sosteniendo el titular display masivo.
