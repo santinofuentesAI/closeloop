@@ -8,8 +8,8 @@
 
 [![Node.js 22+](https://img.shields.io/badge/Node.js-22%2B-059669?style=for-the-badge&logo=nodedotjs&logoColor=white)](https://nodejs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-Strict-10B981?style=for-the-badge&logo=typescript&logoColor=white)](./tsconfig.json)
-[![Tests](https://img.shields.io/badge/Tests-86%2F86%20Passing-10B981?style=for-the-badge)](#)
-[![Herramientas IA](https://img.shields.io/badge/Herramientas%20IA-46%20Listas-F59E0B?style=for-the-badge&logoColor=black)](#-conectar-zokral-a-tu-asistente-de-ia-claude--cursor--antigravity)
+[![Tests](https://img.shields.io/badge/Tests-88%2F88%20Passing-10B981?style=for-the-badge)](#)
+[![Herramientas IA](https://img.shields.io/badge/Herramientas%20IA-47%20Listas-F59E0B?style=for-the-badge&logoColor=black)](#-conectar-zokral-a-tu-asistente-de-ia-claude--cursor--antigravity)
 [![Subagentes](https://img.shields.io/badge/Especialistas-7%20Listos-065F46?style=for-the-badge)](#-tus-7-especialistas-listos-para-ayudarte)
 [![Regla G01-G16](https://img.shields.io/badge/Regla-Cero%20Humo-022C22?style=for-the-badge)](./AGENTS.md)
 
@@ -112,13 +112,13 @@ npm run build
 npm test
 ```
 
-Si al final ves **`pass 86`** y **`fail 0`**, **¡listo! Zokral ya funciona en tu computadora.**
+Si al final ves **`pass 88`** y **`fail 0`**, **¡listo! Zokral ya funciona en tu computadora.**
 
 ### Paso 3B — Probarlo en vivo dentro de cualquier proyecto (`kickoff` + `watch` + `doctor`)
 Si quieres meter Zokral en una carpeta de negocio o web y que **te empiece a entrevistar, busque tu marca en la web y monitoree márgenes y SLA automáticamente**:
 
 ```bash
-# 1) Verifica en vivo todo el sistema (contratos, 46 tools MCP, Openverse, Wikimedia, Datamuse, Remotive y RSS):
+# 1) Verifica en vivo todo el sistema (contratos, 47 tools MCP, Openverse, Wikimedia, Datamuse, Remotive y RSS):
 npm run doctor -- --live
 
 # 2) Arranca la entrevista inicial + búsqueda web sobre tu proyecto:
@@ -181,13 +181,13 @@ Después de correr `npm run build`, agrega esta configuración en tu cliente MCP
 | **P2 — Meta Lectura y Políticas** | Compuerta `O05`/`O06`, Meta Graph `v26.0` solo-lectura (`/insights`, `/me/adaccounts`) + guía MCP oficial | **Código base + pruebas mockeadas listos** *(pendiente token real)* | `src/policies/check.ts`, `src/connectors/meta/read.ts`, `docs/connections/` |
 | **P3 — Investigación Social** | Conectores Apify (`IG`, `TT`, `FB`, `Meta Ad Library`) + oEmbed (`YT`/`TT`) con sanitización `G12` | **Código base + pruebas mockeadas listos** *(pendiente `APIFY_TOKEN`)* | `src/connectors/apify/research.ts`, `src/connectors/social/public-oembed.ts` |
 | **P4 — Producción Audio/Video** | ElevenLabs TTS/SFX (bloqueando `eleven_text_to_sound_v2`) + HyperFrames `9:16` con zonas seguras, contraste WCAG, anti-watermark (Reels/Shorts), frame-0 motion (`WeakHookError`) y ventanas de hook (`1.0s`/`1.5s`/`2.0s`) | **Base implementada y probada** *(pendiente `ELEVENLABS_API_KEY` y render MP4 live)* | `src/connectors/elevenlabs/audio.ts`, `src/media/hyperframes-spec.ts` |
-| **P5 — CRM, Quote-to-Cash, WhatsApp, Finanzas, Legal y MCP Oficial** | CRM SQLite, HubSpot v3 opcional, **Quote-to-Cash (Good-Better-Best + pagos locales + cobranza)**, **WhatsApp CTWA + Twilio Voice/SMS/WA**, **Webhooks Stripe + Recuperación de Cobro + Parser OCR/Voz**, **Conciliación CSV Bancario + Compras 3-Way**, **Minería Reseñas/Churn + Onboarding SOP 30 Días**, **Exportador Kit de Marca**, **Pipeline SVG + FFmpeg + HyperFrames**, SEO/GEO, Branding/Semiótica & Anti-AI-Slop Web, Closing SPIN, ODI/ERRC, Talento/LinkedIn, Portales Tributarios/Leyes (TRIBU-CR, SAT, ARCA, DGI, DIAN, SII, AEAT, IRS), Noticias RSS, CLI (`mcp`/`serve-http`/`kickoff`/`watch`/`doctor`/`guia`), Subagentes y servidor MCP (`46` tools stdio + **Gateway HTTP multi-tenant**) | **Implementado y verificado** *(86/86 tests en 20 suites + E2E stdio & HTTP)* | `src/cli.ts`, `src/crm/`, `src/metrics/`, `src/seo/`, `src/branding/`, `src/media/`, `src/sales/`, `src/strategy/`, `src/talent/`, `src/market/`, `src/connectors/`, `docs/subagents/` |
+| **P5 — CRM, Quote-to-Cash, WhatsApp, Finanzas, Legal y MCP Oficial** | CRM SQLite, HubSpot v3 opcional, **Quote-to-Cash (Good-Better-Best + pagos locales + cobranza)**, **WhatsApp CTWA + Twilio Voice/SMS/WA**, **Webhooks Stripe + Recuperación de Cobro + Parser OCR/Voz**, **Conciliación CSV Bancario + Compras 3-Way**, **Minería Reseñas/Churn + Onboarding SOP 30 Días**, **Exportador Kit de Marca**, **Estudio Multi-Capa de Anuncios Anti-AI-Slop (SVG→PNG 6 arquetipos)**, **Pipeline SVG + FFmpeg + HyperFrames**, SEO/GEO, Branding/Semiótica & Anti-AI-Slop Web, Closing SPIN, ODI/ERRC, Talento/LinkedIn, Portales Tributarios/Leyes (TRIBU-CR, SAT, ARCA, DGI, DIAN, SII, AEAT, IRS), Noticias RSS, CLI (`mcp`/`serve-http`/`kickoff`/`watch`/`doctor`/`guia`), Subagentes y servidor MCP (`47` tools stdio + **Gateway HTTP multi-tenant**) | **Implementado y verificado** *(88/88 tests en 21 suites + E2E stdio & HTTP)* | `src/cli.ts`, `src/crm/`, `src/metrics/`, `src/seo/`, `src/branding/`, `src/media/`, `src/sales/`, `src/strategy/`, `src/talent/`, `src/market/`, `src/connectors/`, `docs/subagents/` |
 | **P6 — Meta `PAUSED` Cascade Previews y CAPI** | Staging `Cascade Preview` validado contra `O03_Offer` y política `O04`–`O06`, creación `PAUSED`-only vía Meta Graph `v26.0`, CAPI `Purchase` deduplicado estrictamente desde `O26_Sale` no sintética | **Base implementada y probada** *(pendiente token Meta live en piloto)* | `src/connectors/meta/ads-execution-and-capi.ts`, [plan-maestro-v1.md](./docs/plans/plan-maestro-v1.md) |
 
 </details>
 
 <details>
-<summary><strong>2. Las 46 Herramientas MCP de <code>zokral-mcp</code> (con <code>ToolAnnotations</code> oficiales)</strong></summary>
+<summary><strong>2. Las 47 Herramientas MCP de <code>zokral-mcp</code> (con <code>ToolAnnotations</code> oficiales)</strong></summary>
 
 Todas las herramientas declaran `annotations` (`title`, `readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`) conforme a la especificación oficial MCP.
 
@@ -239,11 +239,12 @@ Todas las herramientas declaran `annotations` (`title`, `readOnlyHint`, `destruc
 | `media_build_executable_pipeline` | Genera overlays SVG (`1080x1080` y `1080x1920` zona segura 9:16), valida `WeakHookError` + WCAG AA y devuelve comando `ffmpeg` exacto. | Solo lectura · Media |
 | `reviews_mine_andromeda_and_churn` | Analiza reseñas reales sanitizadas (`G12`), mide riesgo de churn/ODI y genera ángulos distintos para Meta Andromeda + H1 de landing. | Escritura idempotente · `KT05` |
 | `team_build_employee_onboarding_sop` | Construye onboarding de 30 días, prueba de trabajo Semana 1 y KPIs alineados con SLA y regla `AT18`. | Solo lectura · Local |
+| `ad_design_studio_render` | Motor multi-capa Anti-AI-Slop (`CreatiPoster` + `OpenDesign` + `SVG→PNG`) con 6 arquetipos de anuncios, auto-ajuste tipográfico, contraste WCAG AA y prompt fotográfico limpio de 7 componentes. | Escritura acotada · Media |
 
 </details>
 
 <details>
-<summary><strong>3. Las 13 Skills Internas y 7 Playbooks de Subagentes</strong></summary>
+<summary><strong>3. Las 15 Skills Internas y 7 Playbooks de Subagentes</strong></summary>
 
 - **Playbooks de Subagentes:** [docs/subagents/README.md](./docs/subagents/README.md)
 
@@ -260,6 +261,8 @@ Todas las herramientas declaran `annotations` (`title`, `readOnlyHint`, `destruc
 | [seo-aeo-geo-gbp](./skills/seo-aeo-geo-gbp/SKILL.md) | SEO técnico, AEO, GEO (`OAI-SearchBot`/Bing/IndexNow, KDD 2024), GBP y *Social Search*. |
 | [brand-identity-and-visual](./skills/brand-identity-and-visual/SKILL.md) | Logos (Rand/Haviv, monocromo, 16–40px, SVG), WCAG 2.1, DBAs y 8 nichos. |
 | [anti-ai-slop-web](./skills/anti-ai-slop-web/SKILL.md) | Diseño web/landings **anti-AI-slop** (ban list visual/copy, 2-pass art direction y gate `brand_identity_audit`). |
+| [ad-visual-context-library](./skills/ad-visual-context-library/SKILL.md) | Biblioteca forense de 62 anuncios de referencia (física de color, iluminación, badges, flechas *hand-drawn* y ratios tipográficos). |
+| [pro-ad-design-anti-slop](./skills/pro-ad-design-anti-slop/SKILL.md) | Estudio profesional Anti-AI-Slop con **9 estilos distintos**, arquitectura multi-capa (CreatiPoster/OpenDesign/Takumi) y loop visual obligatorio. |
 | [closing-and-retention](./skills/closing-and-retention/SKILL.md) | Closing SPIN, Speed-to-Lead, cadencias 6–8 toques, *Good-Better-Best*, reseñas GBP y SPF/DKIM/DMARC. |
 | [talent-market-and-launch](./skills/talent-market-and-launch/SKILL.md) | Talento (`Schmidt & Hunter` / LinkedIn + APIs), impuestos/leyes (TRIBU-CR/SAT/ARCA/etc.), noticias país y lanzamiento `0->1`. |
 
@@ -299,8 +302,8 @@ zokral/
     workflows/                      # Store SQLite recuperable + aislamiento (store.ts) y ledger
     policies/                       # Compuerta O05/O06/presupuesto (check.ts, tool-gate.ts)
     crm/                            # CRM nativo, WhatsApp CTWA intake & No-Show Guard
-    connectors/                     # Apify, Meta Read/PAUSED/CAPI, oEmbed, HubSpot, ElevenLabs, Twilio, Stripe, MCP stdio + HTTP multi-tenant (46 tools)
-    media/                          # Constructor HyperFrames 9:16 + Ad Layout Spec + Pipeline SVG/FFmpeg
+    connectors/                     # Apify, Meta Read/PAUSED/CAPI, oEmbed, HubSpot, ElevenLabs, Twilio, Stripe, MCP stdio + HTTP multi-tenant (47 tools)
+    media/                          # Constructor HyperFrames 9:16 + Ad Layout Spec + Estudio Multi-Capa Anti-AI-Slop (SVG→PNG)
     metrics/                        # Motor económico ET01..ET06 + Conciliación Margen/CSV Bancario/Compras 3-Way + Zokral Watch
     seo/                            # Auditor técnico SEO/AEO/GEO/GBP (audit.ts)
     branding/                       # Auditor WCAG/SVG/Anti-AI-Slop + Investigación Visual + Exportador Kit
@@ -309,7 +312,7 @@ zokral/
     talent/                         # Búsqueda en bolsas/LinkedIn + ranking estructurado (recruiting.ts)
     market/                         # Noticias económicas, impuestos (TRIBU-CR/SAT/etc.) y leyes por país
     utils/                          # Helpers compartidos (SSRF guard, safeFetchPublicUrl anti-redirect)
-  tests/                            # 20 suites TDD (86 pruebas automatizadas + E2E stdio/HTTP)
+  tests/                            # 21 suites TDD (88 pruebas automatizadas + E2E stdio/HTTP)
 ```
 
 </details>
@@ -320,9 +323,9 @@ zokral/
 
 ```bash
 npm run typecheck           # Verifica tipos estrictos TypeScript
-npm test                    # Compila y ejecuta las 86 pruebas automatizadas (E2E stdio + HTTP)
+npm test                    # Compila y ejecuta las 88 pruebas automatizadas (E2E stdio + HTTP)
 npm run guia                # Abre http://127.0.0.1:4317 (números, ensayo y conversaciones reales)
-npm run doctor -- --live    # Prueba en vivo SQLite, 46 tools MCP, Openverse, Wikimedia, Datamuse, Remotive y RSS
+npm run doctor -- --live    # Prueba en vivo SQLite, 47 tools MCP, Openverse, Wikimedia, Datamuse, Remotive y RSS
 npm run kickoff             # Ejecuta entrevista inicial + descubrimiento web sobre el proyecto actual
 npm run watch -- --business-id biz_1  # Monitor operativo: SLA leads, cotizaciones frías, margen y SEO/país
 npm run mcp:start           # Inicia el servidor MCP local por stdio

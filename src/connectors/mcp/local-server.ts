@@ -86,6 +86,12 @@ import {
 } from "../meta/ads-execution-and-capi.js";
 import { buildExecutableMediaPipeline } from "../../media/render-pipeline.js";
 import {
+  AdCanvasFormat,
+  AdRankingItem,
+  ProAdStyleArchetype,
+  renderProAdDesignStudio,
+} from "../../media/ad-design-studio.js";
+import {
   buildEmployeeOnboardingSop,
   CustomerReviewEntryInput,
   EmployeeRoleTemplate,
@@ -1096,6 +1102,44 @@ const RAW_MCP_TOOLS = [
       },
     },
   },
+  {
+    name: "ad_design_studio_render",
+    description:
+      "Motor Anti-AI-Slop multi-capa (CreatiPoster + OpenDesign + Takumi/SVG->PNG) con 6 arquetipos profesionales (dark_gourmet, organic_split_arrow, ranking_best_sellers, organic_promo_frame, retail_high_contrast, editorial_prestige), contraste WCAG AA y prompt fotográfico limpio de 7 componentes.",
+    inputSchema: {
+      type: "object",
+      required: ["archetype", "headline"],
+      properties: {
+        archetype: {
+          type: "string",
+          enum: [
+            "dark_gourmet",
+            "organic_split_arrow",
+            "ranking_best_sellers",
+            "organic_promo_frame",
+            "retail_high_contrast",
+            "editorial_prestige",
+          ],
+        },
+        format: { type: "string", enum: ["4:5", "1:1", "9:16", "16:9"] },
+        brand_name: { type: ["string", "null"] },
+        eyebrow: { type: ["string", "null"] },
+        headline: { type: "string" },
+        subheadline: { type: ["string", "null"] },
+        price_text: { type: ["string", "null"] },
+        price_subtext: { type: ["string", "null"] },
+        badge_text: { type: ["string", "null"] },
+        cta_text: { type: ["string", "null"] },
+        contact_line: { type: ["string", "null"] },
+        address_line: { type: ["string", "null"] },
+        social_handle: { type: ["string", "null"] },
+        hero_image_uri: { type: ["string", "null"] },
+        ranking_items: { type: "array", items: { type: "object" } },
+        output_svg_path: { type: ["string", "null"] },
+        output_png_path: { type: ["string", "null"] },
+      },
+    },
+  },
 ];
 
 export interface McpToolAnnotation {
@@ -1425,6 +1469,13 @@ const TOOL_ANNOTATIONS: Record<string, McpToolAnnotation> = {
   team_build_employee_onboarding_sop: {
     title: "Playbook Onboarding Personal 30 Días",
     readOnlyHint: true,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: false,
+  },
+  ad_design_studio_render: {
+    title: "Estudio Multi-Capa de Anuncios Anti-AI-Slop",
+    readOnlyHint: false,
     destructiveHint: false,
     idempotentHint: true,
     openWorldHint: false,
@@ -2877,6 +2928,31 @@ export function createMcpHandler(
                   : null,
             });
             return { jsonrpc: "2.0", id, result: textResult(res) };
+          }
+
+          case "ad_design_studio_render": {
+            const res = renderProAdDesignStudio({
+              archetype: requireStringArg(args, "archetype") as ProAdStyleArchetype,
+              format: typeof args.format === "string" ? (args.format as AdCanvasFormat) : undefined,
+              brandName: typeof args.brand_name === "string" ? args.brand_name : null,
+              eyebrow: typeof args.eyebrow === "string" ? args.eyebrow : null,
+              headline: requireStringArg(args, "headline"),
+              subheadline: typeof args.subheadline === "string" ? args.subheadline : null,
+              priceText: typeof args.price_text === "string" ? args.price_text : null,
+              priceSubtext: typeof args.price_subtext === "string" ? args.price_subtext : null,
+              badgeText: typeof args.badge_text === "string" ? args.badge_text : null,
+              ctaText: typeof args.cta_text === "string" ? args.cta_text : null,
+              contactLine: typeof args.contact_line === "string" ? args.contact_line : null,
+              addressLine: typeof args.address_line === "string" ? args.address_line : null,
+              socialHandle: typeof args.social_handle === "string" ? args.social_handle : null,
+              heroImageUri: typeof args.hero_image_uri === "string" ? args.hero_image_uri : null,
+              rankingItems: Array.isArray(args.ranking_items)
+                ? (args.ranking_items as AdRankingItem[])
+                : undefined,
+              outputSvgPath: typeof args.output_svg_path === "string" ? args.output_svg_path : null,
+              outputPngPath: typeof args.output_png_path === "string" ? args.output_png_path : null,
+            });
+            return { jsonrpc: "2.0", id, result: textResult(res, res.status !== "ready") };
           }
 
           default:

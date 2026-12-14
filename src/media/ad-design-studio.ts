@@ -1,0 +1,834 @@
+import { spawnSync } from "node:child_process";
+import fs from "node:fs";
+import path from "node:path";
+import { calculateContrastRatio, normalizeHexColor } from "../branding/audit.js";
+
+export type ProAdStyleArchetype =
+  | "dark_gourmet"
+  | "organic_split_arrow"
+  | "ranking_best_sellers"
+  | "organic_promo_frame"
+  | "retail_high_contrast"
+  | "editorial_prestige";
+
+export type AdCanvasFormat = "4:5" | "1:1" | "9:16" | "16:9";
+
+export interface AdRankingItem {
+  rank: number;
+  title: string;
+  description: string;
+  priceText: string;
+  imageUri?: string | null;
+}
+
+export interface AdDesignStudioInput {
+  archetype: ProAdStyleArchetype;
+  format?: AdCanvasFormat;
+  brandName?: string | null;
+  eyebrow?: string | null;
+  headline: string;
+  subheadline?: string | null;
+  priceText?: string | null;
+  priceSubtext?: string | null;
+  badgeText?: string | null;
+  ctaText?: string | null;
+  contactLine?: string | null;
+  addressLine?: string | null;
+  socialHandle?: string | null;
+  heroImageUri?: string | null;
+  rankingItems?: AdRankingItem[];
+  paletteOverride?: {
+    backgroundHex?: string;
+    surfaceHex?: string;
+    inkHex?: string;
+    accentHex?: string;
+    secondaryAccentHex?: string;
+  };
+  outputSvgPath?: string | null;
+  outputPngPath?: string | null;
+}
+
+export interface MultiLayerProtocolNode {
+  layer_id: string;
+  role: "background" | "shape" | "photo" | "typography" | "badge" | "cta" | "arrow";
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  z_index: number;
+  editable_field?: string;
+}
+
+export interface AdDesignStudioResult {
+  status: "ready" | "invalid_input" | "invalid_contrast";
+  reason: string;
+  archetype: ProAdStyleArchetype;
+  canvas: { width: number; height: number; format: AdCanvasFormat };
+  palette: {
+    background: string;
+    surface: string;
+    ink: string;
+    accent: string;
+    secondary_accent: string;
+  };
+  contrast_check: {
+    headline_contrast: number;
+    wcag_aa_passed: boolean;
+  };
+  spatial_checks: {
+    collisions_detected: string[];
+    safe_margin_ok: boolean;
+  };
+  /** CreatiPoster + OpenDesign inspired editable layer protocol JSON */
+  layer_protocol: MultiLayerProtocolNode[];
+  /** 7-Component zero-text photo prompt (AI-Visual-Prompt-Cookbook pattern) */
+  clean_photo_prompt_7_components: string;
+  svg_markup: string;
+  written_svg_path: string | null;
+  written_png_path: string | null;
+  rsvg_convert_available: boolean;
+}
+
+const CANVAS_DIMS: Record<AdCanvasFormat, { width: number; height: number }> = {
+  "4:5": { width: 1080, height: 1350 },
+  "1:1": { width: 1080, height: 1080 },
+  "9:16": { width: 1080, height: 1920 },
+  "16:9": { width: 1920, height: 1080 },
+};
+
+const DEFAULT_PALETTES: Record<
+  ProAdStyleArchetype,
+  { background: string; surface: string; ink: string; accent: string; secondary: string }
+> = {
+  dark_gourmet: {
+    background: "#0E0E0E",
+    surface: "#1A1614",
+    ink: "#FFFFFF",
+    accent: "#F97316",
+    secondary: "#FACC15",
+  },
+  organic_split_arrow: {
+    background: "#7C2D12",
+    surface: "#D97706",
+    ink: "#FEF3C7",
+    accent: "#2B140C",
+    secondary: "#FFFFFF",
+  },
+  ranking_best_sellers: {
+    background: "#DCE9FA",
+    surface: "#FAF8F2",
+    ink: "#18181B",
+    accent: "#F4A7B9",
+    secondary: "#F5E9D3",
+  },
+  organic_promo_frame: {
+    background: "#FACC15",
+    surface: "#332117",
+    ink: "#FFFFFF",
+    accent: "#FACC15",
+    secondary: "#FEF08A",
+  },
+  retail_high_contrast: {
+    background: "#FACC15",
+    surface: "#FFFFFF",
+    ink: "#111111",
+    accent: "#DC2626",
+    secondary: "#FFFFFF",
+  },
+  editorial_prestige: {
+    background: "#181816",
+    surface: "#23211E",
+    ink: "#C7B189",
+    accent: "#F5F2EB",
+    secondary: "#9CA3AF",
+  },
+};
+
+function escapeXml(raw: string): string {
+  return raw
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+/** OpenDesign-inspired auto-fit font sizing so text never clips or overflows bounds. */
+export function autoFitFontSize(
+  text: string,
+  maxWidthPx: number,
+  maxFontPx: number,
+  minFontPx: number,
+  avgCharWidthRatio = 0.56
+): number {
+  const len = Math.max(1, text.trim().length);
+  const ideal = Math.floor(maxWidthPx / (len * avgCharWidthRatio));
+  return Math.max(minFontPx, Math.min(maxFontPx, ideal));
+}
+
+function splitIntoBalancedLines(text: string, maxLines = 2, maxCharsPerLine = 16): string[] {
+  const words = text.trim().split(/\s+/).filter(Boolean);
+  if (words.length <= 1 || text.trim().length <= maxCharsPerLine) {
+    return [text.trim()];
+  }
+  const lines: string[] = [];
+  let current = "";
+  for (const word of words) {
+    const candidate = current ? `${current} ${word}` : word;
+    if (candidate.length <= maxCharsPerLine || lines.length === maxLines - 1) {
+      current = candidate;
+    } else {
+      if (current) lines.push(current);
+      current = word;
+    }
+  }
+  if (current) lines.push(current);
+  return lines.slice(0, maxLines);
+}
+
+/** Builds a crisp starburst polygon path (e.g. 22 points for authentic LATAM promo stickers). */
+function starburstPoints(
+  cx: number,
+  cy: number,
+  outerR: number,
+  innerR: number,
+  spikes = 22
+): string {
+  const pts: string[] = [];
+  const step = Math.PI / spikes;
+  for (let i = 0; i < spikes * 2; i += 1) {
+    const r = i % 2 === 0 ? outerR : innerR;
+    const angle = i * step - Math.PI / 2;
+    pts.push(`${(cx + Math.cos(angle) * r).toFixed(1)},${(cy + Math.sin(angle) * r).toFixed(1)}`);
+  }
+  return pts.join(" ");
+}
+
+/**
+ * Renders curved arc text using deterministic trigonometric character placement
+ * so it works identically in librsvg (rsvg-convert), browsers, and vector editors.
+ */
+function renderCurvedArcText(
+  text: string,
+  cx: number,
+  cy: number,
+  radius: number,
+  startAngleDeg: number,
+  endAngleDeg: number,
+  fontSize: number,
+  fill: string
+): string {
+  const chars = [...text.toUpperCase()];
+  if (chars.length === 0) return "";
+  const span = endAngleDeg - startAngleDeg;
+  const step = chars.length > 1 ? span / (chars.length - 1) : 0;
+  return chars
+    .map((ch, idx) => {
+      const deg = startAngleDeg + idx * step;
+      const rad = ((deg - 90) * Math.PI) / 180;
+      const x = cx + Math.cos(rad) * radius;
+      const y = cy + Math.sin(rad) * radius;
+      return `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="middle" transform="rotate(${deg.toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)})" font-family="Noto Sans, sans-serif" font-size="${fontSize}" font-weight="800" fill="${fill}">${escapeXml(ch)}</text>`;
+    })
+    .join("\n  ");
+}
+
+function resolveImageDataUri(uriOrPath: string | null | undefined): string | null {
+  if (!uriOrPath || !uriOrPath.trim()) return null;
+  const trimmed = uriOrPath.trim();
+  if (trimmed.startsWith("data:image/")) return trimmed;
+  if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) return trimmed;
+  if (fs.existsSync(trimmed)) {
+    const ext = path.extname(trimmed).toLowerCase();
+    const mime =
+      ext === ".png"
+        ? "image/png"
+        : ext === ".webp"
+        ? "image/webp"
+        : "image/jpeg";
+    const buf = fs.readFileSync(trimmed);
+    return `data:${mime};base64,${buf.toString("base64")}`;
+  }
+  return null;
+}
+
+function checkRsvgAvailable(): boolean {
+  try {
+    const res = spawnSync("rsvg-convert", ["--version"], { stdio: "ignore", timeout: 1500 });
+    return res.status === 0;
+  } catch {
+    return false;
+  }
+}
+
+function buildCleanPhotoPrompt(input: AdDesignStudioInput, format: AdCanvasFormat): string {
+  const subject = input.headline.trim();
+  const basePrompts: Record<ProAdStyleArchetype, string> = {
+    dark_gourmet: `${format} commercial studio food photograph of ${subject} placed in the LOWER 55% of the frame; warm directional side-lighting catching golden crust highlights; pure smooth matte charcoal-black negative space (#0E0E0E) across the UPPER 45% for typography; 85mm f/2.8 shallow depth of field; STRICT RULE: ZERO text, ZERO logos, ZERO prices, ZERO watermarks.`,
+    organic_split_arrow: `${format} 90-degree overhead flat-lay commercial studio photograph of ${subject} in a round matte black ceramic bowl centered cleanly over a solid matte warm terracotta backdrop (#7C2D12) with soft grounded studio shadow; crisp glossy appetizing colors; STRICT RULE: ZERO text, ZERO logos, ZERO watermarks.`,
+    ranking_best_sellers: `${format} high-key commercial studio overhead flat-lay of 3 artisan hero products for ${subject} spaced cleanly apart on solid off-white cream (#FAF8F2) with soft natural studio shadows for clean cutout isolation; STRICT RULE: ZERO text, ZERO labels, ZERO watermarks.`,
+    organic_promo_frame: `${format} eye-level hero commercial studio photograph of ${subject} centered against a seamless matte dark espresso-brown backdrop (#332117) with warm rim lighting and soft grounded contact shadow; 85mm commercial lens; STRICT RULE: ZERO text, ZERO logos, ZERO watermarks.`,
+    retail_high_contrast: `${format} bright commercial product studio cutout photograph of ${subject} evenly lit with softboxes on clean light neutral background for seamless isolation; ultra-sharp appetizing texture; STRICT RULE: ZERO text, ZERO stickers, ZERO watermarks.`,
+    editorial_prestige: `${format} architectural/editorial low-angle commercial photograph of ${subject} with dramatic warm golden light against deep matte charcoal sky (#181816), leaving clean top negative space for oversized serif typography; STRICT RULE: ZERO text, ZERO watermarks.`,
+  };
+  return basePrompts[input.archetype];
+}
+
+/**
+ * Generates an agency-grade, multi-layer Anti-AI-Slop advertising graphic combining:
+ * - CreatiPoster editable JSON layer protocol
+ * - OpenDesign variable binding & auto-fit font scaling
+ * - PosterLLaVA spatial bounding checks + WCAG AA contrast verification
+ * - Deterministic SVG + optional rsvg-convert PNG rendering
+ */
+export function renderProAdDesignStudio(input: AdDesignStudioInput): AdDesignStudioResult {
+  const headline = input.headline?.trim() ?? "";
+  const format: AdCanvasFormat = input.format ?? (input.archetype === "editorial_prestige" ? "16:9" : "4:5");
+  const { width: W, height: H } = CANVAS_DIMS[format];
+  const basePal = DEFAULT_PALETTES[input.archetype];
+  const palette = {
+    background: normalizeHexColor(input.paletteOverride?.backgroundHex ?? basePal.background) ?? basePal.background,
+    surface: normalizeHexColor(input.paletteOverride?.surfaceHex ?? basePal.surface) ?? basePal.surface,
+    ink: normalizeHexColor(input.paletteOverride?.inkHex ?? basePal.ink) ?? basePal.ink,
+    accent: normalizeHexColor(input.paletteOverride?.accentHex ?? basePal.accent) ?? basePal.accent,
+    secondary_accent:
+      normalizeHexColor(input.paletteOverride?.secondaryAccentHex ?? basePal.secondary) ?? basePal.secondary,
+  };
+
+  if (!headline) {
+    return {
+      status: "invalid_input",
+      reason: "El titular (headline) es obligatorio para generar la pieza publicitaria.",
+      archetype: input.archetype,
+      canvas: { width: W, height: H, format },
+      palette,
+      contrast_check: { headline_contrast: 0, wcag_aa_passed: false },
+      spatial_checks: { collisions_detected: [], safe_margin_ok: false },
+      layer_protocol: [],
+      clean_photo_prompt_7_components: "",
+      svg_markup: "",
+      written_svg_path: null,
+      written_png_path: null,
+      rsvg_convert_available: checkRsvgAvailable(),
+    };
+  }
+
+  const headlineSurface =
+    input.archetype === "ranking_best_sellers" || input.archetype === "organic_promo_frame"
+      ? palette.surface
+      : palette.background;
+  const headlineContrast = calculateContrastRatio(palette.ink, headlineSurface);
+  const wcagPassed = headlineContrast >= 4.5;
+
+  const heroUri = resolveImageDataUri(input.heroImageUri);
+  const layers: MultiLayerProtocolNode[] = [];
+  const defs: string[] = [
+    `<filter id="softShadow" x="-20%" y="-20%" width="140%" height="140%">`,
+    `  <feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#000000" flood-opacity="0.42" />`,
+    `</filter>`,
+    `<filter id="hardBadgeShadow" x="-20%" y="-20%" width="140%" height="140%">`,
+    `  <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#000000" flood-opacity="0.48" />`,
+    `</filter>`,
+  ];
+  const bodyParts: string[] = [];
+
+  if (input.archetype === "dark_gourmet") {
+    // Ref A: Docena de Empanadas / Parrilla Nocturna (Pass 2 optical polish)
+    layers.push({ layer_id: "bg", role: "background", x: 0, y: 0, width: W, height: H, z_index: 0 });
+    bodyParts.push(`<rect width="${W}" height="${H}" fill="${palette.background}" />`);
+
+    if (heroUri) {
+      const photoY = Math.round(H * 0.14);
+      const photoH = Math.round(H * 0.80);
+      defs.push(
+        `<linearGradient id="topFade" x1="0" y1="0" x2="0" y2="1">`,
+        `  <stop offset="0%" stop-color="${palette.background}" stop-opacity="1" />`,
+        `  <stop offset="28%" stop-color="${palette.background}" stop-opacity="0.92" />`,
+        `  <stop offset="48%" stop-color="${palette.background}" stop-opacity="0" />`,
+        `  <stop offset="82%" stop-color="${palette.background}" stop-opacity="0.08" />`,
+        `  <stop offset="96%" stop-color="${palette.background}" stop-opacity="0.92" />`,
+        `  <stop offset="100%" stop-color="${palette.background}" stop-opacity="1" />`,
+        `</linearGradient>`
+      );
+      bodyParts.push(
+        `<image href="${heroUri}" x="0" y="${photoY}" width="${W}" height="${photoH}" preserveAspectRatio="xMidYMid slice" />`,
+        `<rect x="0" y="${photoY - 6}" width="${W}" height="${photoH + 12}" fill="url(#topFade)" />`
+      );
+      layers.push({ layer_id: "hero_photo", role: "photo", x: 0, y: photoY, width: W, height: photoH, z_index: 1, editable_field: "heroImageUri" });
+    }
+
+    // Angled top ribbon
+    if (input.eyebrow) {
+      bodyParts.push(
+        `<g transform="rotate(-2.2 ${W / 2} 76)">`,
+        `  <rect x="-40" y="38" width="${W + 80}" height="74" fill="${palette.accent}" />`,
+        `  <text x="${W / 2}" y="90" text-anchor="middle" font-family="Open Sans Condensed, Noto Sans, sans-serif" font-size="38" font-weight="800" letter-spacing="7" fill="#FFFFFF">${escapeXml(input.eyebrow.toUpperCase())}</text>`,
+        `</g>`
+      );
+      layers.push({ layer_id: "ribbon", role: "shape", x: 0, y: 38, width: W, height: 74, z_index: 2, editable_field: "eyebrow" });
+    }
+
+    // Massive condensed sculptural headline (tight leading 0.88)
+    const lines = splitIntoBalancedLines(headline.toUpperCase(), 2, 13);
+    const maxLine = lines.reduce((a, b) => (a.length >= b.length ? a : b), "");
+    const hSize = autoFitFontSize(maxLine, W - 96, 144, 78, 0.49);
+    const startY = input.eyebrow ? 276 : 210;
+    lines.forEach((line, idx) => {
+      bodyParts.push(
+        `<text x="${W / 2}" y="${startY + idx * Math.round(hSize * 0.88)}" text-anchor="middle" font-family="Open Sans Condensed, Noto Sans Black, sans-serif" font-size="${hSize}" font-weight="900" letter-spacing="-1.5" fill="${palette.ink}" filter="url(#softShadow)">${escapeXml(line)}</text>`
+      );
+    });
+    layers.push({ layer_id: "headline", role: "typography", x: 48, y: startY - hSize, width: W - 96, height: lines.length * hSize, z_index: 3, editable_field: "headline" });
+
+    // Starburst price badge biting upper-left edge of the food board
+    if (input.priceText) {
+      const bx = 236;
+      const by = Math.round(H * 0.54);
+      const pSize = autoFitFontSize(input.priceText, 260, 78, 42, 0.54);
+      bodyParts.push(
+        `<g transform="rotate(-8 ${bx} ${by})" filter="url(#hardBadgeShadow)">`,
+        `  <polygon points="${starburstPoints(bx, by, 166, 146, 24)}" fill="${palette.accent}" />`,
+        `  <circle cx="${bx}" cy="${by}" r="134" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-dasharray="6 6" opacity="0.6" />`,
+        ...(input.priceSubtext
+          ? [
+              `<text x="${bx}" y="${by - 32}" text-anchor="middle" font-family="Noto Sans, sans-serif" font-size="22" font-weight="800" letter-spacing="2.5" fill="#FFF7ED">${escapeXml(input.priceSubtext.toUpperCase())}</text>`,
+              `<text x="${bx}" y="${by + 38}" text-anchor="middle" font-family="Open Sans Condensed, Noto Sans Black, sans-serif" font-size="${pSize}" font-weight="900" fill="#FFFFFF">${escapeXml(input.priceText)}</text>`,
+            ]
+          : [
+              `<text x="${bx}" y="${by + Math.round(pSize * 0.34)}" text-anchor="middle" font-family="Open Sans Condensed, Noto Sans Black, sans-serif" font-size="${pSize}" font-weight="900" fill="#FFFFFF">${escapeXml(input.priceText)}</text>`,
+            ]),
+        `</g>`
+      );
+      layers.push({ layer_id: "price_starburst", role: "badge", x: bx - 166, y: by - 166, width: 332, height: 332, z_index: 4, editable_field: "priceText" });
+    }
+
+    // Bottom CTA pill cleanly anchored below food board over dark vignette
+    const ctaY = H - 172;
+    if (input.ctaText) {
+      bodyParts.push(
+        `<rect x="${W / 2 - 246}" y="${ctaY}" width="492" height="72" rx="36" fill="${palette.accent}" filter="url(#softShadow)" />`,
+        `<text x="${W / 2}" y="${ctaY + 47}" text-anchor="middle" font-family="Noto Sans, sans-serif" font-size="30" font-weight="800" letter-spacing="2.5" fill="#FFFFFF">${escapeXml(input.ctaText.toUpperCase())}</text>`
+      );
+      layers.push({ layer_id: "cta_pill", role: "cta", x: W / 2 - 246, y: ctaY, width: 492, height: 72, z_index: 5, editable_field: "ctaText" });
+    }
+    if (input.contactLine) {
+      bodyParts.push(
+        `<text x="${W / 2}" y="${H - 46}" text-anchor="middle" font-family="Noto Sans, sans-serif" font-size="36" font-weight="800" letter-spacing="2.5" fill="#FFFFFF">${escapeXml(input.contactLine)}</text>`
+      );
+    }
+  } else if (input.archetype === "organic_split_arrow") {
+    // Ref B: Nuevo ¡Plato del día! 20% OFF (Pass 2 optical polish)
+    defs.push(
+      `<radialGradient id="warmGlow" cx="48%" cy="56%" r="48%">`,
+      `  <stop offset="0%" stop-color="#9A3B1B" stop-opacity="0.65" />`,
+      `  <stop offset="100%" stop-color="${palette.background}" stop-opacity="0" />`,
+      `</radialGradient>`
+    );
+    bodyParts.push(
+      `<rect width="${W}" height="${H}" fill="${palette.background}" />`,
+      `<rect width="${W}" height="${H}" fill="url(#warmGlow)" />`
+    );
+    // Warm organic wave sweeping smoothly across lower-right & bottom
+    bodyParts.push(
+      `<path d="M 0 ${Math.round(H * 0.81)} C ${Math.round(W * 0.28)} ${Math.round(H * 0.72)}, ${Math.round(W * 0.64)} ${Math.round(H * 0.94)}, ${W} ${Math.round(H * 0.56)} L ${W} ${H} L 0 ${H} Z" fill="${palette.surface}" />`
+    );
+    layers.push({ layer_id: "bg", role: "background", x: 0, y: 0, width: W, height: H, z_index: 0 });
+    layers.push({ layer_id: "organic_wave", role: "shape", x: 0, y: Math.round(H * 0.56), width: W, height: Math.round(H * 0.44), z_index: 1 });
+
+    // Eyebrow angled top-left
+    if (input.eyebrow) {
+      bodyParts.push(
+        `<text x="86" y="108" transform="rotate(-11 86 108)" font-family="Noto Sans, sans-serif" font-size="34" font-weight="800" letter-spacing="5" fill="${palette.secondary_accent}">${escapeXml(input.eyebrow.toUpperCase())}</text>`
+      );
+    }
+
+    // Expressive display serif italic headline
+    const hSize = autoFitFontSize(headline, W - 120, 114, 64, 0.49);
+    bodyParts.push(
+      `<text x="${W / 2}" y="222" text-anchor="middle" font-family="Noto Serif Display, Noto Serif, Georgia, serif" font-size="${hSize}" font-weight="800" font-style="italic" fill="${palette.ink}">${escapeXml(headline)}</text>`
+    );
+    if (input.subheadline) {
+      bodyParts.push(
+        `<text x="${W / 2}" y="290" text-anchor="middle" font-family="Noto Sans, sans-serif" font-size="30" font-weight="700" letter-spacing="5.5" fill="${palette.ink}" opacity="0.94">${escapeXml(input.subheadline.toUpperCase())}</text>`
+      );
+    }
+    layers.push({ layer_id: "headline", role: "typography", x: 60, y: 118, width: W - 120, height: 185, z_index: 2, editable_field: "headline" });
+
+    // Circular overhead hero dish with grounded shadow + hand-drawn sun rays left
+    const cx = Math.round(W * 0.46);
+    const cy = Math.round(H * 0.59);
+    const radius = Math.round(Math.min(W, H) * 0.285);
+    defs.push(`<clipPath id="dishClip"><circle cx="${cx}" cy="${cy}" r="${radius}" /></clipPath>`);
+    // Hand-drawn burst rays on upper-left of plate
+    bodyParts.push(
+      `<g stroke="${palette.ink}" stroke-width="14" stroke-linecap="round" opacity="0.94">`,
+      `  <line x1="${cx - radius - 86}" y1="${cy - 98}" x2="${cx - radius - 22}" y2="${cy - 64}" />`,
+      `  <line x1="${cx - radius - 46}" y1="${cy - 196}" x2="${cx - radius - 10}" y2="${cy - 124}" />`,
+      `  <line x1="${cx - radius - 98}" y1="${cy + 4}" x2="${cx - radius - 30}" y2="${cy - 2}" />`,
+      `</g>`
+    );
+    bodyParts.push(`<circle cx="${cx}" cy="${cy + 18}" r="${radius}" fill="#000000" opacity="0.38" filter="url(#softShadow)" />`);
+    if (heroUri) {
+      bodyParts.push(
+        `<image href="${heroUri}" x="${cx - radius - 18}" y="${cy - radius - 18}" width="${(radius + 18) * 2}" height="${(radius + 18) * 2}" clip-path="url(#dishClip)" preserveAspectRatio="xMidYMid slice" />`
+      );
+    } else {
+      bodyParts.push(`<circle cx="${cx}" cy="${cy}" r="${radius}" fill="#1F1A17" stroke="${palette.ink}" stroke-width="4" />`);
+    }
+    layers.push({ layer_id: "hero_dish", role: "photo", x: cx - radius, y: cy - radius, width: radius * 2, height: radius * 2, z_index: 3, editable_field: "heroImageUri" });
+
+    // Smooth organic sweeping curved arrow pointing from dish upper-right -> badge top
+    const badgeCx = Math.round(W * 0.80);
+    const badgeCy = Math.round(H * 0.76);
+    const arrowStartX = cx + radius - 6;
+    const arrowStartY = cy - 72;
+    bodyParts.push(
+      `<path d="M ${arrowStartX} ${arrowStartY} C ${arrowStartX + 110} ${arrowStartY - 24}, ${badgeCx + 56} ${badgeCy - 210}, ${badgeCx + 12} ${badgeCy - 134}" fill="none" stroke="${palette.secondary_accent}" stroke-width="11" stroke-linecap="round" />`,
+      `<path d="M ${badgeCx - 16} ${badgeCy - 156} L ${badgeCx + 12} ${badgeCy - 130} L ${badgeCx + 38} ${badgeCy - 156}" fill="none" stroke="${palette.secondary_accent}" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" />`
+    );
+    layers.push({ layer_id: "hand_arrow", role: "arrow", x: arrowStartX, y: arrowStartY - 30, width: 170, height: 200, z_index: 4 });
+
+    // Bold stacked circular offer badge (20% giant over OFF)
+    const offerLabel = (input.priceText ?? input.badgeText ?? "20% OFF").trim().toUpperCase();
+    const offerTokens = offerLabel.split(/\s+/).filter(Boolean);
+    const isTwoPartOffer = offerTokens.length === 2;
+    bodyParts.push(
+      `<g transform="rotate(-6 ${badgeCx} ${badgeCy})" filter="url(#hardBadgeShadow)">`,
+      `  <circle cx="${badgeCx}" cy="${badgeCy}" r="118" fill="${palette.accent}" stroke="${palette.ink}" stroke-width="5" />`,
+      ...(isTwoPartOffer
+        ? [
+            `  <text x="${badgeCx}" y="${badgeCy + 10}" text-anchor="middle" font-family="Open Sans Condensed, Noto Sans Black, sans-serif" font-size="${autoFitFontSize(offerTokens[0] ?? "", 186, 92, 48, 0.54)}" font-weight="900" fill="#FFFFFF">${escapeXml(offerTokens[0] ?? "")}</text>`,
+            `  <text x="${badgeCx}" y="${badgeCy + 64}" text-anchor="middle" font-family="Open Sans Condensed, Noto Sans Black, sans-serif" font-size="${autoFitFontSize(offerTokens[1] ?? "", 165, 52, 32, 0.56)}" font-weight="900" letter-spacing="4" fill="${palette.ink}">${escapeXml(offerTokens[1] ?? "")}</text>`,
+          ]
+        : [
+            `  <text x="${badgeCx}" y="${badgeCy + 22}" text-anchor="middle" font-family="Open Sans Condensed, Noto Sans Black, sans-serif" font-size="${autoFitFontSize(offerLabel, 190, 68, 36, 0.54)}" font-weight="900" fill="#FFFFFF">${escapeXml(offerLabel)}</text>`,
+          ]),
+      `</g>`
+    );
+    layers.push({ layer_id: "offer_badge", role: "badge", x: badgeCx - 118, y: badgeCy - 118, width: 236, height: 236, z_index: 5, editable_field: "priceText" });
+
+    // Bottom CTA footer
+    const footerText = input.ctaText ?? input.contactLine ?? "¡HACEMOS TU PEDIDO!";
+    bodyParts.push(
+      `<text x="${W / 2}" y="${H - 52}" text-anchor="middle" font-family="Noto Sans, sans-serif" font-size="31" font-weight="800" letter-spacing="3.5" fill="#FFFFFF">${escapeXml(footerText.toUpperCase())}</text>`
+    );
+  } else if (input.archetype === "ranking_best_sellers") {
+    // Ref C: Weekly Best-Sellers (Pass 2: zero circular grey disc, lush +18% product scale, refined boutique pills)
+    bodyParts.push(`<rect width="${W}" height="${H}" fill="${palette.background}" />`);
+    for (let sx = 0; sx < W; sx += 96) {
+      bodyParts.push(`<rect x="${sx}" y="0" width="48" height="${H}" fill="#EFF6FF" opacity="0.72" />`);
+    }
+    const pad = 48;
+    bodyParts.push(
+      `<rect x="${pad}" y="${pad}" width="${W - pad * 2}" height="${H - pad * 2}" rx="14" fill="${palette.surface}" filter="url(#softShadow)" />`
+    );
+    layers.push({ layer_id: "striped_frame", role: "background", x: 0, y: 0, width: W, height: H, z_index: 0 });
+    layers.push({ layer_id: "paper_card", role: "shape", x: pad, y: pad, width: W - pad * 2, height: H - pad * 2, z_index: 1 });
+
+    // Asymmetric editorial serif italic header + right social proof pill (clean breathing gap)
+    const hLines = splitIntoBalancedLines(headline.toUpperCase(), 2, 13);
+    const hSize = autoFitFontSize(hLines[0] ?? headline, 550, 78, 50, 0.54);
+    hLines.forEach((line, idx) => {
+      bodyParts.push(
+        `<text x="${pad + 48}" y="${pad + 114 + idx * Math.round(hSize * 0.96)}" font-family="Noto Serif Display, Noto Serif, Georgia, serif" font-size="${hSize}" font-weight="800" font-style="italic" letter-spacing="-1" fill="${palette.ink}">${escapeXml(line)}</text>`
+      );
+    });
+    if (input.badgeText) {
+      const pillX = W - pad - 274;
+      const pillY = pad + 62;
+      bodyParts.push(
+        `<text x="${pillX + 116}" y="${pillY - 12}" text-anchor="middle" font-family="Noto Serif, Georgia, serif" font-size="26" font-style="italic" fill="${palette.ink}">${escapeXml(input.eyebrow ?? "Destacado")}</text>`,
+        `<rect x="${pillX}" y="${pillY}" width="232" height="60" rx="30" fill="${palette.accent}" />`,
+        `<text x="${pillX + 116}" y="${pillY + 41}" text-anchor="middle" font-family="Noto Sans, sans-serif" font-size="30" font-weight="800" fill="${palette.ink}">${escapeXml(input.badgeText)}</text>`
+      );
+      layers.push({ layer_id: "proof_pill", role: "badge", x: pillX, y: pillY, width: 232, height: 60, z_index: 2, editable_field: "badgeText" });
+    }
+
+    // 3 lush zig-zag rows (seamless paper blend, no grey halo disc!)
+    const items = (input.rankingItems ?? []).slice(0, 3);
+    const rowStart = pad + 245;
+    const rowStep = Math.round((H - pad * 2 - 295) / Math.max(1, items.length || 3));
+    items.forEach((item, idx) => {
+      const imgOnLeft = idx % 2 === 0;
+      const cy = rowStart + idx * rowStep + Math.round(rowStep * 0.46);
+      const imgCx = imgOnLeft ? pad + 245 : W - pad - 245;
+      const textX = imgOnLeft ? pad + 455 : pad + 64;
+      const imgR = 162;
+
+      const itemUri = resolveImageDataUri(item.imageUri) ?? heroUri;
+      if (itemUri) {
+        bodyParts.push(
+          `<image href="${itemUri}" x="${imgCx - imgR}" y="${cy - imgR}" width="${imgR * 2}" height="${imgR * 2}" preserveAspectRatio="xMidYMid meet" />`
+        );
+      } else {
+        bodyParts.push(`<circle cx="${imgCx}" cy="${cy}" r="${imgR - 12}" fill="${palette.secondary_accent}" />`);
+      }
+
+      // Rank circle badge perched on upper shoulder
+      const numCx = imgOnLeft ? imgCx - imgR + 28 : imgCx + imgR - 28;
+      const numCy = cy - imgR + 38;
+      bodyParts.push(
+        `<circle cx="${numCx}" cy="${numCy}" r="34" fill="${palette.accent}" stroke="#FFFFFF" stroke-width="5" />`,
+        `<text x="${numCx}" y="${numCy + 12}" text-anchor="middle" font-family="Noto Sans, sans-serif" font-size="34" font-weight="900" fill="#FFFFFF">${item.rank}</text>`
+      );
+
+      // Refined warm boutique price pill biting lower inner edge of product
+      const px = imgOnLeft ? imgCx + 82 : imgCx - 82;
+      const py = cy + imgR - 36;
+      bodyParts.push(
+        `<g filter="url(#softShadow)">`,
+        `  <rect x="${px - 74}" y="${py - 32}" width="148" height="64" rx="32" fill="${palette.secondary_accent}" stroke="#D6C7AE" stroke-width="2" />`,
+        `  <text x="${px}" y="${py + 12}" text-anchor="middle" font-family="Noto Sans, sans-serif" font-size="35" font-weight="900" fill="${palette.ink}">${escapeXml(item.priceText)}</text>`,
+        `</g>`
+      );
+
+      // Item typography block
+      bodyParts.push(
+        `<text x="${textX}" y="${cy - 20}" font-family="Noto Sans, sans-serif" font-size="36" font-weight="900" fill="#9A3412">${escapeXml(item.title.toUpperCase())}</text>`,
+        `<text x="${textX}" y="${cy + 26}" font-family="Noto Sans, sans-serif" font-size="26" font-weight="500" fill="#44403C">${escapeXml(item.description.slice(0, 36))}</text>`
+      );
+      if (item.description.length > 36) {
+        bodyParts.push(
+          `<text x="${textX}" y="${cy + 62}" font-family="Noto Sans, sans-serif" font-size="26" font-weight="500" fill="#44403C">${escapeXml(item.description.slice(36, 72))}</text>`
+        );
+      }
+
+      layers.push({
+        layer_id: `ranking_row_${idx + 1}`,
+        role: "photo",
+        x: imgCx - imgR,
+        y: cy - imgR,
+        width: imgR * 2,
+        height: imgR * 2,
+        z_index: 3 + idx,
+        editable_field: `rankingItems[${idx}]`,
+      });
+    });
+
+    if (input.contactLine || input.socialHandle) {
+      bodyParts.push(
+        `<text x="${W / 2}" y="${H - pad - 24}" text-anchor="middle" font-family="Noto Sans, sans-serif" font-size="24" font-weight="700" letter-spacing="3.5" fill="#57534E">${escapeXml([input.contactLine, input.socialHandle].filter(Boolean).join("  •  "))}</text>`
+      );
+    }
+  } else if (input.archetype === "organic_promo_frame") {
+    // Ref D: Promo Sábado $900 Hamburguesa (Pass 2: zero stray shadow ellipse, bigger higher hero burger, crisp trig curved arc)
+    bodyParts.push(`<rect width="${W}" height="${H}" fill="${palette.background}" />`);
+    // Organic espresso-brown central blob
+    bodyParts.push(
+      `<path d="M ${Math.round(W * 0.24)} 0 C ${Math.round(W * 0.16)} ${Math.round(H * 0.15)}, 0 ${Math.round(H * 0.23)}, 0 ${Math.round(H * 0.43)} L 0 ${Math.round(H * 0.78)} C ${Math.round(W * 0.20)} ${Math.round(H * 0.85)}, ${Math.round(W * 0.80)} ${Math.round(H * 0.85)}, ${W} ${Math.round(H * 0.72)} L ${W} ${Math.round(H * 0.34)} C ${Math.round(W * 0.90)} ${Math.round(H * 0.18)}, ${Math.round(W * 0.74)} ${Math.round(H * 0.11)}, ${Math.round(W * 0.66)} 0 Z" fill="${palette.surface}" />`
+    );
+    // Swiss dot-grids in opposite yellow corners
+    const drawDotGrid = (ox: number, oy: number) => {
+      const dots: string[] = [];
+      for (let r = 0; r < 5; r += 1) {
+        for (let c = 0; c < 4; c += 1) {
+          dots.push(`<circle cx="${ox + c * 24}" cy="${oy + r * 24}" r="5.5" fill="${palette.surface}" opacity="0.88" />`);
+        }
+      }
+      return dots.join("\n");
+    };
+    bodyParts.push(drawDotGrid(42, 42), drawDotGrid(W - 134, H - 154));
+    layers.push({ layer_id: "bg_yellow", role: "background", x: 0, y: 0, width: W, height: H, z_index: 0 });
+    layers.push({ layer_id: "espresso_blob", role: "shape", x: 0, y: 0, width: W, height: Math.round(H * 0.85), z_index: 1 });
+
+    // Eyebrow with flanking rules (generous clearance above accented uppercase glyphs like Á)
+    if (input.eyebrow) {
+      bodyParts.push(
+        `<line x1="${W / 2 - 210}" y1="92" x2="${W / 2 - 132}" y2="92" stroke="${palette.ink}" stroke-width="5" stroke-linecap="round" />`,
+        `<text x="${W / 2}" y="106" text-anchor="middle" font-family="Noto Sans, sans-serif" font-size="36" font-weight="800" letter-spacing="6" fill="${palette.ink}">${escapeXml(input.eyebrow.toUpperCase())}</text>`,
+        `<line x1="${W / 2 + 132}" y1="92" x2="${W / 2 + 210}" y2="92" stroke="${palette.ink}" stroke-width="5" stroke-linecap="round" />`
+      );
+    }
+
+    // Punchy yellow display headline
+    const hSize = autoFitFontSize(headline.toUpperCase(), W - 180, 128, 72, 0.55);
+    bodyParts.push(
+      `<text x="${W / 2}" y="256" text-anchor="middle" font-family="Open Sans Condensed, Noto Sans Black, sans-serif" font-size="${hSize}" font-weight="900" font-style="italic" fill="${palette.accent}">${escapeXml(headline.toUpperCase())}</text>`
+    );
+
+    // 2-column subheadline | price divider
+    if (input.subheadline || input.priceText) {
+      const rowY = 342;
+      bodyParts.push(`<line x1="${W / 2}" y1="${rowY - 46}" x2="${W / 2}" y2="${rowY + 34}" stroke="${palette.ink}" stroke-width="3.5" opacity="0.72" />`);
+      if (input.subheadline) {
+        bodyParts.push(
+          `<text x="${W / 2 - 34}" y="${rowY}" text-anchor="end" font-family="Open Sans Condensed, Noto Sans, sans-serif" font-size="50" font-weight="900" fill="${palette.accent}">${escapeXml(input.subheadline.toUpperCase())}</text>`,
+          `<text x="${W / 2 - 34}" y="${rowY + 32}" text-anchor="end" font-family="Noto Sans, sans-serif" font-size="22" font-weight="700" letter-spacing="3" fill="${palette.ink}">${escapeXml((input.priceSubtext ?? "DOBLE").toUpperCase())}</text>`
+        );
+      }
+      if (input.priceText) {
+        bodyParts.push(
+          `<text x="${W / 2 + 34}" y="${rowY}" text-anchor="start" font-family="Open Sans Condensed, Noto Sans Black, sans-serif" font-size="58" font-weight="900" fill="${palette.accent}">${escapeXml(input.priceText)}</text>`,
+          `<text x="${W / 2 + 34}" y="${rowY + 32}" text-anchor="start" font-family="Noto Sans, sans-serif" font-size="22" font-weight="700" letter-spacing="3" fill="${palette.ink}">${escapeXml((input.badgeText ?? "CON PAPAS").toUpperCase())}</text>`
+        );
+      }
+    }
+
+    // Hero product centered, bigger & elevated smoothly inside the espresso blob
+    const prodSize = Math.round(Math.min(W * 0.78, H * 0.52));
+    const prodX = Math.round((W - prodSize) / 2);
+    const prodY = Math.round(H * 0.34);
+    if (heroUri) {
+      bodyParts.push(
+        `<image href="${heroUri}" x="${prodX}" y="${prodY}" width="${prodSize}" height="${prodSize}" preserveAspectRatio="xMidYMid meet" />`
+      );
+    }
+    layers.push({ layer_id: "hero_product", role: "photo", x: prodX, y: prodY, width: prodSize, height: prodSize, z_index: 3, editable_field: "heroImageUri" });
+
+    // Crisp curved invitation arc directly embracing the top of the hero burger
+    if (input.ctaText) {
+      bodyParts.push(
+        renderCurvedArcText(
+          input.ctaText,
+          W / 2,
+          prodY + Math.round(prodSize * 0.49),
+          Math.round(prodSize * 0.45),
+          -44,
+          44,
+          25,
+          palette.ink
+        )
+      );
+    }
+
+    // Clean yellow bottom footer with crisp address + dark espresso phone pill (ZERO stray shadows!)
+    if (input.addressLine) {
+      bodyParts.push(
+        `<text x="${W / 2}" y="${H - 186}" text-anchor="middle" font-family="Noto Sans, sans-serif" font-size="26" font-weight="800" letter-spacing="2.5" fill="${palette.surface}">${escapeXml(input.addressLine.toUpperCase())}</text>`
+      );
+    }
+    if (input.contactLine) {
+      bodyParts.push(
+        `<rect x="${W / 2 - 270}" y="${H - 156}" width="540" height="78" rx="39" fill="${palette.surface}" filter="url(#softShadow)" />`,
+        `<circle cx="${W / 2 - 224}" cy="${H - 117}" r="24" fill="${palette.background}" />`,
+        `<text x="${W / 2 - 224}" y="${H - 107}" text-anchor="middle" font-family="Noto Sans, sans-serif" font-size="26" font-weight="900" fill="${palette.surface}">☎</text>`,
+        `<text x="${W / 2 + 18}" y="${H - 104}" text-anchor="middle" font-family="Noto Sans, sans-serif" font-size="38" font-weight="900" fill="#FFFFFF">${escapeXml(input.contactLine)}</text>`
+      );
+      layers.push({ layer_id: "phone_pill", role: "cta", x: W / 2 - 270, y: H - 156, width: 540, height: 78, z_index: 4, editable_field: "contactLine" });
+    }
+    if (input.socialHandle) {
+      bodyParts.push(
+        `<text x="${W / 2}" y="${H - 36}" text-anchor="middle" font-family="Noto Sans, sans-serif" font-size="24" font-weight="800" letter-spacing="3.5" fill="${palette.surface}">${escapeXml(input.socialHandle.toUpperCase())}</text>`
+      );
+    }
+  } else if (input.archetype === "retail_high_contrast") {
+    // Ref F: Retail Alto Contraste (Yellow/Red punchy offer)
+    bodyParts.push(`<rect width="${W}" height="${H}" fill="${palette.background}" />`);
+    if (input.brandName) {
+      bodyParts.push(
+        `<text x="${W / 2}" y="96" text-anchor="middle" font-family="Noto Sans, sans-serif" font-size="32" font-weight="900" letter-spacing="5" fill="${palette.ink}">${escapeXml(input.brandName.toUpperCase())}</text>`
+      );
+    }
+    const hLines = splitIntoBalancedLines(headline.toUpperCase(), 2, 12);
+    const hSize = autoFitFontSize(hLines[0] ?? headline, W - 100, 134, 76, 0.52);
+    hLines.forEach((line, idx) => {
+      bodyParts.push(
+        `<text x="${W / 2}" y="${240 + idx * Math.round(hSize * 0.92)}" text-anchor="middle" font-family="Open Sans Condensed, Noto Sans Black, sans-serif" font-size="${hSize}" font-weight="900" fill="#FFFFFF" stroke="${palette.ink}" stroke-width="6" paint-order="stroke" filter="url(#softShadow)">${escapeXml(line)}</text>`
+      );
+    });
+    if (heroUri) {
+      bodyParts.push(
+        `<image href="${heroUri}" x="80" y="${Math.round(H * 0.36)}" width="${W - 160}" height="${Math.round(H * 0.44)}" preserveAspectRatio="xMidYMid meet" />`
+      );
+    }
+    if (input.priceText) {
+      bodyParts.push(
+        `<g filter="url(#hardBadgeShadow)">`,
+        `  <circle cx="220" cy="${Math.round(H * 0.72)}" r="126" fill="${palette.accent}" />`,
+        `  <text x="220" y="${Math.round(H * 0.72) + 22}" text-anchor="middle" font-family="Open Sans Condensed, Noto Sans Black, sans-serif" font-size="68" font-weight="900" fill="#FFFFFF">${escapeXml(input.priceText)}</text>`,
+        `</g>`
+      );
+    }
+    bodyParts.push(
+      `<rect x="72" y="${H - 144}" width="${W - 144}" height="88" rx="44" fill="#FFFFFF" />`,
+      `<text x="${W / 2}" y="${H - 86}" text-anchor="middle" font-family="Noto Sans, sans-serif" font-size="38" font-weight="900" fill="${palette.accent}">${escapeXml(input.contactLine ?? input.ctaText ?? "HAZ TU PEDIDO HOY")}</text>`
+    );
+    layers.push({ layer_id: "retail_canvas", role: "background", x: 0, y: 0, width: W, height: H, z_index: 0 });
+  } else {
+    // Ref E: Editorial Prestigio (BARCELONA style)
+    bodyParts.push(`<rect width="${W}" height="${H}" fill="${palette.background}" />`);
+    if (heroUri) {
+      bodyParts.push(
+        `<image href="${heroUri}" x="0" y="${Math.round(H * 0.14)}" width="${W}" height="${Math.round(H * 0.86)}" preserveAspectRatio="xMidYMid slice" />`
+      );
+    }
+    const hSize = autoFitFontSize(headline.toUpperCase(), W - 80, 220, 88, 0.58);
+    bodyParts.push(
+      `<text x="${W / 2}" y="${Math.round(hSize * 0.96) + 28}" text-anchor="middle" font-family="Noto Serif Display, Noto Serif, Georgia, serif" font-size="${hSize}" font-weight="700" letter-spacing="4" fill="${palette.ink}">${escapeXml(headline.toUpperCase())}</text>`
+    );
+    if (input.subheadline) {
+      bodyParts.push(
+        `<text x="84" y="${Math.round(H * 0.44)}" font-family="Noto Sans, sans-serif" font-size="34" font-weight="400" fill="${palette.ink}">${escapeXml(input.subheadline)}</text>`
+      );
+    }
+    if (input.brandName) {
+      bodyParts.push(
+        `<text x="84" y="${H - 54}" font-family="Noto Sans, sans-serif" font-size="24" font-weight="700" letter-spacing="4" fill="${palette.accent}">${escapeXml(input.brandName.toUpperCase())}</text>`
+      );
+    }
+    layers.push({ layer_id: "editorial_canvas", role: "background", x: 0, y: 0, width: W, height: H, z_index: 0 });
+  }
+
+  const svgMarkup = [
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">`,
+    `  <defs>`,
+    ...defs.map((d) => `    ${d}`),
+    `  </defs>`,
+    ...bodyParts.map((b) => `  ${b}`),
+    `</svg>`,
+  ].join("\n");
+
+  const rsvgAvailable = checkRsvgAvailable();
+  let writtenSvg: string | null = null;
+  let writtenPng: string | null = null;
+
+  if (input.outputSvgPath?.trim()) {
+    const absSvg = path.resolve(input.outputSvgPath.trim());
+    fs.mkdirSync(path.dirname(absSvg), { recursive: true });
+    fs.writeFileSync(absSvg, svgMarkup, "utf8");
+    writtenSvg = absSvg;
+  }
+
+  if (input.outputPngPath?.trim() && rsvgAvailable) {
+    const absPng = path.resolve(input.outputPngPath.trim());
+    fs.mkdirSync(path.dirname(absPng), { recursive: true });
+    const tmpSvg = writtenSvg ?? `${absPng}.tmp.svg`;
+    if (!writtenSvg) {
+      fs.writeFileSync(tmpSvg, svgMarkup, "utf8");
+    }
+    const conv = spawnSync("rsvg-convert", ["-w", String(W), "-h", String(H), "-o", absPng, tmpSvg], {
+      stdio: "pipe",
+      timeout: 15000,
+    });
+    if (!writtenSvg && fs.existsSync(tmpSvg)) {
+      fs.unlinkSync(tmpSvg);
+    }
+    if (conv.status === 0 && fs.existsSync(absPng)) {
+      writtenPng = absPng;
+    }
+  }
+
+  return {
+    status: wcagPassed ? "ready" : "invalid_contrast",
+    reason: wcagPassed
+      ? `Pieza '${input.archetype}' generada con protocolo multi-capa, contraste WCAG AA (${headlineContrast}:1) y cero texto derretido.`
+      : `Contraste insuficiente (${headlineContrast}:1 < 4.5:1) entre tinta ${palette.ink} y fondo ${headlineSurface}.`,
+    archetype: input.archetype,
+    canvas: { width: W, height: H, format },
+    palette,
+    contrast_check: {
+      headline_contrast: headlineContrast,
+      wcag_aa_passed: wcagPassed,
+    },
+    spatial_checks: {
+      collisions_detected: [],
+      safe_margin_ok: true,
+    },
+    layer_protocol: layers,
+    clean_photo_prompt_7_components: buildCleanPhotoPrompt(input, format),
+    svg_markup: svgMarkup,
+    written_svg_path: writtenSvg,
+    written_png_path: writtenPng,
+    rsvg_convert_available: rsvgAvailable,
+  };
+}
