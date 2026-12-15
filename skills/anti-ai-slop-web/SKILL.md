@@ -46,8 +46,12 @@ Rechaza y elimina cualquiera de estos delatores automáticos de código generado
 ## 3. Piso Mínimo Técnico y Superficies de Navegador
 
 - **Superficies del navegador:** estiliza `::selection`, `:focus-visible`, `scroll-behavior` respetando `@media (prefers-reduced-motion: reduce)` y `font-variant-numeric: tabular-nums` en precios/métricas.
-- **Estados reales completos:** todos los controles interactivos tienen estados reales de `hover`, `active`, `focus-visible`, `disabled` y mensajes de error claros.
-- **Movimiento con intención:** una secuencia de entrada orquestada en el *hero* es suficiente; nunca pongas *fade-slide-up* genérico en cada sección.
+- **Estados reales completos:** todos los controles interactivos tienen estados reales de `hover`, `active`, `focus-visible`, `loading` y `disabled` con mensajes de error claros.
+- **Contrato estético `DESIGN.md` + Gate `sloplint` (patrón `anti-slop` / `hallmark` / `anti-slop-design`):**
+  1. Antes de generar HTML/CSS de landing, define explícitamente un contrato visual propio (`paleta 60-30-10`, **prohibido `#6366f1` Tailwind indigo-500 y blobs radiales morado-cian**; prohibido `Inter`/`Roboto`/`Poppins`/`Space Grotesk` como default genérico; prohibidos bento-grids repetidos de 3 columnas iguales o `fade-in-up` idéntico por sección).
+  2. Impón jerarquía estricta **1-a-3** (1 titular hero + 1 prueba real verificable + 1 acción principal conectada a CRM/WhatsApp).
+  3. Registra selectores, handlers y formularios antes de refactorizar (`sloplint`) para nunca romper acciones al limpiar clichés de IA.
+  4. En producción, usa el generador ejecutable **`brand_build_anti_slop_landing`** (`src/branding/landing-builder.ts`) que produce HTML WCAG AA + `/llms.txt` + `JSON-LD` + `DESIGN.md` + auditoría automática previa.
 
 ---
 

@@ -8,8 +8,8 @@
 
 [![Node.js 22+](https://img.shields.io/badge/Node.js-22%2B-059669?style=for-the-badge&logo=nodedotjs&logoColor=white)](https://nodejs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-Strict-10B981?style=for-the-badge&logo=typescript&logoColor=white)](./tsconfig.json)
-[![Tests](https://img.shields.io/badge/Tests-91%2F91%20Passing-10B981?style=for-the-badge)](#)
-[![Herramientas IA](https://img.shields.io/badge/Herramientas%20IA-48%20Listas-F59E0B?style=for-the-badge&logoColor=black)](#-conectar-zokral-a-tu-asistente-de-ia-claude--cursor--antigravity)
+[![Tests](https://img.shields.io/badge/Tests-100%2F100%20Passing-10B981?style=for-the-badge)](#)
+[![Herramientas IA](https://img.shields.io/badge/Herramientas%20IA-54%20Listas-F59E0B?style=for-the-badge&logoColor=black)](#-conectar-zokral-a-tu-asistente-de-ia-claude--cursor--antigravity)
 [![Subagentes](https://img.shields.io/badge/Especialistas-7%20Listos-065F46?style=for-the-badge)](#-tus-7-especialistas-listos-para-ayudarte)
 [![Regla G01-G16](https://img.shields.io/badge/Regla-Cero%20Humo-022C22?style=for-the-badge)](./AGENTS.md)
 
@@ -43,8 +43,10 @@ Además de marketing, CRM y finanzas, **Zokral** ahora incluye un pipeline visua
 |---|---|---|
 | **Anuncios Anti-AI-Slop (`14` arquetipos)** | Piezas editables multi-capa (`SVG → PNG`, `1:1` / `4:5` / `9:16` / `16:9`) con fuentes OFL empaquetadas, detector real de colisiones espaciales, grano 35mm y prompt fotográfico limpio de 7 componentes: `dark_gourmet`, `organic_split_arrow`, `ranking_best_sellers`, `organic_promo_frame`, `retail_high_contrast`, `editorial_prestige` (**Depth Overlap**), 4 Tier-1 globales (`iconic_minimal_metaphor`, `cgi_splash_hero`, `split_portrait_brand_block`, `depth_watermark_hero`) y 4 editoriales/virales (`vintage_midcentury`, `editorial_collage`, `viral_hook_bold`, `mixed_media_doodle`). | `ad_design_studio_render` + [pro-ad-design-anti-slop](./skills/pro-ad-design-anti-slop/SKILL.md) |
 | **Biblioteca Óptica Forense (`110+` refs)** | Reglas geométricas, jerarquía tipográfica, física de color/iluminación y economía visual extraídas de campañas reales PYME y referentes globales (*Coca-Cola*, *Pepsi*, *Cannes Lions*). | [ad-visual-context-library](./skills/ad-visual-context-library/SKILL.md) |
-| **Recortes y Fusión Sin Halo** | Pipeline profesional de *Trimap* + *Alpha Matting* vectorial, *Color Decontamination* (*defringing*), *Edge Ambient Occlusion*, *Light Wrap* y sombra proyectada real sobre tipografía (*Cast Shadow*). | [pro-cutout-and-compositing](./skills/pro-cutout-and-compositing/SKILL.md) |
+| **Recortes y Fusión Sin Halo** | Pipeline ejecutable en Node + Python (`media_cutout_composite`): *Trimap* + *Alpha Matting* vectorial, *Color Decontamination* (*defringing*), *Edge Ambient Occlusion*, *Light Wrap* y sombra proyectada real (*Cast Shadow*) hacia fondo estudio o cuadrícula. | `media_cutout_composite` + [pro-cutout-and-compositing](./skills/pro-cutout-and-compositing/SKILL.md) |
 | **Videos Motion Graphics `9:16 @ 60fps`** | Motor ejecutable (`npm run motion` + `motion_render_collage_video`) en estilo *Collage Editorial / Smooth* **100% adaptable a cualquier color o marca** (6 presets WCAG AA), *parallax* real en 4 capas `Z`, stagger por carácter, curva `frena(x, 9.5)`, *focus pull* (`22px → 0`), hoja QA visual, SFX alineados por pico y audio a `-1.5 dBFS`. | `motion_render_collage_video` + [collage-editorial-motion-video](./skills/collage-editorial-motion-video/SKILL.md) |
+| **Landing Anti-AI-Slop + Funnel Directo** | Constructor ejecutable (`brand_build_anti_slop_landing`) que emite `index.html` WCAG AA, `DESIGN.md`, `/llms.txt` y `JSON-LD` auditados automáticamente por cero *slop*, con formulario conectado directo a `POST /lead` + WhatsApp trazable. | `brand_build_anti_slop_landing` + [anti-ai-slop-web](./skills/anti-ai-slop-web/SKILL.md) |
+| **Ciclo 0 → Cliente Completo** | Reactivación de leads dormidos + secuencias LTV/referidos (`crm_mine_reactivation_and_ltv`), captura de intención de compra en **TikTok Live** + RTMP `9:16` (`tiktok_live_*`), webhooks HTTP vivos (`/lead`, `/webhooks/stripe`, `/webhooks/twilio`, `/webhooks/whatsapp`) y **atribución real O19 → O26 por `utm_content`** en el Estudio Visual multi-pestaña (`npm run guia`). | `crm_attribute_creative_revenue` + `http-gateway.ts` |
 
 ---
 
@@ -196,13 +198,13 @@ Después de correr `npm run build`, agrega esta configuración en tu cliente MCP
 | **P2 — Meta Lectura y Políticas** | Compuerta `O05`/`O06`, Meta Graph `v26.0` solo-lectura (`/insights`, `/me/adaccounts`) + guía MCP oficial | **Código base + pruebas mockeadas listos** *(pendiente token real)* | `src/policies/check.ts`, `src/connectors/meta/read.ts`, `docs/connections/` |
 | **P3 — Investigación Social** | Conectores Apify (`IG`, `TT`, `FB`, `Meta Ad Library`) + oEmbed (`YT`/`TT`) con sanitización `G12` | **Código base + pruebas mockeadas listos** *(pendiente `APIFY_TOKEN`)* | `src/connectors/apify/research.ts`, `src/connectors/social/public-oembed.ts` |
 | **P4 — Producción Audio/Video** | ElevenLabs TTS/SFX (bloqueando `eleven_text_to_sound_v2`) + HyperFrames `9:16` con zonas seguras, contraste WCAG, anti-watermark (Reels/Shorts), frame-0 motion (`WeakHookError`) y ventanas de hook (`1.0s`/`1.5s`/`2.0s`) | **Base implementada y probada** *(pendiente `ELEVENLABS_API_KEY` y render MP4 live)* | `src/connectors/elevenlabs/audio.ts`, `src/media/hyperframes-spec.ts` |
-| **P5 — CRM, Quote-to-Cash, WhatsApp, Finanzas, Legal y MCP Oficial** | CRM SQLite, HubSpot v3 opcional, **Quote-to-Cash (Good-Better-Best + pagos locales + cobranza)**, **WhatsApp CTWA + Twilio Voice/SMS/WA**, **Webhooks Stripe + Recuperación de Cobro + Parser OCR/Voz**, **Conciliación CSV Bancario + Compras 3-Way**, **Minería Reseñas/Churn + Onboarding SOP 30 Días**, **Exportador Kit de Marca**, **Estudio Multi-Capa de Anuncios Anti-AI-Slop (SVG→PNG 10 arquetipos)**, **Pipeline SVG + FFmpeg + HyperFrames**, SEO/GEO, Branding/Semiótica & Anti-AI-Slop Web, Closing SPIN, ODI/ERRC, Talento/LinkedIn, Portales Tributarios/Leyes (TRIBU-CR, SAT, ARCA, DGI, DIAN, SII, AEAT, IRS), Noticias RSS, CLI (`mcp`/`serve-http`/`kickoff`/`watch`/`doctor`/`guia`), Subagentes y servidor MCP (`47` tools stdio + **Gateway HTTP multi-tenant**) | **Implementado y verificado** *(88/88 tests en 21 suites + E2E stdio & HTTP)* | `src/cli.ts`, `src/crm/`, `src/metrics/`, `src/seo/`, `src/branding/`, `src/media/`, `src/sales/`, `src/strategy/`, `src/talent/`, `src/market/`, `src/connectors/`, `docs/subagents/` |
+| **P5 — CRM, Quote-to-Cash, WhatsApp, Webhooks, Finanzas, Legal y MCP Oficial** | CRM SQLite, HubSpot v3 opcional, **Quote-to-Cash (Good-Better-Best + pagos locales + cobranza)**, **WhatsApp CTWA + Twilio Voice/SMS/WA**, **Reactivación + LTV (`crm_mine_reactivation_and_ltv`)**, **TikTok Live Commerce + RTMP**, **Landing Anti-AI-Slop (`DESIGN.md` + `/llms.txt`)**, **Cutout Alpha Matting (`media_cutout_composite`)**, **Atribución Real O19→O26**, **Webhooks HTTP vivos (`/lead`, `/webhooks/stripe`, `/webhooks/twilio`, `/webhooks/whatsapp`)**, **Conciliación CSV Bancario + Compras 3-Way**, **Estudio Multi-Capa de Anuncios (`14` arquetipos)** + **Motion `60fps`**, **Estudio Visual `npm run guia` (4 pestañas)**, SEO/GEO, Branding/Semiótica, Closing SPIN, ODI/ERRC, Talento/LinkedIn, Portales Tributarios/Leyes, CLI y servidor MCP (`54` tools stdio + **Gateway HTTP multi-tenant**) | **Implementado y verificado** *(100/100 tests en 28 suites + E2E stdio & HTTP)* | `src/cli.ts`, `src/crm/`, `src/metrics/`, `src/seo/`, `src/branding/`, `src/media/`, `src/sales/`, `src/strategy/`, `src/talent/`, `src/market/`, `src/connectors/`, `src/guide/`, `docs/subagents/` |
 | **P6 — Meta `PAUSED` Cascade Previews y CAPI** | Staging `Cascade Preview` validado contra `O03_Offer` y política `O04`–`O06`, creación `PAUSED`-only vía Meta Graph `v26.0`, CAPI `Purchase` deduplicado estrictamente desde `O26_Sale` no sintética | **Base implementada y probada** *(pendiente token Meta live en piloto)* | `src/connectors/meta/ads-execution-and-capi.ts`, [plan-maestro-v1.md](./docs/plans/plan-maestro-v1.md) |
 
 </details>
 
 <details>
-<summary><strong>2. Las 48 Herramientas MCP de <code>zokral-mcp</code> (con <code>ToolAnnotations</code> oficiales)</strong></summary>
+<summary><strong>2. Las 54 Herramientas MCP de <code>zokral-mcp</code> (con <code>ToolAnnotations</code> oficiales)</strong></summary>
 
 Todas las herramientas declaran `annotations` (`title`, `readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`) conforme a la especificación oficial MCP.
 
@@ -256,6 +258,12 @@ Todas las herramientas declaran `annotations` (`title`, `readOnlyHint`, `destruc
 | `team_build_employee_onboarding_sop` | Construye onboarding de 30 días, prueba de trabajo Semana 1 y KPIs alineados con SLA y regla `AT18`. | Solo lectura · Local |
 | `ad_design_studio_render` | Motor multi-capa Anti-AI-Slop (`CreatiPoster` + `OpenDesign` + `SVG→PNG`) con **14 arquetipos profesionales**, fuentes OFL empaquetadas, detector real de colisiones espaciales, grano analógico 35mm, contraste WCAG AA y prompt limpio de 7 componentes. | Escritura acotada · Media |
 | `motion_render_collage_video` | Motor ejecutable `9:16 @ 60fps` (*Collage Editorial / Smooth*): valida WCAG AA en 6 presets o paleta libre, genera hoja QA visual, aplica *parallax* en 4 capas `Z` + stagger carácter por carácter + `frena(x, 9.5)` + audio `-1.5 dBFS`. | Escritura acotada · Video 60fps |
+| `media_cutout_composite` | Recorte y compositing pro en capas (*Trimap* + matting vectorial + descontaminación de halo + *light wrap* + sombra de contacto `Cast Shadow`) hacia fondo blanco, estudio oscuro o cuadrícula. | Escritura acotada · Media |
+| `brand_build_anti_slop_landing` | Construye landing Anti-AI-Slop completa (`HTML` WCAG AA + `DESIGN.md` + `/llms.txt` + `JSON-LD`) auditada automáticamente por cero *slop* y con formulario conectado directo a `POST /lead` + WhatsApp trazable. | Escritura opcional · Web |
+| `crm_mine_reactivation_and_ltv` | Mina leads dormidos (`>72h`), cotizaciones frías y clientes con venta `O26` verificada (aislado `G01`) para generar secuencias de reactivación, seguimiento LTV y referidos con `idempotency_key`. | Solo lectura · CRM |
+| `tiktok_live_process_event` | Procesa eventos de `TikTok-Live-Connector` con neutralización `G12`: detecta intención de compra en vivo, captura lead tokenizado en CRM con precio real de Oferta y no confunde regalos con ventas `O26`. | Escritura idempotente · Live |
+| `tiktok_live_build_rtmp_pipeline` | Genera comando `FFmpeg` RTMP `9:16 24/7` y listener Node `tiktok-live-connector` redactando `stream_key` (`G07`) con advertencias reales de elegibilidad y moderación LIVE. | Solo lectura · Playout |
+| `crm_attribute_creative_revenue` | Registra creativos `O19_MediaAsset` con enlace `utm_content` o calcula ingresos reales atribuidos `O19 -> O24 -> O26` (excluyendo ventas sintéticas y devolviendo `null` cuando no hay leads). | Escritura/Lectura · Atribución |
 
 </details>
 
@@ -331,7 +339,7 @@ zokral/
     talent/                         # Búsqueda en bolsas/LinkedIn + ranking estructurado (recruiting.ts)
     market/                         # Noticias económicas, impuestos (TRIBU-CR/SAT/etc.) y leyes por país
     utils/                          # Helpers compartidos (SSRF guard, safeFetchPublicUrl anti-redirect)
-  tests/                            # 21 suites TDD (88 pruebas automatizadas + E2E stdio/HTTP)
+  tests/                            # 28 suites TDD (100 pruebas automatizadas + E2E stdio/HTTP/webhooks)
 ```
 
 </details>
@@ -342,12 +350,12 @@ zokral/
 
 ```bash
 npm run typecheck           # Verifica tipos estrictos TypeScript
-npm test                    # Compila y ejecuta las 88 pruebas automatizadas (E2E stdio + HTTP)
-npm run guia                # Abre http://127.0.0.1:4317 (números, ensayo y conversaciones reales)
-npm run doctor -- --live    # Prueba en vivo SQLite, 47 tools MCP, Openverse, Wikimedia, Datamuse, Remotive y RSS
+npm test                    # Compila y ejecuta las 100 pruebas automatizadas (E2E stdio, HTTP y webhooks)
+npm run guia                # Abre Estudio Visual Multi-Pestaña en http://127.0.0.1:4317
+npm run doctor -- --live    # Prueba en vivo SQLite, 54 tools MCP, Openverse, Wikimedia, Datamuse, Remotive y RSS
 npm run kickoff             # Ejecuta entrevista inicial + descubrimiento web sobre el proyecto actual
 npm run watch -- --business-id biz_1  # Monitor operativo: SLA leads, cotizaciones frías, margen y SEO/país
 npm run motion -- --spec escenas.json --out ./salida --qa-only  # Genera hoja QA o MP4 60fps Collage Editorial
 npm run mcp:start           # Inicia el servidor MCP local por stdio
-npm run mcp:http            # Inicia el gateway Streamable HTTP MCP multi-tenant (Bearer + rate limit 429)
+npm run mcp:http            # Inicia el gateway HTTP multi-tenant (/mcp, /lead, /webhooks/stripe, /webhooks/twilio, /webhooks/whatsapp)
 ```

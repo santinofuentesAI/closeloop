@@ -65,7 +65,13 @@ describe("Local Agent-Friendly MCP Server (stdio JSON-RPC handler)", () => {
     assert.ok(tools.some((t) => t.name === "ops_run_weekly_watch"));
     assert.ok(tools.some((t) => t.name === "brand_export_production_kit"));
     assert.ok(tools.some((t) => t.name === "motion_render_collage_video"));
-    assert.equal(tools.length, 48);
+    assert.ok(tools.some((t) => t.name === "media_cutout_composite"));
+    assert.ok(tools.some((t) => t.name === "brand_build_anti_slop_landing"));
+    assert.ok(tools.some((t) => t.name === "crm_mine_reactivation_and_ltv"));
+    assert.ok(tools.some((t) => t.name === "tiktok_live_process_event"));
+    assert.ok(tools.some((t) => t.name === "tiktok_live_build_rtmp_pipeline"));
+    assert.ok(tools.some((t) => t.name === "crm_attribute_creative_revenue"));
+    assert.equal(tools.length, 54);
     assert.ok(tools.some((t) => t.name === "product_reality_panel"));
     assert.ok(tools.some((t) => t.name === "product_record_real_conversation"));
 
@@ -651,7 +657,7 @@ describe("Local Agent-Friendly MCP Server (stdio JSON-RPC handler)", () => {
     store.close();
   });
 
-  it("exposes valid non-contradictory ToolAnnotations on all 48 tools and runs end-to-end over real stdio JSON-RPC", async () => {
+  it("exposes valid non-contradictory ToolAnnotations on all 54 tools and runs end-to-end over real stdio JSON-RPC", async () => {
     const serverEntry = path.resolve(
       path.dirname(fileURLToPath(import.meta.url)),
       "../../src/connectors/mcp/local-server.js"
@@ -723,7 +729,7 @@ describe("Local Agent-Friendly MCP Server (stdio JSON-RPC handler)", () => {
       }>;
     }).tools;
 
-    assert.equal(listPayload.length, 48);
+    assert.equal(listPayload.length, 54);
     for (const tool of listPayload) {
       assert.ok(tool.annotations, `Tool ${tool.name} missing MCP ToolAnnotations`);
       assert.ok(tool.annotations.title.length > 3);

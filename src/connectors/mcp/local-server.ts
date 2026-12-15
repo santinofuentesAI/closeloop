@@ -104,6 +104,18 @@ import {
 } from "../../sales/reviews-and-churn.js";
 import { CreativeBrief, nowUtc } from "../../contracts/index.js";
 import { ViralityPlanInput } from "../../media/hyperframes-spec.js";
+import { CutoutBackgroundMode, runProCutoutComposite } from "../../media/cutout-service.js";
+import { buildAntiSlopLanding, LandingTone } from "../../branding/landing-builder.js";
+import { mineDatabaseReactivationAndLtv } from "../../crm/database-reactivation.js";
+import {
+  buildTikTokLiveRtmpPipeline,
+  processTikTokLiveCommerceEvent,
+  TikTokLiveEventType,
+} from "../tiktok/live-commerce.js";
+import {
+  attributeCreativeRevenue,
+  registerCreativeAssetForAttribution,
+} from "../../media/creative-attribution.js";
 
 export interface JsonRpcRequest {
   jsonrpc: "2.0";
@@ -1189,6 +1201,141 @@ const RAW_MCP_TOOLS = [
       },
     },
   },
+  {
+    name: "media_cutout_composite",
+    description:
+      "Recorte y compositing pro en capas: Trimap, matting vectorial sin halos blancos, descontaminación de rebote, luz envolvente de borde y sombra de contacto hacia fondo estudio o cuadrícula.",
+    inputSchema: {
+      type: "object",
+      required: ["input_image_path", "output_cutout_png_path"],
+      properties: {
+        input_image_path: { type: "string" },
+        output_cutout_png_path: { type: "string" },
+        output_shadow_png_path: { type: ["string", "null"] },
+        background_mode: { type: "string", enum: ["white_studio", "quadratic_wall", "dark_studio"] },
+        target_env_hex: { type: ["string", "null"] },
+        bottom_fade_ratio: { type: ["number", "null"] },
+        erode_px: { type: ["number", "null"] },
+        threshold: { type: ["number", "null"] },
+        cast_shadow_blur_px: { type: ["number", "null"] },
+        cast_shadow_opacity: { type: ["number", "null"] },
+      },
+    },
+  },
+  {
+    name: "brand_build_anti_slop_landing",
+    description:
+      "Construye una landing Anti-AI-Slop completa (HTML WCAG AA + DESIGN.md + /llms.txt + JSON-LD Schema.org) con formulario conectado a POST /lead y auditoría automática de slop antes de entregar.",
+    inputSchema: {
+      type: "object",
+      required: [
+        "business_id",
+        "brand_name",
+        "niche",
+        "city_or_country",
+        "headline",
+        "value_proposition",
+        "proof_facts",
+        "steps",
+      ],
+      properties: {
+        business_id: { type: "string" },
+        brand_name: { type: "string" },
+        niche: { type: "string" },
+        city_or_country: { type: "string" },
+        headline: { type: "string" },
+        value_proposition: { type: "string" },
+        offer_price_text: { type: ["string", "null"] },
+        whatsapp_phone: { type: ["string", "null"] },
+        website_url: { type: ["string", "null"] },
+        lead_endpoint_path: { type: ["string", "null"] },
+        utm_source: { type: ["string", "null"] },
+        utm_content: { type: ["string", "null"] },
+        tone: { type: "string", enum: ["editorial_studio", "swiss_industrial", "warm_local_craft"] },
+        proof_facts: { type: "array", items: { type: "object" } },
+        steps: { type: "array", items: { type: "object" } },
+        faq_items: { type: "array", items: { type: "object" } },
+        palette_override: { type: "object" },
+        output_dir: { type: ["string", "null"] },
+      },
+    },
+  },
+  {
+    name: "crm_mine_reactivation_and_ltv",
+    description:
+      "Mina leads dormidos (>72h), cotizaciones frías y clientes con venta verificada (O26) aislados por negocio (G01) para generar secuencias de reactivación, retención LTV y referidos con guardas anti-spam.",
+    inputSchema: {
+      type: "object",
+      required: ["business_id"],
+      properties: {
+        business_id: { type: "string" },
+        dormant_min_hours: { type: "number" },
+        ltv_min_days: { type: "number" },
+        ltv_max_days: { type: "number" },
+        referral_incentive_text: { type: ["string", "null"] },
+        limit_per_segment: { type: "number" },
+      },
+    },
+  },
+  {
+    name: "tiktok_live_process_event",
+    description:
+      "Procesa eventos en vivo de TikTok-Live-Connector con neutralización G12 y aislamiento G01: detecta intención de compra en comentarios, captura lead tokenizado en CRM y redacta respuesta con precio real de Oferta.",
+    inputSchema: {
+      type: "object",
+      required: ["business_id", "room_id", "event_id", "event_type", "viewer_handle"],
+      properties: {
+        business_id: { type: "string" },
+        room_id: { type: "string" },
+        event_id: { type: "string" },
+        event_type: { type: "string", enum: ["comment", "gift", "join"] },
+        viewer_handle: { type: "string" },
+        comment_text: { type: ["string", "null"] },
+        gift_name: { type: ["string", "null"] },
+        gift_diamonds: { type: ["number", "null"] },
+      },
+    },
+  },
+  {
+    name: "tiktok_live_build_rtmp_pipeline",
+    description:
+      "Genera comando FFmpeg RTMP 9:16 24/7 y listener Node para TikTok-Live-Connector redactando el stream_key (G07) y detallando advertencias reales de elegibilidad LIVE y moderación.",
+    inputSchema: {
+      type: "object",
+      required: ["tiktok_username", "loop_video_path"],
+      properties: {
+        tiktok_username: { type: "string" },
+        loop_video_path: { type: "string" },
+        rtmp_server_url: { type: ["string", "null"] },
+        stream_key: { type: ["string", "null"] },
+        resolution: { type: "string", enum: ["1080x1920", "720x1280"] },
+        video_bitrate_kbps: { type: "number" },
+      },
+    },
+  },
+  {
+    name: "crm_attribute_creative_revenue",
+    description:
+      "Cierra el ciclo Creativo (O19) -> Lead (O24) -> Venta verificada (O26) por utm_content: registra activos creativos con enlace trazable o calcula ingresos reales atribuidos sin inflar vistas (G11/G15).",
+    inputSchema: {
+      type: "object",
+      required: ["business_id"],
+      properties: {
+        business_id: { type: "string" },
+        action: { type: "string", enum: ["report", "register"] },
+        include_synthetic_sales: { type: "boolean" },
+        asset_id: { type: "string" },
+        title: { type: "string" },
+        kind: { type: "string", enum: ["video", "audio", "image", "svg", "font", "document"] },
+        private_uri: { type: "string" },
+        archetype: { type: "string" },
+        channel: { type: "string" },
+        utm_content: { type: "string" },
+        campaign_id: { type: "string" },
+        landing_url: { type: "string" },
+      },
+    },
+  },
 ];
 
 export interface McpToolAnnotation {
@@ -1531,6 +1678,48 @@ const TOOL_ANNOTATIONS: Record<string, McpToolAnnotation> = {
   },
   motion_render_collage_video: {
     title: "Estudio Collage Editorial Motion 60fps",
+    readOnlyHint: false,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: false,
+  },
+  media_cutout_composite: {
+    title: "Recorte Pro Cutout + Sombra de Contacto",
+    readOnlyHint: false,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: false,
+  },
+  brand_build_anti_slop_landing: {
+    title: "Constructor Landing Anti-AI-Slop WCAG AA",
+    readOnlyHint: false,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: false,
+  },
+  crm_mine_reactivation_and_ltv: {
+    title: "Reactivación de Leads Dormidos y Secuencias LTV",
+    readOnlyHint: true,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: false,
+  },
+  tiktok_live_process_event: {
+    title: "Capturar Leads de Compra en TikTok Live",
+    readOnlyHint: false,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: false,
+  },
+  tiktok_live_build_rtmp_pipeline: {
+    title: "Pipeline RTMP FFmpeg + Listener TikTok Live",
+    readOnlyHint: true,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: false,
+  },
+  crm_attribute_creative_revenue: {
+    title: "Atribución Creativo O19 -> Lead O24 -> Venta O26",
     readOnlyHint: false,
     destructiveHint: false,
     idempotentHint: true,
@@ -3160,6 +3349,192 @@ export function createMcpHandler(
               screens
             );
             return { jsonrpc: "2.0", id, result: textResult(res, res.status !== "ready") };
+          }
+
+          case "media_cutout_composite": {
+            const res = runProCutoutComposite({
+              inputImagePath: requireStringArg(args, "input_image_path"),
+              outputCutoutPngPath: requireStringArg(args, "output_cutout_png_path"),
+              outputShadowPngPath:
+                typeof args.output_shadow_png_path === "string"
+                  ? args.output_shadow_png_path
+                  : null,
+              backgroundMode:
+                typeof args.background_mode === "string"
+                  ? (args.background_mode as CutoutBackgroundMode)
+                  : undefined,
+              targetEnvHex: typeof args.target_env_hex === "string" ? args.target_env_hex : null,
+              bottomFadeRatio:
+                typeof args.bottom_fade_ratio === "number" ? args.bottom_fade_ratio : null,
+              erodePx: typeof args.erode_px === "number" ? args.erode_px : null,
+              threshold: typeof args.threshold === "number" ? args.threshold : null,
+              castShadowBlurPx:
+                typeof args.cast_shadow_blur_px === "number" ? args.cast_shadow_blur_px : null,
+              castShadowOpacity:
+                typeof args.cast_shadow_opacity === "number" ? args.cast_shadow_opacity : null,
+            });
+            return { jsonrpc: "2.0", id, result: textResult(res, res.status !== "ready") };
+          }
+
+          case "brand_build_anti_slop_landing": {
+            const rawFacts = Array.isArray(args.proof_facts) ? args.proof_facts : [];
+            const proofFacts = rawFacts.map((item) => {
+              const obj = item && typeof item === "object" ? (item as Record<string, unknown>) : {};
+              return {
+                label: typeof obj.label === "string" ? obj.label : "Dato",
+                detail: typeof obj.detail === "string" ? obj.detail : "",
+              };
+            });
+            const rawSteps = Array.isArray(args.steps) ? args.steps : [];
+            const steps = rawSteps.map((item) => {
+              const obj = item && typeof item === "object" ? (item as Record<string, unknown>) : {};
+              return {
+                title: typeof obj.title === "string" ? obj.title : "Paso",
+                detail: typeof obj.detail === "string" ? obj.detail : "",
+              };
+            });
+            const rawFaqs = Array.isArray(args.faq_items) ? args.faq_items : undefined;
+            const faqItems = rawFaqs?.map((item) => {
+              const obj = item && typeof item === "object" ? (item as Record<string, unknown>) : {};
+              return {
+                question: typeof obj.question === "string" ? obj.question : "",
+                answer: typeof obj.answer === "string" ? obj.answer : "",
+              };
+            });
+            const pal =
+              args.palette_override && typeof args.palette_override === "object"
+                ? (args.palette_override as Record<string, unknown>)
+                : undefined;
+
+            const res = buildAntiSlopLanding({
+              businessId: requireStringArg(args, "business_id"),
+              brandName: requireStringArg(args, "brand_name"),
+              niche: requireStringArg(args, "niche"),
+              cityOrCountry: requireStringArg(args, "city_or_country"),
+              headline: requireStringArg(args, "headline"),
+              valueProposition: requireStringArg(args, "value_proposition"),
+              offerPriceText: typeof args.offer_price_text === "string" ? args.offer_price_text : null,
+              whatsappPhone: typeof args.whatsapp_phone === "string" ? args.whatsapp_phone : null,
+              websiteUrl: typeof args.website_url === "string" ? args.website_url : null,
+              leadEndpointPath:
+                typeof args.lead_endpoint_path === "string" ? args.lead_endpoint_path : null,
+              utmSource: typeof args.utm_source === "string" ? args.utm_source : null,
+              utmContent: typeof args.utm_content === "string" ? args.utm_content : null,
+              tone: typeof args.tone === "string" ? (args.tone as LandingTone) : undefined,
+              proofFacts,
+              steps,
+              faqItems,
+              paletteOverride: pal
+                ? {
+                    backgroundHex:
+                      typeof pal.background_hex === "string"
+                        ? pal.background_hex
+                        : typeof pal.backgroundHex === "string"
+                          ? pal.backgroundHex
+                          : undefined,
+                    surfaceHex:
+                      typeof pal.surface_hex === "string"
+                        ? pal.surface_hex
+                        : typeof pal.surfaceHex === "string"
+                          ? pal.surfaceHex
+                          : undefined,
+                    inkHex:
+                      typeof pal.ink_hex === "string"
+                        ? pal.ink_hex
+                        : typeof pal.inkHex === "string"
+                          ? pal.inkHex
+                          : undefined,
+                    accentHex:
+                      typeof pal.accent_hex === "string"
+                        ? pal.accent_hex
+                        : typeof pal.accentHex === "string"
+                          ? pal.accentHex
+                          : undefined,
+                  }
+                : undefined,
+              outputDir: typeof args.output_dir === "string" ? args.output_dir : null,
+            });
+            return { jsonrpc: "2.0", id, result: textResult(res, res.status !== "ready") };
+          }
+
+          case "crm_mine_reactivation_and_ltv": {
+            const minDays = typeof args.ltv_min_days === "number" ? args.ltv_min_days : 7;
+            const maxDays = typeof args.ltv_max_days === "number" ? args.ltv_max_days : 60;
+            const res = mineDatabaseReactivationAndLtv(store, {
+              workspaceId,
+              businessId: requireStringArg(args, "business_id"),
+              dormantMinHours:
+                typeof args.dormant_min_hours === "number" ? args.dormant_min_hours : undefined,
+              ltvCheckinDays: [minDays, maxDays],
+              referralIncentiveText:
+                typeof args.referral_incentive_text === "string"
+                  ? args.referral_incentive_text
+                  : null,
+              limitPerSegment:
+                typeof args.limit_per_segment === "number" ? args.limit_per_segment : undefined,
+            });
+            return { jsonrpc: "2.0", id, result: textResult(res) };
+          }
+
+          case "tiktok_live_process_event": {
+            const res = processTikTokLiveCommerceEvent(store, {
+              workspaceId,
+              businessId: requireStringArg(args, "business_id"),
+              roomId: requireStringArg(args, "room_id"),
+              eventId: requireStringArg(args, "event_id"),
+              eventType: requireStringArg(args, "event_type") as TikTokLiveEventType,
+              viewerHandle: requireStringArg(args, "viewer_handle"),
+              commentText: typeof args.comment_text === "string" ? args.comment_text : null,
+              giftName: typeof args.gift_name === "string" ? args.gift_name : null,
+              giftDiamonds: typeof args.gift_diamonds === "number" ? args.gift_diamonds : null,
+            });
+            return { jsonrpc: "2.0", id, result: textResult(res) };
+          }
+
+          case "tiktok_live_build_rtmp_pipeline": {
+            const res = buildTikTokLiveRtmpPipeline({
+              tiktokUsername: requireStringArg(args, "tiktok_username"),
+              loopVideoPath: requireStringArg(args, "loop_video_path"),
+              rtmpServerUrl:
+                typeof args.rtmp_server_url === "string" ? args.rtmp_server_url : null,
+              streamKey: typeof args.stream_key === "string" ? args.stream_key : null,
+              resolution:
+                args.resolution === "720x1280" || args.resolution === "1080x1920"
+                  ? args.resolution
+                  : undefined,
+              videoBitrateKbps:
+                typeof args.video_bitrate_kbps === "number" ? args.video_bitrate_kbps : undefined,
+            });
+            return { jsonrpc: "2.0", id, result: textResult(res, res.status === "missing_stream_key" ? false : false) };
+          }
+
+          case "crm_attribute_creative_revenue": {
+            const businessId = requireStringArg(args, "business_id");
+            const action = typeof args.action === "string" ? args.action : "report";
+            if (action === "register") {
+              const reg = registerCreativeAssetForAttribution(store, {
+                workspace_id: workspaceId,
+                business_id: businessId,
+                asset_id: typeof args.asset_id === "string" ? args.asset_id : undefined,
+                title: requireStringArg(args, "title"),
+                kind: (typeof args.kind === "string"
+                  ? args.kind
+                  : "image") as "video" | "audio" | "image" | "svg" | "font" | "document",
+                private_uri: requireStringArg(args, "private_uri"),
+                archetype: typeof args.archetype === "string" ? args.archetype : "editorial_prestige",
+                channel: typeof args.channel === "string" ? args.channel : "instagram",
+                utm_content: typeof args.utm_content === "string" ? args.utm_content : undefined,
+                campaign_id: typeof args.campaign_id === "string" ? args.campaign_id : undefined,
+                landing_url: typeof args.landing_url === "string" ? args.landing_url : undefined,
+              });
+              return { jsonrpc: "2.0", id, result: textResult(reg) };
+            }
+            const report = attributeCreativeRevenue(store, {
+              workspace_id: workspaceId,
+              business_id: businessId,
+              include_synthetic_sales: Boolean(args.include_synthetic_sales),
+            });
+            return { jsonrpc: "2.0", id, result: textResult(report) };
           }
 
           default:
