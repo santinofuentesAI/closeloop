@@ -1,6 +1,12 @@
 #!/usr/bin/env node
+import fs from "node:fs";
 import path from "node:path";
 import { CONTRACT_REGISTRY } from "./contracts/index.js";
+import {
+  CollageMotionProjectInput,
+  CollageMotionScreenInput,
+  buildAndRenderCollageMotion,
+} from "./media/motion-engine.js";
 import { MarketingStore } from "./workflows/store.js";
 import {
   ZOKRAL_MCP_TOOL_COUNT,
@@ -256,6 +262,42 @@ async function main(): Promise<void> {
     return;
   }
 
+  if (command === "motion") {
+    const specPath = strFlag(flags, "spec");
+    if (!specPath) {
+      process.stderr.write(
+        "Falta --spec <ruta_escenas.json> (contiene title, preset/paletteOverride y screens[]).\n"
+      );
+      process.exitCode = 1;
+      return;
+    }
+    const raw = JSON.parse(fs.readFileSync(path.resolve(specPath), "utf8")) as Partial<
+      CollageMotionProjectInput & { screens?: CollageMotionScreenInput[] }
+    >;
+    const qaOnly = Boolean(flags["qa-only"]);
+    const outDir = strFlag(flags, "out") ?? raw.outputDir ?? "./private/motion-out";
+    const res = buildAndRenderCollageMotion(
+      {
+        title: raw.title ?? "Zokral Motion",
+        preset: raw.preset,
+        paletteOverride: raw.paletteOverride,
+        claveFont: raw.claveFont,
+        chicoFont: raw.chicoFont,
+        chicoSizePx: raw.chicoSizePx,
+        claveMaxSizePx: raw.claveMaxSizePx,
+        fps: raw.fps,
+        voiceAudioPath: raw.voiceAudioPath,
+        outputDir: outDir,
+        runQaNow: true,
+        renderVideo: !qaOnly && Boolean(raw.renderVideo ?? true),
+      },
+      raw.screens ?? []
+    );
+    process.stdout.write(`${JSON.stringify(res, null, 2)}\n`);
+    if (res.status !== "ready") process.exitCode = 1;
+    return;
+  }
+
   if (command === "serve-http") {
     const port = numFlag(flags, "port") ?? 4318;
     const host = strFlag(flags, "host") ?? "127.0.0.1";
@@ -307,6 +349,9 @@ async function main(): Promise<void> {
       "",
       "  zokral guia [--port 4317]",
       "      Abre una página en esta computadora, en español llano, para saber si el negocio se sostiene.",
+      "",
+      "  zokral motion --spec ./escenas.json [--out ./private/motion-out] [--qa-only]",
+      "      Compone videos 9:16 @ 60fps estilo Collage Editorial / Smooth con 4 capas parallax, QA visual y audio.",
       "",
       "  zokral doctor [--live]",
       "      Verifica contratos O01..O32, SQLite, herramientas MCP y (con --live) conectividad web real.",

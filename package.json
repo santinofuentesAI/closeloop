@@ -16,7 +16,8 @@
     "kickoff": "node dist/src/cli.js kickoff",
     "watch": "node dist/src/cli.js watch",
     "doctor": "node dist/src/cli.js doctor",
-    "guia": "node dist/src/cli.js guia"
+    "guia": "node dist/src/cli.js guia",
+    "motion": "node dist/src/cli.js motion"
   },
   "dependencies": {
     "zod": "^3.24.2"

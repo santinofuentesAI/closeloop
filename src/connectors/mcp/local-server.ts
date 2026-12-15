@@ -92,6 +92,11 @@ import {
   renderProAdDesignStudio,
 } from "../../media/ad-design-studio.js";
 import {
+  CollageMotionScreenInput,
+  MotionPalettePreset,
+  buildAndRenderCollageMotion,
+} from "../../media/motion-engine.js";
+import {
   buildEmployeeOnboardingSop,
   CustomerReviewEntryInput,
   EmployeeRoleTemplate,
@@ -1105,7 +1110,7 @@ const RAW_MCP_TOOLS = [
   {
     name: "ad_design_studio_render",
     description:
-      "Motor Anti-AI-Slop multi-capa (CreatiPoster + OpenDesign + Takumi/SVG->PNG) con 10 arquetipos profesionales (6 PYME respuesta directa + 4 Agencia Global Tier-1: iconic_minimal_metaphor, cgi_splash_hero, split_portrait_brand_block, depth_watermark_hero), contraste WCAG AA, Depth Overlap y prompt fotográfico limpio de 7 componentes.",
+      "Motor Anti-AI-Slop multi-capa (CreatiPoster + OpenDesign + Takumi/SVG->PNG) con 14 arquetipos profesionales (dark_gourmet, organic_split_arrow, ranking_best_sellers, organic_promo_frame, retail_high_contrast, editorial_prestige, iconic_minimal_metaphor, cgi_splash_hero, split_portrait_brand_block, depth_watermark_hero, vintage_midcentury, editorial_collage, viral_hook_bold, mixed_media_doodle), colisiones reales, fuentes OFL empaquetadas, grano 35mm y prompt fotográfico limpio de 7 componentes.",
     inputSchema: {
       type: "object",
       required: ["archetype", "headline"],
@@ -1123,6 +1128,10 @@ const RAW_MCP_TOOLS = [
             "cgi_splash_hero",
             "split_portrait_brand_block",
             "depth_watermark_hero",
+            "vintage_midcentury",
+            "editorial_collage",
+            "viral_hook_bold",
+            "mixed_media_doodle",
           ],
         },
         format: { type: "string", enum: ["4:5", "1:1", "9:16", "16:9"] },
@@ -1139,8 +1148,44 @@ const RAW_MCP_TOOLS = [
         social_handle: { type: ["string", "null"] },
         hero_image_uri: { type: ["string", "null"] },
         ranking_items: { type: "array", items: { type: "object" } },
+        palette_override: { type: "object" },
+        grain_strength: { type: ["number", "null"] },
         output_svg_path: { type: ["string", "null"] },
         output_png_path: { type: ["string", "null"] },
+      },
+    },
+  },
+  {
+    name: "motion_render_collage_video",
+    description:
+      "Motor Collage Editorial / Smooth 9:16 @ 60fps: valida contraste WCAG AA en 6 presets o paleta personalizada libre, genera hoja de revisión QA visual, aplica 4 capas Z parallax + stagger por carácter + física frena(x, 9.5) + SFX alineados por pico y exporta MP4 con audio a -1.5 dBFS.",
+    inputSchema: {
+      type: "object",
+      required: ["title", "output_dir", "screens"],
+      properties: {
+        title: { type: "string" },
+        preset: {
+          type: "string",
+          enum: [
+            "editorial_green",
+            "crimson_alert",
+            "cobalt_finance",
+            "terracotta_luxury",
+            "indigo_tech",
+            "teal_clinic",
+          ],
+        },
+        palette_override: { type: "object" },
+        clave_font: { type: "string", enum: ["Instrument Serif", "Anton", "Playfair Display"] },
+        chico_font: { type: "string", enum: ["Inter", "Poppins", "Montserrat"] },
+        chico_size_px: { type: ["number", "null"] },
+        clave_max_size_px: { type: ["number", "null"] },
+        fps: { type: "number", enum: [30, 60] },
+        voice_audio_path: { type: ["string", "null"] },
+        output_dir: { type: "string" },
+        run_qa_now: { type: "boolean" },
+        render_video: { type: "boolean" },
+        screens: { type: "array", items: { type: "object" } },
       },
     },
   },
@@ -1479,6 +1524,13 @@ const TOOL_ANNOTATIONS: Record<string, McpToolAnnotation> = {
   },
   ad_design_studio_render: {
     title: "Estudio Multi-Capa de Anuncios Anti-AI-Slop",
+    readOnlyHint: false,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: false,
+  },
+  motion_render_collage_video: {
+    title: "Estudio Collage Editorial Motion 60fps",
     readOnlyHint: false,
     destructiveHint: false,
     idempotentHint: true,
@@ -2935,6 +2987,10 @@ export function createMcpHandler(
           }
 
           case "ad_design_studio_render": {
+            const pal =
+              args.palette_override && typeof args.palette_override === "object"
+                ? (args.palette_override as Record<string, unknown>)
+                : null;
             const res = renderProAdDesignStudio({
               archetype: requireStringArg(args, "archetype") as ProAdStyleArchetype,
               format: typeof args.format === "string" ? (args.format as AdCanvasFormat) : undefined,
@@ -2953,9 +3009,156 @@ export function createMcpHandler(
               rankingItems: Array.isArray(args.ranking_items)
                 ? (args.ranking_items as AdRankingItem[])
                 : undefined,
+              paletteOverride: pal
+                ? {
+                    backgroundHex:
+                      typeof pal.backgroundHex === "string"
+                        ? pal.backgroundHex
+                        : typeof pal.background_hex === "string"
+                        ? pal.background_hex
+                        : undefined,
+                    surfaceHex:
+                      typeof pal.surfaceHex === "string"
+                        ? pal.surfaceHex
+                        : typeof pal.surface_hex === "string"
+                        ? pal.surface_hex
+                        : undefined,
+                    inkHex:
+                      typeof pal.inkHex === "string"
+                        ? pal.inkHex
+                        : typeof pal.ink_hex === "string"
+                        ? pal.ink_hex
+                        : undefined,
+                    accentHex:
+                      typeof pal.accentHex === "string"
+                        ? pal.accentHex
+                        : typeof pal.accent_hex === "string"
+                        ? pal.accent_hex
+                        : undefined,
+                    secondaryAccentHex:
+                      typeof pal.secondaryAccentHex === "string"
+                        ? pal.secondaryAccentHex
+                        : typeof pal.secondary_accent_hex === "string"
+                        ? pal.secondary_accent_hex
+                        : undefined,
+                  }
+                : undefined,
+              grainStrength: typeof args.grain_strength === "number" ? args.grain_strength : null,
               outputSvgPath: typeof args.output_svg_path === "string" ? args.output_svg_path : null,
               outputPngPath: typeof args.output_png_path === "string" ? args.output_png_path : null,
             });
+            return { jsonrpc: "2.0", id, result: textResult(res, res.status !== "ready") };
+          }
+
+          case "motion_render_collage_video": {
+            const pal =
+              args.palette_override && typeof args.palette_override === "object"
+                ? (args.palette_override as Record<string, unknown>)
+                : null;
+            const rawScreens = Array.isArray(args.screens) ? args.screens : [];
+            const screens: CollageMotionScreenInput[] = rawScreens.map((item) => {
+              const s = (item ?? {}) as Record<string, unknown>;
+              return {
+                id: typeof s.id === "number" ? s.id : undefined,
+                startSec: typeof s.startSec === "number" ? s.startSec : Number(s.start_sec ?? 0),
+                endSec: typeof s.endSec === "number" ? s.endSec : Number(s.end_sec ?? 1.5),
+                darkMode: Boolean(s.darkMode ?? s.dark_mode),
+                overlayText:
+                  typeof s.overlayText === "boolean"
+                    ? s.overlayText
+                    : typeof s.overlay_text === "boolean"
+                    ? s.overlay_text
+                    : undefined,
+                chico: typeof s.chico === "string" ? s.chico : null,
+                clave: String(s.clave ?? ""),
+                claveCaps: Boolean(s.claveCaps ?? s.clave_caps),
+                pushSec:
+                  typeof s.pushSec === "number"
+                    ? s.pushSec
+                    : typeof s.push_sec === "number"
+                    ? s.push_sec
+                    : null,
+                imagePath:
+                  typeof s.imagePath === "string"
+                    ? s.imagePath
+                    : typeof s.image_path === "string"
+                    ? s.image_path
+                    : null,
+                cutoutWhiteBg: Boolean(s.cutoutWhiteBg ?? s.cutout_white_bg),
+                fullBleed: Boolean(s.fullBleed ?? s.full_bleed),
+                showRing:
+                  typeof s.showRing === "boolean"
+                    ? s.showRing
+                    : typeof s.show_ring === "boolean"
+                    ? s.show_ring
+                    : undefined,
+                sfxCue:
+                  typeof s.sfxCue === "string"
+                    ? (s.sfxCue as CollageMotionScreenInput["sfxCue"])
+                    : typeof s.sfx_cue === "string"
+                    ? (s.sfx_cue as CollageMotionScreenInput["sfxCue"])
+                    : undefined,
+              };
+            });
+            const res = buildAndRenderCollageMotion(
+              {
+                title: requireStringArg(args, "title"),
+                preset:
+                  typeof args.preset === "string" ? (args.preset as MotionPalettePreset) : undefined,
+                paletteOverride: pal
+                  ? {
+                      papelHex:
+                        typeof pal.papelHex === "string"
+                          ? pal.papelHex
+                          : typeof pal.papel_hex === "string"
+                          ? pal.papel_hex
+                          : undefined,
+                      oscuroHex:
+                        typeof pal.oscuroHex === "string"
+                          ? pal.oscuroHex
+                          : typeof pal.oscuro_hex === "string"
+                          ? pal.oscuro_hex
+                          : undefined,
+                      colorHex:
+                        typeof pal.colorHex === "string"
+                          ? pal.colorHex
+                          : typeof pal.color_hex === "string"
+                          ? pal.color_hex
+                          : undefined,
+                      luzHex:
+                        typeof pal.luzHex === "string"
+                          ? pal.luzHex
+                          : typeof pal.luz_hex === "string"
+                          ? pal.luz_hex
+                          : undefined,
+                      tintaHex:
+                        typeof pal.tintaHex === "string"
+                          ? pal.tintaHex
+                          : typeof pal.tinta_hex === "string"
+                          ? pal.tinta_hex
+                          : undefined,
+                    }
+                  : undefined,
+                claveFont:
+                  typeof args.clave_font === "string"
+                    ? (args.clave_font as "Instrument Serif" | "Anton" | "Playfair Display")
+                    : undefined,
+                chicoFont:
+                  typeof args.chico_font === "string"
+                    ? (args.chico_font as "Inter" | "Poppins" | "Montserrat")
+                    : undefined,
+                chicoSizePx: typeof args.chico_size_px === "number" ? args.chico_size_px : undefined,
+                claveMaxSizePx:
+                  typeof args.clave_max_size_px === "number" ? args.clave_max_size_px : undefined,
+                fps: args.fps === 30 ? 30 : 60,
+                voiceAudioPath:
+                  typeof args.voice_audio_path === "string" ? args.voice_audio_path : null,
+                outputDir: requireStringArg(args, "output_dir"),
+                runQaNow: args.run_qa_now !== false,
+                renderVideo: Boolean(args.render_video),
+              },
+              screens
+            );
             return { jsonrpc: "2.0", id, result: textResult(res, res.status !== "ready") };
           }
 

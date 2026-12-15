@@ -2,6 +2,7 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { calculateContrastRatio, normalizeHexColor } from "../branding/audit.js";
+import { ensureZokralFontconfig } from "../branding/fontconfig.js";
 
 export type ProAdStyleArchetype =
   | "dark_gourmet"
@@ -13,7 +14,11 @@ export type ProAdStyleArchetype =
   | "iconic_minimal_metaphor"
   | "cgi_splash_hero"
   | "split_portrait_brand_block"
-  | "depth_watermark_hero";
+  | "depth_watermark_hero"
+  | "vintage_midcentury"
+  | "editorial_collage"
+  | "viral_hook_bold"
+  | "mixed_media_doodle";
 
 export type AdCanvasFormat = "4:5" | "1:1" | "9:16" | "16:9";
 
@@ -50,6 +55,8 @@ export interface AdDesignStudioInput {
   };
   outputSvgPath?: string | null;
   outputPngPath?: string | null;
+  /** Optional 35mm monochrome analog film grain sigma (e.g., 3.2) applied to exported PNG */
+  grainStrength?: number | null;
 }
 
 export interface MultiLayerProtocolNode {
@@ -91,6 +98,7 @@ export interface AdDesignStudioResult {
   written_svg_path: string | null;
   written_png_path: string | null;
   rsvg_convert_available: boolean;
+  grain_applied?: boolean;
 }
 
 const CANVAS_DIMS: Record<AdCanvasFormat, { width: number; height: number }> = {
@@ -173,6 +181,34 @@ const DEFAULT_PALETTES: Record<
     ink: "#FFFFFF",
     accent: "#FFFFFF",
     secondary: "#F8D7DA",
+  },
+  vintage_midcentury: {
+    background: "#323230",
+    surface: "#262624",
+    ink: "#EADCB6",
+    accent: "#CEA21C",
+    secondary: "#1C1B1A",
+  },
+  editorial_collage: {
+    background: "#B89772",
+    surface: "#F5F1E8",
+    ink: "#1B1917",
+    accent: "#991B1B",
+    secondary: "#D97706",
+  },
+  viral_hook_bold: {
+    background: "#121318",
+    surface: "#FF4D3D",
+    ink: "#FFFFFF",
+    accent: "#B7F34D",
+    secondary: "#1D39C4",
+  },
+  mixed_media_doodle: {
+    background: "#F4F1EA",
+    surface: "#E5DEC9",
+    ink: "#141413",
+    accent: "#E11D48",
+    secondary: "#2563EB",
   },
 };
 
@@ -306,8 +342,97 @@ function buildCleanPhotoPrompt(input: AdDesignStudioInput, format: AdCanvasForma
     cgi_splash_hero: `${format} 1/4000s high-speed macro studio beverage/product photograph of ${subject} tilted dynamically at -10 degrees covered in icy micro-condensation droplets with an explosive frozen liquid splash and floating crystal ice cubes against a deep radial monochromatic navy-blue studio backdrop (#003B8E to #001438) with dual lateral rim lights; STRICT RULE: ZERO text, ZERO watermarks.`,
     split_portrait_brand_block: `${format} raw candid editorial close-up lifestyle portrait of a real person genuinely enjoying ${subject} bathed in warm natural sunlight, authentic skin texture and film grain, framed tightly to fill 100% of the left vertical half of the composition with zero stock-photo pose; STRICT RULE: ZERO text, ZERO logos, ZERO watermarks.`,
     depth_watermark_hero: `${format} dramatic shallow depth-of-field studio photograph (50mm f/1.8) of a human hand holding chilled ${subject} razor-sharp in the center foreground with specular condensation highlights, cleanly isolated on a deep rich crimson backdrop (#A60B12) for three-plane blurred background typography depth; STRICT RULE: ZERO text, ZERO watermarks.`,
+    vintage_midcentury: `${format} contemporary mid-century editorial risograph/screenprint illustration of ${subject} in dynamic foreshortened perspective using strictly flat 3-ink palette (#323230 charcoal, #CEA21C mustard gold, #EADCB6 bone cream) with bold hand-inked lines on flat solid #323230 backdrop; ZERO gradients, ZERO text, ZERO watermarks.`,
+    editorial_collage: `${format} tactile editorial photo of ${subject} evenly lit against neutral studio background ready for torn-paper collage compositing over warm kraft cardboard (#B89772) with crisp organic shadows; STRICT RULE: ZERO text, ZERO stickers, ZERO watermarks.`,
+    viral_hook_bold: `${format} ultra-high-contrast editorial close-up of ${subject} against a dark moody background (#121318), expressive eye contact or iconic action silhouette leaving clean bold top/left area for 1-3 word Neo-Bauhaus hook; STRICT RULE: ZERO text, ZERO watermarks.`,
+    mixed_media_doodle: `${format} crisp sun-drenched outdoor lifestyle commercial photograph of ${subject} in natural daylight with clean breathing room around edges for black brush-ink 3D doodle illustration wrapping behind and around the product; STRICT RULE: ZERO text, ZERO watermarks.`,
   };
   return basePrompts[input.archetype];
+}
+
+const INTENTIONAL_OVERLAP_PAIRS = new Set([
+  "editorial_headline_behind<>editorial_subject_depth_overlap",
+  "blurred_watermark<>sharp_foreground_hero",
+  "hero_photo<>price_starburst",
+  "ribbon<>headline",
+  "vintage_monolith<>vintage_subject_cutout",
+]);
+
+function boxesIntersect(a: MultiLayerProtocolNode, b: MultiLayerProtocolNode): boolean {
+  return (
+    a.x < b.x + b.width &&
+    a.x + a.width > b.x &&
+    a.y < b.y + b.height &&
+    a.y + a.height > b.y
+  );
+}
+
+/** Real spatial bounding-box collision and margin verification (PosterLLaVA guard). */
+export function evaluateSpatialChecks(
+  layers: MultiLayerProtocolNode[],
+  canvasW: number,
+  canvasH: number,
+  format: AdCanvasFormat
+): { collisions_detected: string[]; safe_margin_ok: boolean } {
+  const collisions: string[] = [];
+  let safeMarginOk = true;
+  const minSideMargin = Math.round(canvasW * 0.025);
+
+  const checkLayers = layers.filter(
+    (l) => l.role === "typography" || l.role === "badge" || l.role === "cta"
+  );
+
+  for (const l of checkLayers) {
+    if (l.layer_id === "blurred_watermark") continue;
+    if (l.x < minSideMargin || l.x + l.width > canvasW - minSideMargin || l.y < 0 || l.y + l.height > canvasH) {
+      safeMarginOk = false;
+      collisions.push(`margin_overflow:${l.layer_id}`);
+    }
+    if (format === "9:16" && (l.y < 140 || l.y + l.height > canvasH - 180)) {
+      if (l.role === "typography" || l.role === "cta") {
+        collisions.push(`safe_zone_9x16_risk:${l.layer_id}`);
+      }
+    }
+  }
+
+  for (let i = 0; i < checkLayers.length; i += 1) {
+    for (let j = i + 1; j < checkLayers.length; j += 1) {
+      const a = checkLayers[i]!;
+      const b = checkLayers[j]!;
+      const pairA = `${a.layer_id}<>${b.layer_id}`;
+      const pairB = `${b.layer_id}<>${a.layer_id}`;
+      if (INTENTIONAL_OVERLAP_PAIRS.has(pairA) || INTENTIONAL_OVERLAP_PAIRS.has(pairB)) {
+        continue;
+      }
+      if (boxesIntersect(a, b)) {
+        collisions.push(`collision:${pairA}`);
+      }
+    }
+  }
+
+  return { collisions_detected: collisions, safe_margin_ok: safeMarginOk };
+}
+
+function applyMonochromeFilmGrain(pngPath: string, sigma: number): boolean {
+  const clamped = Math.max(0.5, Math.min(8.0, sigma));
+  const script = [
+    "import sys, numpy as np",
+    "from PIL import Image",
+    "p, s = sys.argv[1], float(sys.argv[2])",
+    "arr = np.array(Image.open(p).convert('RGB')).astype(np.float32)",
+    "rng = np.random.default_rng(77)",
+    "noise = rng.normal(0.0, s, (arr.shape[0], arr.shape[1], 1))",
+    "Image.fromarray(np.clip(arr + noise, 0, 255).astype(np.uint8)).save(p)",
+  ].join("\n");
+  try {
+    const res = spawnSync("python3", ["-c", script, pngPath, String(clamped)], {
+      stdio: "ignore",
+      timeout: 8000,
+    });
+    return res.status === 0;
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -352,7 +477,8 @@ export function renderProAdDesignStudio(input: AdDesignStudioInput): AdDesignStu
   const headlineSurface =
     input.archetype === "ranking_best_sellers" ||
     input.archetype === "organic_promo_frame" ||
-    input.archetype === "split_portrait_brand_block"
+    input.archetype === "split_portrait_brand_block" ||
+    input.archetype === "editorial_collage"
       ? palette.surface
       : palette.background;
   const headlineContrast = calculateContrastRatio(palette.ink, headlineSurface);
@@ -955,6 +1081,206 @@ export function renderProAdDesignStudio(input: AdDesignStudioInput): AdDesignStu
       `<text x="${W / 2}" y="${H - 58}" text-anchor="middle" font-family="Poppins, Montserrat, sans-serif" font-size="22" font-weight="600" letter-spacing="11" fill="${palette.ink}" opacity="0.92">${escapeXml(microTag)}</text>`
     );
     layers.push({ layer_id: "micro_tagline", role: "typography", x: 64, y: H - 86, width: W - 128, height: 38, z_index: 3, editable_field: "headline" });
+  } else if (input.archetype === "vintage_midcentury") {
+    // 11. Cartel Vintage Mid-Century (San Bosco exact 3-ink poster system: hero illustration top + compact Anton monolith + vertical -90° label)
+    bodyParts.push(`<rect width="${W}" height="${H}" fill="${palette.background}" />`);
+    layers.push({ layer_id: "vintage_bg", role: "background", x: 0, y: 0, width: W, height: H, z_index: 0 });
+
+    const sideMargin = Math.round(W * 0.12);
+    const monoTop = Math.round(H * 0.50);
+    const monoBottom = Math.round(H * 0.925);
+
+    // Bottom typographic monolith rendered first so foreground illustration/shoe can overlap slightly
+    const hLines = splitIntoBalancedLines(headline.toUpperCase(), 2, 10);
+    const topWord = hLines[0] ?? headline.toUpperCase();
+    const botWord = hLines[1] ?? (input.subheadline ?? "").toUpperCase();
+    const leftTextX = sideMargin + 86;
+    const rightColW = W - sideMargin - leftTextX;
+
+    if (input.eyebrow) {
+      bodyParts.push(
+        `<g transform="translate(${sideMargin + 56}, ${monoBottom}) rotate(-90) scale(1.04, 1.0)">`,
+        `  <text x="0" y="0" font-family="Anton, Oswald, sans-serif" font-size="64" font-weight="400" letter-spacing="1.5" fill="${palette.ink}">${escapeXml(input.eyebrow.toUpperCase())}</text>`,
+        `</g>`
+      );
+    }
+
+    const topScaleX = topWord.length > 6 ? 0.72 : 0.84;
+    bodyParts.push(
+      `<g transform="translate(${leftTextX}, ${Math.round(H * 0.708)}) scale(${topScaleX}, 1.03)">`,
+      `  <text x="0" y="0" font-family="Anton, Oswald, sans-serif" font-size="310" font-weight="400" letter-spacing="-2" fill="${palette.ink}">${escapeXml(topWord)}</text>`,
+      `</g>`
+    );
+
+    if (input.priceText || input.contactLine) {
+      const stackText = (input.priceText ?? input.contactLine ?? "").trim();
+      const stackLines = splitIntoBalancedLines(stackText, 3, 10);
+      stackLines.forEach((ln, idx) => {
+        bodyParts.push(
+          `<text x="${Math.round(W * 0.652)}" y="${Math.round(H * 0.608) + idx * 66}" font-family="Anton, Barlow Condensed, sans-serif" font-size="60" font-weight="400" fill="${palette.ink}">${escapeXml(ln)}</text>`
+        );
+      });
+    }
+
+    if (botWord) {
+      const botScaleX = botWord.length > 6 ? 0.74 : 0.82;
+      bodyParts.push(
+        `<g transform="translate(${leftTextX}, ${monoBottom}) scale(${botScaleX}, 1.04)">`,
+        `  <text x="0" y="0" font-family="Anton, Oswald, sans-serif" font-size="316" font-weight="400" letter-spacing="-2" fill="${palette.ink}">${escapeXml(botWord)}</text>`,
+        `</g>`
+      );
+    }
+    layers.push({
+      layer_id: "vintage_monolith",
+      role: "typography",
+      x: sideMargin,
+      y: monoTop,
+      width: rightColW + 86,
+      height: monoBottom - monoTop,
+      z_index: 1,
+      editable_field: "headline",
+    });
+
+    if (heroUri) {
+      bodyParts.push(
+        `<image href="${heroUri}" x="${Math.round(W * 0.135)}" y="22" width="${Math.round(W * 0.73)}" height="${Math.round(H * 0.48)}" preserveAspectRatio="xMidYMid meet" />`
+      );
+      layers.push({
+        layer_id: "vintage_subject_cutout",
+        role: "photo",
+        x: Math.round(W * 0.135),
+        y: 22,
+        width: Math.round(W * 0.73),
+        height: Math.round(H * 0.48),
+        z_index: 2,
+        editable_field: "heroImageUri",
+      });
+    }
+  } else if (input.archetype === "editorial_collage") {
+    // 12. Collage Editorial Kraft / Scrapbook: kraft paper texture + torn white card + rotated photo frame + tape strips
+    bodyParts.push(`<rect width="${W}" height="${H}" fill="${palette.background}" />`);
+    layers.push({ layer_id: "kraft_bg", role: "background", x: 0, y: 0, width: W, height: H, z_index: 0 });
+
+    // Torn-edge cream paper block on top supporting headline
+    const cardW = W - 128;
+    const cardH = Math.round(H * 0.25);
+    const tornPath = `M 64 78 L ${W - 64} 72 L ${W - 64} ${72 + cardH} Q ${Math.round(W * 0.75)} ${72 + cardH - 14}, ${Math.round(W * 0.50)} ${72 + cardH + 8} Q ${Math.round(W * 0.25)} ${72 + cardH - 10}, 64 ${72 + cardH} Z`;
+    bodyParts.push(`<path d="${tornPath}" fill="${palette.surface}" filter="url(#softShadow)" />`);
+    // Decorative paper tape strips
+    bodyParts.push(
+      `<rect x="110" y="54" width="128" height="34" transform="rotate(-12 174 71)" fill="${palette.secondary_accent}" opacity="0.68" />`,
+      `<rect x="${W - 238}" y="58" width="128" height="34" transform="rotate(9 ${W - 174} 75)" fill="${palette.secondary_accent}" opacity="0.68" />`
+    );
+
+    const hLines = splitIntoBalancedLines(headline.toUpperCase(), 2, 14);
+    const hSize = autoFitFontSize(hLines[0] ?? headline, cardW - 64, 96, 52, 0.52);
+    hLines.forEach((ln, idx) => {
+      bodyParts.push(
+        `<text x="${W / 2}" y="${164 + idx * Math.round(hSize * 0.94)}" text-anchor="middle" font-family="Anton, Poppins, sans-serif" font-size="${hSize}" letter-spacing="-1" fill="${palette.ink}">${escapeXml(ln)}</text>`
+      );
+    });
+    layers.push({ layer_id: "collage_headline_card", role: "typography", x: 64, y: 72, width: cardW, height: cardH, z_index: 2, editable_field: "headline" });
+
+    // Rotated Polaroid / scrapbook photo cutout in center
+    const frameW = Math.round(W * 0.76);
+    const frameH = Math.round(H * 0.48);
+    const fx = Math.round((W - frameW) / 2);
+    const fy = Math.round(H * 0.36);
+    bodyParts.push(`<g transform="rotate(-2.5 ${W / 2} ${fy + frameH / 2})" filter="url(#softShadow)">`);
+    bodyParts.push(`  <rect x="${fx}" y="${fy}" width="${frameW}" height="${frameH}" rx="4" fill="#FFFFFF" />`);
+    if (heroUri) {
+      bodyParts.push(`  <image href="${heroUri}" x="${fx + 22}" y="${fy + 22}" width="${frameW - 44}" height="${frameH - 86}" preserveAspectRatio="xMidYMid slice" />`);
+    } else {
+      bodyParts.push(`  <rect x="${fx + 22}" y="${fy + 22}" width="${frameW - 44}" height="${frameH - 86}" fill="${palette.accent}" opacity="0.18" />`);
+    }
+    if (input.subheadline) {
+      bodyParts.push(`  <text x="${W / 2}" y="${fy + frameH - 24}" text-anchor="middle" font-family="Playfair Display, Georgia, serif" font-style="italic" font-size="28" fill="${palette.ink}">${escapeXml(input.subheadline)}</text>`);
+    }
+    bodyParts.push(`</g>`);
+    layers.push({ layer_id: "collage_photo_frame", role: "photo", x: fx, y: fy, width: frameW, height: frameH, z_index: 3, editable_field: "heroImageUri" });
+
+    if (input.ctaText || input.priceText) {
+      const ctaY = H - 118;
+      bodyParts.push(
+        `<rect x="${W / 2 - 220}" y="${ctaY}" width="440" height="64" rx="8" transform="rotate(1.5 ${W / 2} ${ctaY + 32})" fill="${palette.accent}" filter="url(#hardBadgeShadow)" />`,
+        `<text x="${W / 2}" y="${ctaY + 42}" text-anchor="middle" transform="rotate(1.5 ${W / 2} ${ctaY + 32})" font-family="Poppins, sans-serif" font-weight="800" font-size="28" letter-spacing="1.5" fill="#FFFFFF">${escapeXml((input.ctaText ?? input.priceText ?? "").toUpperCase())}</text>`
+      );
+      layers.push({ layer_id: "collage_cta", role: "cta", x: W / 2 - 220, y: ctaY, width: 440, height: 64, z_index: 4, editable_field: "ctaText" });
+    }
+  } else if (input.archetype === "viral_hook_bold") {
+    // 13. Miniatura Viral / Urgencia Neo-Bauhaus: 1-4 giant bold words + geometric Bauhaus blocks + high contrast
+    bodyParts.push(`<rect width="${W}" height="${H}" fill="${palette.background}" />`);
+    bodyParts.push(
+      `<circle cx="${W - 70}" cy="70" r="190" fill="${palette.secondary_accent}" opacity="0.92" />`,
+      `<circle cx="95" cy="${H - 65}" r="220" fill="${palette.accent}" opacity="0.95" />`
+    );
+    layers.push({ layer_id: "bauhaus_bg", role: "background", x: 0, y: 0, width: W, height: H, z_index: 0 });
+
+    if (heroUri) {
+      const pH = Math.round(H * 0.56);
+      bodyParts.push(
+        `<image href="${heroUri}" x="72" y="${Math.round(H * 0.34)}" width="${W - 144}" height="${pH}" preserveAspectRatio="xMidYMid meet" filter="url(#softShadow)" />`
+      );
+      layers.push({ layer_id: "viral_subject", role: "photo", x: 72, y: Math.round(H * 0.34), width: W - 144, height: pH, z_index: 1, editable_field: "heroImageUri" });
+    }
+
+    const hLines = splitIntoBalancedLines(headline.toUpperCase(), 2, 10);
+    const hSize = autoFitFontSize(hLines[0] ?? headline, W - 140, 148, 76, 0.54);
+    hLines.forEach((ln, idx) => {
+      bodyParts.push(
+        `<text x="72" y="${178 + idx * Math.round(hSize * 0.90)}" font-family="Archivo Black, Anton, sans-serif" font-size="${hSize}" font-weight="900" letter-spacing="-3" fill="${palette.ink}" stroke="#000000" stroke-width="10" paint-order="stroke fill" filter="url(#softShadow)">${escapeXml(ln)}</text>`
+      );
+    });
+    layers.push({ layer_id: "viral_hook_headline", role: "typography", x: 72, y: 72, width: W - 144, height: hLines.length * Math.round(hSize * 0.95), z_index: 2, editable_field: "headline" });
+
+    if (input.badgeText || input.subheadline) {
+      const pillY = H - 150;
+      const badgeTxt = (input.badgeText ?? input.subheadline ?? "").toUpperCase();
+      bodyParts.push(
+        `<rect x="${W - 440}" y="${pillY}" width="376" height="72" rx="12" fill="${palette.surface}" filter="url(#hardBadgeShadow)" />`,
+        `<text x="${W - 252}" y="${pillY + 47}" text-anchor="middle" font-family="Poppins, sans-serif" font-weight="900" font-size="30" letter-spacing="1.5" fill="#FFFFFF">${escapeXml(badgeTxt)}</text>`
+      );
+      layers.push({ layer_id: "viral_badge", role: "badge", x: W - 440, y: pillY, width: 376, height: 72, z_index: 3, editable_field: "badgeText" });
+    }
+  } else if (input.archetype === "mixed_media_doodle") {
+    // 14. Mixed-Media Foto Real + Tinta 3D: sunlit photography + hand-drawn organic ink loops & circular brand stamp
+    bodyParts.push(`<rect width="${W}" height="${H}" fill="${palette.background}" />`);
+    layers.push({ layer_id: "mixed_bg", role: "background", x: 0, y: 0, width: W, height: H, z_index: 0 });
+
+    if (heroUri) {
+      bodyParts.push(
+        `<image href="${heroUri}" x="0" y="${Math.round(H * 0.24)}" width="${W}" height="${Math.round(H * 0.76)}" preserveAspectRatio="xMidYMid slice" />`
+      );
+      layers.push({ layer_id: "mixed_photo", role: "photo", x: 0, y: Math.round(H * 0.24), width: W, height: Math.round(H * 0.76), z_index: 1, editable_field: "heroImageUri" });
+    }
+
+    // Organic hand-drawn brush strokes wrapping dynamically around the product zone
+    bodyParts.push(
+      `<g fill="none" stroke="${palette.ink}" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" opacity="0.90">`,
+      `  <path d="M 110 ${Math.round(H * 0.62)} C 60 ${Math.round(H * 0.50)}, 140 ${Math.round(H * 0.42)}, 220 ${Math.round(H * 0.44)}" />`,
+      `  <path d="M ${W - 120} ${Math.round(H * 0.48)} C ${W - 40} ${Math.round(H * 0.58)}, ${W - 90} ${Math.round(H * 0.74)}, ${W - 190} ${Math.round(H * 0.72)}" />`,
+      `  <path d="M 140 ${Math.round(H * 0.70)} L 175 ${Math.round(H * 0.72)} M 132 ${Math.round(H * 0.74)} L 172 ${Math.round(H * 0.74)}" />`,
+      `</g>`
+    );
+
+    const hLines = splitIntoBalancedLines(headline.toUpperCase(), 2, 16);
+    const hSize = autoFitFontSize(hLines[0] ?? headline, W - 160, 84, 48, 0.52);
+    hLines.forEach((ln, idx) => {
+      bodyParts.push(
+        `<text x="72" y="${142 + idx * Math.round(hSize * 0.95)}" font-family="Poppins, Archivo Black, sans-serif" font-size="${hSize}" font-weight="900" letter-spacing="-1.5" fill="${palette.accent}">${escapeXml(ln)}</text>`
+      );
+    });
+    layers.push({ layer_id: "mixed_headline", role: "typography", x: 72, y: 66, width: W - 160, height: hLines.length * Math.round(hSize * 0.96), z_index: 2, editable_field: "headline" });
+
+    if (input.brandName) {
+      const cx = W - 148;
+      const cy = 132;
+      bodyParts.push(
+        `<circle cx="${cx}" cy="${cy}" r="74" fill="${palette.accent}" filter="url(#hardBadgeShadow)" />`,
+        `<text x="${cx}" y="${cy + 10}" text-anchor="middle" font-family="Playfair Display, Georgia, serif" font-style="italic" font-weight="700" font-size="28" fill="#FFFFFF">${escapeXml(input.brandName.slice(0, 10))}</text>`
+      );
+      layers.push({ layer_id: "mixed_brand_seal", role: "badge", x: cx - 74, y: cy - 74, width: 148, height: 148, z_index: 3, editable_field: "brandName" });
+    }
   } else {
     // Ref E: Editorial Prestigio (BARCELONA exact 1:1 Depth Overlap engine!)
     // Monumental Cinzel headline renders BEHIND transparent subject cutout with clean 3.3% left/right margins
@@ -1012,6 +1338,7 @@ export function renderProAdDesignStudio(input: AdDesignStudioInput): AdDesignStu
   const rsvgAvailable = checkRsvgAvailable();
   let writtenSvg: string | null = null;
   let writtenPng: string | null = null;
+  let grainApplied = false;
 
   if (input.outputSvgPath?.trim()) {
     const absSvg = path.resolve(input.outputSvgPath.trim());
@@ -1027,17 +1354,24 @@ export function renderProAdDesignStudio(input: AdDesignStudioInput): AdDesignStu
     if (!writtenSvg) {
       fs.writeFileSync(tmpSvg, svgMarkup, "utf8");
     }
+    const fontEnv = ensureZokralFontconfig(process.env);
     const conv = spawnSync("rsvg-convert", ["-w", String(W), "-h", String(H), "-o", absPng, tmpSvg], {
       stdio: "pipe",
       timeout: 15000,
+      env: fontEnv,
     });
     if (!writtenSvg && fs.existsSync(tmpSvg)) {
       fs.unlinkSync(tmpSvg);
     }
     if (conv.status === 0 && fs.existsSync(absPng)) {
       writtenPng = absPng;
+      if (typeof input.grainStrength === "number" && input.grainStrength > 0) {
+        grainApplied = applyMonochromeFilmGrain(absPng, input.grainStrength);
+      }
     }
   }
+
+  const spatialChecks = evaluateSpatialChecks(layers, W, H, format);
 
   return {
     status: wcagPassed ? "ready" : "invalid_contrast",
@@ -1051,15 +1385,13 @@ export function renderProAdDesignStudio(input: AdDesignStudioInput): AdDesignStu
       headline_contrast: headlineContrast,
       wcag_aa_passed: wcagPassed,
     },
-    spatial_checks: {
-      collisions_detected: [],
-      safe_margin_ok: true,
-    },
+    spatial_checks: spatialChecks,
     layer_protocol: layers,
     clean_photo_prompt_7_components: buildCleanPhotoPrompt(input, format),
     svg_markup: svgMarkup,
     written_svg_path: writtenSvg,
     written_png_path: writtenPng,
     rsvg_convert_available: rsvgAvailable,
+    grain_applied: grainApplied,
   };
 }

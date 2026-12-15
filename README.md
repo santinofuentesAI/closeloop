@@ -8,8 +8,8 @@
 
 [![Node.js 22+](https://img.shields.io/badge/Node.js-22%2B-059669?style=for-the-badge&logo=nodedotjs&logoColor=white)](https://nodejs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-Strict-10B981?style=for-the-badge&logo=typescript&logoColor=white)](./tsconfig.json)
-[![Tests](https://img.shields.io/badge/Tests-88%2F88%20Passing-10B981?style=for-the-badge)](#)
-[![Herramientas IA](https://img.shields.io/badge/Herramientas%20IA-47%20Listas-F59E0B?style=for-the-badge&logoColor=black)](#-conectar-zokral-a-tu-asistente-de-ia-claude--cursor--antigravity)
+[![Tests](https://img.shields.io/badge/Tests-91%2F91%20Passing-10B981?style=for-the-badge)](#)
+[![Herramientas IA](https://img.shields.io/badge/Herramientas%20IA-48%20Listas-F59E0B?style=for-the-badge&logoColor=black)](#-conectar-zokral-a-tu-asistente-de-ia-claude--cursor--antigravity)
 [![Subagentes](https://img.shields.io/badge/Especialistas-7%20Listos-065F46?style=for-the-badge)](#-tus-7-especialistas-listos-para-ayudarte)
 [![Regla G01-G16](https://img.shields.io/badge/Regla-Cero%20Humo-022C22?style=for-the-badge)](./AGENTS.md)
 
@@ -41,10 +41,10 @@ Además de marketing, CRM y finanzas, **Zokral** ahora incluye un pipeline visua
 
 | Capacidad | Qué produce realmente | Skill / Motor en el repo |
 |---|---|---|
-| **Anuncios Anti-AI-Slop (`10` arquetipos)** | Piezas editables multi-capa (`SVG → PNG`, `1:1` / `4:5` / `9:16` / `16:9`) con contraste WCAG AA y prompt fotográfico limpio de 7 componentes: `dark_gourmet`, `organic_split_arrow`, `ranking_best_sellers`, `organic_promo_frame`, `retail_high_contrast`, `editorial_prestige` (**Depth Overlap real**) + 4 Tier-1 globales (`iconic_minimal_metaphor`, `cgi_splash_hero`, `split_portrait_brand_block`, `depth_watermark_hero`). | `ad_design_studio_render` + [pro-ad-design-anti-slop](./skills/pro-ad-design-anti-slop/SKILL.md) |
+| **Anuncios Anti-AI-Slop (`14` arquetipos)** | Piezas editables multi-capa (`SVG → PNG`, `1:1` / `4:5` / `9:16` / `16:9`) con fuentes OFL empaquetadas, detector real de colisiones espaciales, grano 35mm y prompt fotográfico limpio de 7 componentes: `dark_gourmet`, `organic_split_arrow`, `ranking_best_sellers`, `organic_promo_frame`, `retail_high_contrast`, `editorial_prestige` (**Depth Overlap**), 4 Tier-1 globales (`iconic_minimal_metaphor`, `cgi_splash_hero`, `split_portrait_brand_block`, `depth_watermark_hero`) y 4 editoriales/virales (`vintage_midcentury`, `editorial_collage`, `viral_hook_bold`, `mixed_media_doodle`). | `ad_design_studio_render` + [pro-ad-design-anti-slop](./skills/pro-ad-design-anti-slop/SKILL.md) |
 | **Biblioteca Óptica Forense (`110+` refs)** | Reglas geométricas, jerarquía tipográfica, física de color/iluminación y economía visual extraídas de campañas reales PYME y referentes globales (*Coca-Cola*, *Pepsi*, *Cannes Lions*). | [ad-visual-context-library](./skills/ad-visual-context-library/SKILL.md) |
 | **Recortes y Fusión Sin Halo** | Pipeline profesional de *Trimap* + *Alpha Matting* vectorial, *Color Decontamination* (*defringing*), *Edge Ambient Occlusion*, *Light Wrap* y sombra proyectada real sobre tipografía (*Cast Shadow*). | [pro-cutout-and-compositing](./skills/pro-cutout-and-compositing/SKILL.md) |
-| **Videos Motion Graphics `9:16 @ 60fps`** | Estilo *Collage Editorial / Smooth* **100% adaptable a cualquier color, marca o nicho** (6 presets WCAG AA): regla `1 idea = 1 pantalla`, `Instrument Serif Italic` / `Anton` + `Inter`, *parallax* entre capas, curva `frena(x, 9.5)`, *focus pull* (`22px → 0`), voz sincronizada palabra a palabra, SFX alineados por pico y *ducking* maestro a `-1.5 dBFS`. | [collage-editorial-motion-video](./skills/collage-editorial-motion-video/SKILL.md) |
+| **Videos Motion Graphics `9:16 @ 60fps`** | Motor ejecutable (`npm run motion` + `motion_render_collage_video`) en estilo *Collage Editorial / Smooth* **100% adaptable a cualquier color o marca** (6 presets WCAG AA), *parallax* real en 4 capas `Z`, stagger por carácter, curva `frena(x, 9.5)`, *focus pull* (`22px → 0`), hoja QA visual, SFX alineados por pico y audio a `-1.5 dBFS`. | `motion_render_collage_video` + [collage-editorial-motion-video](./skills/collage-editorial-motion-video/SKILL.md) |
 
 ---
 
@@ -202,7 +202,7 @@ Después de correr `npm run build`, agrega esta configuración en tu cliente MCP
 </details>
 
 <details>
-<summary><strong>2. Las 47 Herramientas MCP de <code>zokral-mcp</code> (con <code>ToolAnnotations</code> oficiales)</strong></summary>
+<summary><strong>2. Las 48 Herramientas MCP de <code>zokral-mcp</code> (con <code>ToolAnnotations</code> oficiales)</strong></summary>
 
 Todas las herramientas declaran `annotations` (`title`, `readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`) conforme a la especificación oficial MCP.
 
@@ -254,12 +254,13 @@ Todas las herramientas declaran `annotations` (`title`, `readOnlyHint`, `destruc
 | `media_build_executable_pipeline` | Genera overlays SVG (`1080x1080` y `1080x1920` zona segura 9:16), valida `WeakHookError` + WCAG AA y devuelve comando `ffmpeg` exacto. | Solo lectura · Media |
 | `reviews_mine_andromeda_and_churn` | Analiza reseñas reales sanitizadas (`G12`), mide riesgo de churn/ODI y genera ángulos distintos para Meta Andromeda + H1 de landing. | Escritura idempotente · `KT05` |
 | `team_build_employee_onboarding_sop` | Construye onboarding de 30 días, prueba de trabajo Semana 1 y KPIs alineados con SLA y regla `AT18`. | Solo lectura · Local |
-| `ad_design_studio_render` | Motor multi-capa Anti-AI-Slop (`CreatiPoster` + `OpenDesign` + `SVG→PNG`) con **10 arquetipos profesionales** (6 PYME + 4 Tier-1 globales: `iconic_minimal_metaphor`, `cgi_splash_hero`, `split_portrait_brand_block`, `depth_watermark_hero` + Depth Overlap en `editorial_prestige`), contraste WCAG AA y prompt fotográfico limpio de 7 componentes. | Escritura acotada · Media |
+| `ad_design_studio_render` | Motor multi-capa Anti-AI-Slop (`CreatiPoster` + `OpenDesign` + `SVG→PNG`) con **14 arquetipos profesionales**, fuentes OFL empaquetadas, detector real de colisiones espaciales, grano analógico 35mm, contraste WCAG AA y prompt limpio de 7 componentes. | Escritura acotada · Media |
+| `motion_render_collage_video` | Motor ejecutable `9:16 @ 60fps` (*Collage Editorial / Smooth*): valida WCAG AA en 6 presets o paleta libre, genera hoja QA visual, aplica *parallax* en 4 capas `Z` + stagger carácter por carácter + `frena(x, 9.5)` + audio `-1.5 dBFS`. | Escritura acotada · Video 60fps |
 
 </details>
 
 <details>
-<summary><strong>3. Las 17 Skills Internas y 7 Playbooks de Subagentes</strong></summary>
+<summary><strong>3. Las 18 Skills Internas y 7 Playbooks de Subagentes</strong></summary>
 
 - **Playbooks de Subagentes:** [docs/subagents/README.md](./docs/subagents/README.md)
 
@@ -275,6 +276,7 @@ Todas las herramientas declaran `annotations` (`title`, `readOnlyHint`, `destruc
 | [experiment-economics](./skills/experiment-economics/SKILL.md) | Fórmulas `ET01`–`ET06`, separación de atención vs negocio (`G11`) y causalidad (`G15`). |
 | [seo-aeo-geo-gbp](./skills/seo-aeo-geo-gbp/SKILL.md) | SEO técnico, AEO, GEO (`OAI-SearchBot`/Bing/IndexNow, KDD 2024), GBP y *Social Search*. |
 | [brand-identity-and-visual](./skills/brand-identity-and-visual/SKILL.md) | Logos (Rand/Haviv, monocromo, 16–40px, SVG), WCAG 2.1, DBAs y 8 nichos. |
+| [logo-desde-referencia](./skills/logo-desde-referencia/SKILL.md) | Vectorización limpia e identidad fiel a partir de referencias visuales reales del cliente. |
 | [anti-ai-slop-web](./skills/anti-ai-slop-web/SKILL.md) | Diseño web/landings **anti-AI-slop** (ban list visual/copy, 2-pass art direction y gate `brand_identity_audit`). |
 | [ad-visual-context-library](./skills/ad-visual-context-library/SKILL.md) | Biblioteca forense de **110+ anuncios de referencia** (PYME + campañas globales Coca-Cola/Pepsi/Cannes Lions: física de color, iluminación, metáfora visual y ratios tipográficos). |
 | [pro-ad-design-anti-slop](./skills/pro-ad-design-anti-slop/SKILL.md) | Estudio profesional Anti-AI-Slop con **14 estilos distintos** (9 PYME + 5 Agencia Global Tier-1), 6 reglas anti-cortes y loop visual obligatorio. |
@@ -345,6 +347,7 @@ npm run guia                # Abre http://127.0.0.1:4317 (números, ensayo y con
 npm run doctor -- --live    # Prueba en vivo SQLite, 47 tools MCP, Openverse, Wikimedia, Datamuse, Remotive y RSS
 npm run kickoff             # Ejecuta entrevista inicial + descubrimiento web sobre el proyecto actual
 npm run watch -- --business-id biz_1  # Monitor operativo: SLA leads, cotizaciones frías, margen y SEO/país
+npm run motion -- --spec escenas.json --out ./salida --qa-only  # Genera hoja QA o MP4 60fps Collage Editorial
 npm run mcp:start           # Inicia el servidor MCP local por stdio
 npm run mcp:http            # Inicia el gateway Streamable HTTP MCP multi-tenant (Bearer + rate limit 429)
 ```

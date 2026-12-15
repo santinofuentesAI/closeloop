@@ -20,6 +20,7 @@ Este repositorio (**Zokral**) implementa un sistema operativo agéntico para neg
 - `skills/experiment-economics/SKILL.md`
 - `skills/seo-aeo-geo-gbp/SKILL.md`
 - `skills/brand-identity-and-visual/SKILL.md`
+- `skills/logo-desde-referencia/SKILL.md`
 - `skills/anti-ai-slop-web/SKILL.md`
 - `skills/ad-visual-context-library/SKILL.md`
 - `skills/pro-ad-design-anti-slop/SKILL.md`
